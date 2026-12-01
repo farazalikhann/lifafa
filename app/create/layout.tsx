@@ -26,9 +26,9 @@ export default function CreateLayout({
 }: {
   children: ReactNode;
 }): ReactNode {
-  /* The create flow, in the light theme (DESIGN.md), with the faint seigaiha strips down its edges. */
+  /* The create flow, in the light theme (DESIGN.md): paper, with the faint vine down its edges. */
   return (
-    <PaperTheme patterned>
+    <PaperTheme>
       {children}
       {/*
         "Crafting your card…" between the last step's save and the payment

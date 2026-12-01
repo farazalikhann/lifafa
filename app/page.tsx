@@ -16,7 +16,7 @@ import LandingHeader from "@/components/landing/LandingHeader";
 import PremiumShowcase, { demoPath } from "@/components/landing/PremiumShowcase";
 import Pricing from "@/components/landing/Pricing";
 import SectionRule from "@/components/landing/SectionRule";
-import SideStrips, { type StripPattern } from "@/components/landing/SideStrips";
+import SideStrips from "@/components/landing/SideStrips";
 import VideoGuide from "@/components/landing/VideoGuide";
 import { paperDisplay, paperSans } from "@/components/theme/fonts";
 import { LOWEST_PRICE_PAISE, formatPrice } from "@/lib/pricing";
@@ -39,20 +39,9 @@ export const metadata: Metadata = {
   ...marketingShare(TITLE, DESCRIPTION, "/"),
 };
 
-/** One section with its pair of side patterns, which scroll with it. */
-function Band({
-  pattern,
-  children,
-}: {
-  pattern: StripPattern;
-  children: ReactNode;
-}): ReactElement {
-  return (
-    <div className="relative [&>section]:relative">
-      <SideStrips pattern={pattern} />
-      {children}
-    </div>
-  );
+/** A group of sections, each kept `relative` for the washes and ornaments placed inside it. */
+function Band({ children }: { children: ReactNode }): ReactElement {
+  return <div className="relative [&>section]:relative">{children}</div>;
 }
 
 /**
@@ -77,42 +66,45 @@ export default function Page() {
     /*
       The header is a sibling of <main>: it is site navigation, not part of
       the page's content. The wrapper carries the light theme and the landing
-      page's own Manrope; see `.lifafa-paper` in globals.css. overflow-x clip
-      keeps the side patterns from ever widening the page.
+      page's own Manrope; see `.lifafa-paper` in globals.css. One pair of vine
+      strips runs the whole page, behind everything in the wrapper's own
+      stacking context (isolate); overflow-x clip keeps them from ever
+      widening the page.
     */
-    <div className={`lifafa-paper ${paperSans.variable} ${paperDisplay.variable} relative overflow-x-clip`}>
+    <div className={`lifafa-paper ${paperSans.variable} ${paperDisplay.variable} relative isolate overflow-x-clip`}>
       {/* The page's ivory from the first byte, so an overscroll never shows the product's dark ink. */}
       <style>{"html,body{background-color:#f6efe0}"}</style>
+      <SideStrips />
       <LandingHeader />
       <main>
-        <Band pattern="seigaiha">
+        <Band>
           <Hero demoHref={demoHref} />
           <PremiumShowcase />
           <SectionRule />
           <VideoGuide />
         </Band>
         <SectionRule />
-        <Band pattern="asanoha">
+        <Band>
           <HowItWorks />
         </Band>
         <SectionRule />
-        <Band pattern="seigaiha">
+        <Band>
           <Comparison />
         </Band>
         <SectionRule />
-        <Band pattern="asanoha">
+        <Band>
           <Features />
         </Band>
         <SectionRule />
-        <Band pattern="seigaiha">
+        <Band>
           <Pricing />
         </Band>
         <SectionRule />
-        <Band pattern="asanoha">
+        <Band>
           <Faq />
         </Band>
         <SectionRule />
-        <Band pattern="seigaiha">
+        <Band>
           <FollowInstagram />
         </Band>
         <CallToAction />

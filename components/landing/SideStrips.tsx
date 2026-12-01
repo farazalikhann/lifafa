@@ -1,23 +1,23 @@
 import type { ReactElement } from "react";
 
-export type StripPattern = "seigaiha" | "asanoha";
-
 /**
- * A faint Japanese pattern down the left and right edges of a section: 28px
- * wide on tablets, 64px from 1024px, hidden on phones. Purely decorative.
+ * The faint embossed flower vine down the left and right edges of a page.
+ * Purely decorative.
  *
- * Goes inside a `relative` section and is absolute within it, so it scrolls
- * with the page. The look is `.lifafa-strip` in globals.css.
+ * Goes straight inside a `relative isolate` page wrapper and is absolute
+ * within it, so it scrolls with the page and sits over the paper and under
+ * everything else. The look is `.lifafa-strip` in globals.css.
+ *
+ * The strips carry no inline style: one style object shared by both is sent
+ * from the server as a reference back into its own row, which left the second
+ * strip waiting on that row while the page hydrated (React error #418 on
+ * /create; see PageSlot).
  */
-export default function SideStrips({
-  pattern,
-}: {
-  pattern: StripPattern;
-}): ReactElement {
+export default function SideStrips(): ReactElement {
   return (
     <>
-      <span aria-hidden="true" className="lifafa-strip" data-side="left" data-pattern={pattern} />
-      <span aria-hidden="true" className="lifafa-strip" data-side="right" data-pattern={pattern} />
+      <span aria-hidden="true" className="lifafa-strip" data-side="left" />
+      <span aria-hidden="true" className="lifafa-strip" data-side="right" />
     </>
   );
 }

@@ -106,7 +106,7 @@ export default async function LoginPage({
   const inApp = inAppBrowser((await headers()).get("user-agent") ?? "");
 
   return (
-    <main className="relative flex min-h-screen flex-col bg-[var(--lifafa-ink)]">
+    <main className="relative flex min-h-screen flex-col">
       {/*
         The same warm bloom the landing hero opens with, so arriving here does
         not feel like leaving the product for a utility page.

@@ -9,7 +9,7 @@ import Logo from "@/components/Logo";
  */
 export default function LoginLoading(): ReactElement {
   return (
-    <main className="relative flex min-h-screen flex-col bg-[var(--lifafa-ink)]">
+    <main className="relative flex min-h-screen flex-col">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-[60vh]"

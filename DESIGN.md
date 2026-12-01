@@ -56,10 +56,10 @@ Lifafa sells a celebration, so the page should feel like good stationery: a warm
 
 The page is quiet and editorial rather than busy and promotional. There are no gradients behind text, no glows, no badges, no testimonials and no stock photography. The product itself, the invitation on a phone, is the picture.
 
-Two Japanese patterns, seigaiha (waves) and asanoha (hemp leaf), run as faint vertical strips down the left and right edges on wider screens. They frame the page like the deckle of handmade paper and are never strong enough to read as decoration in their own right.
+The page is cream paper with a fine grain, and a faint embossed flower vine runs down its left and right edges, tone on tone, lit from the upper left on both sides. It frames the page like the deckle of handmade paper and is never strong enough to read as decoration in its own right.
 
 **Key characteristics**
-- Washi ivory canvas (`washi`) with paper cards (`paper`) one step lighter.
+- Washi ivory paper canvas (`washi`, with a grain tile over it) with paper cards (`paper`) one step lighter and flat.
 - Emerald pill for the primary action, outline pill for the secondary. Nothing else is a button.
 - Gold hairlines between sections and around cards. Gold is never used for text on ivory: it is 2.75:1 there. Use `gold-ink` for gold-toned text.
 - Fraunces 600 to 700 for headings, Manrope 400 to 700 for body and UI.
@@ -69,10 +69,10 @@ Two Japanese patterns, seigaiha (waves) and asanoha (hemp leaf), run as faint ve
 
 | Token | Hex | Role | Contrast |
 |---|---|---|---|
-| `washi` | #F6EFE0 | Page background | |
+| `washi` | #F6EFE0 | Page background (the paper tile's average colour, and its fallback) | |
 | `paper` | #FAF6EE | Cards, table, accordion rows | |
 | `emerald` | #0E3B2B | Primary button fill, closing band, Lifafa column header | 10.9:1 with ivory |
-| `gold` | #B8893B | Hairlines, ornaments, pattern strips, focus ring on emerald | 2.75:1 on washi: decoration only |
+| `gold` | #B8893B | Hairlines, ornaments, focus ring on emerald | 2.75:1 on washi: decoration only |
 | `gold-ink` | #7A5A1E | Eyebrows, small gold-toned labels on light grounds | 5.5:1 on washi |
 | `gold-soft` | #E7D3A6 | Gold-toned text on emerald | 8.5:1 on emerald |
 | `sindoor` | #C8372D | A single accent per section: a step number, a check, a short rule | 4.5:1 on washi, 4.8:1 on paper |
@@ -143,7 +143,7 @@ Rules
 - Sections are separated by 72px on phones and 112px on desktop, with a gold hairline between most of them.
 - Hero: centred copy at every width, the carousel directly under it, full width.
 - Grids collapse by dropping columns, never by shrinking cards: features go 1, 2 then 3 across, how it works 1 then 3, pricing 1 then 2.
-- The side pattern strips are absolutely positioned inside the page wrapper, so they scroll with the page. They are never fixed or sticky.
+- The paper scrolls with the page (never `background-attachment: fixed`). The vine strips are absolutely positioned inside the page wrapper, one pair for the whole page, so they scroll with it. They are never fixed or sticky.
 
 ## 6. Depth
 
@@ -191,16 +191,16 @@ Motion follows the lifafa-motion rules: low-end Android first.
 - Don't add testimonials, review stars, fake counters or a registered trademark symbol.
 - Don't use emojis or em dashes in copy.
 - Don't add a third button style, gradients behind text or decorative glows.
-- Don't fix or stick the pattern strips to the viewport.
+- Don't fix or stick the vine strips or the paper to the viewport, and don't mirror the right strip: the light comes from the upper left on both sides.
 - Don't promise anything the product does not do. Check the policy pages and the code first.
 
 ## 9. Responsive rules
 
 | Width | Changes |
 |---|---|
-| < 640px | One column. Pattern strips hidden. Hero centred. Carousel shows one phone with the next peeking; the video guide one card with the next peeking. Comparison shown as stacked cards. |
-| 640 to 1023px | Pattern strips 28px wide. Features 2 across. Pricing 2 across. Comparison is a table from 768px. |
-| >= 1024px | Pattern strips 64px wide. How it works 3 across, features 3 across. With three phones or fewer the carousel shows them all and moves a spotlight across them instead of scrolling; the lit one plays. The video guide's two cards sit side by side with every chapter shown. |
+| < 640px | One column. Vine strips 40px, pushed 8px off screen and fainter. Hero centred. Carousel shows one phone with the next peeking; the video guide one card with the next peeking. Comparison shown as stacked cards. |
+| 640 to 1023px | Vine strips 88px wide. Features 2 across. Pricing 2 across. Comparison is a table from 768px. |
+| >= 1024px | Vine strips 120px wide. How it works 3 across, features 3 across. With three phones or fewer the carousel shows them all and moves a spotlight across them instead of scrolling; the lit one plays. The video guide's two cards sit side by side with every chapter shown. |
 | >= 1440px | Same as desktop, more side margin. Content never wider than 1120px. |
 
 - Touch targets are at least 44 by 44px, buttons 48px tall.

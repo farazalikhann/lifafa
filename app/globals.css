@@ -206,8 +206,20 @@
   --paper-shadow-warm: 92 60 30;
 }
 
+/*
+  The page is cream paper: a seamless grain tile, average colour washi, shown
+  at 512px and scrolling with the page (never fixed: a fixed background
+  repaints on every scroll frame on a phone). The flat washi under it is what
+  shows until the tile arrives, or if it never does. Panels, bars, fields and
+  buttons keep their own solid fills over it. .lifafa-paper-tokens (the
+  portalled full screen preview bar) has no paper.
+*/
 .lifafa-paper {
   background-color: var(--paper-washi);
+  background-image: url("/decor/paper/paper-tile.webp");
+  background-repeat: repeat;
+  background-size: 512px 512px;
+  background-attachment: scroll;
   color: var(--paper-ink);
   font-family: var(--paper-sans);
   font-size: 1rem;
@@ -274,64 +286,61 @@ html:has(.lifafa-paper) body {
 }
 
 /*
-  The Japanese side patterns: seigaiha and asanoha tiles running down the left
-  and right edges of each section, on screens 640px and wider.
+  The vine: a faint embossed flower vine down the left and right edges of
+  every host page (components/theme/PaperTheme.tsx; on the home page one pair
+  for the whole page, components/landing/SideStrips.tsx). Tone on tone, lit
+  from the upper left, so the right strip is not mirrored: the light falls the
+  same way on both sides. The right one starts half a repeat lower, so the two
+  sides never line up.
 
-  Absolute inside their section, so they scroll with the page: never fixed or
-  sticky. Faint (the opacity is the tile's whole colour), behind everything,
-  aria-hidden and pointer-events none in the markup. Each strip fades out at
-  its top and bottom with a static mask, so the change from one pattern to the
-  next at a section boundary is soft.
+  Absolute inside the page wrapper, so it scrolls with the page: never fixed
+  or sticky. Behind everything (z-index -1 in the wrapper's own stacking
+  context, over the paper and under every panel and bar), aria-hidden and
+  pointer-events none. It fades out at its top and bottom with a static mask.
+
+  40px on a phone, pushed 8px off the screen so the vine sits in the margin
+  and fainter there, where text and fields come closest to it; 88px from
+  640px, 120px from 1024px. --vine-w is the width, and one repeat is
+  --vine-w x 844/240 tall.
 */
 .lifafa-strip {
+  --vine-w: 40px;
+  --vine-edge: -8px;
   position: absolute;
   top: 0;
   bottom: 0;
-  z-index: 0;
-  display: none;
-  width: 28px;
-  pointer-events: none;
-  background-repeat: repeat;
-  background-size: 28px auto;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 64px, #000 calc(100% - 64px), transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 64px, #000 calc(100% - 64px), transparent);
-}
-
-/* A PaperTheme page's strips (components/theme/PaperTheme.tsx): under its panels and bars, over its ivory. */
-.lifafa-paper > .lifafa-strip {
   z-index: -1;
+  width: var(--vine-w);
+  pointer-events: none;
+  background-image: url("/decor/paper/paper-vine.webp");
+  background-repeat: repeat-y;
+  background-size: 100% auto;
+  opacity: 0.6;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 96px, #000 calc(100% - 96px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 96px, #000 calc(100% - 96px), transparent);
 }
 
 .lifafa-strip[data-side="left"] {
-  left: 0;
+  left: var(--vine-edge);
 }
 
 .lifafa-strip[data-side="right"] {
-  right: 0;
-  /* Mirrored, so the two edges face each other. */
-  transform: scaleX(-1);
-}
-
-.lifafa-strip[data-pattern="seigaiha"] {
-  background-image: url("/landing/patterns/seigaiha.svg");
-  opacity: 0.15;
-}
-
-.lifafa-strip[data-pattern="asanoha"] {
-  background-image: url("/landing/patterns/asanoha.svg");
-  opacity: 0.1;
+  right: var(--vine-edge);
+  /* Half a repeat down (844 / 240 / 2 of the width). */
+  background-position: 0 calc(var(--vine-w) * 1.758333);
 }
 
 @media (min-width: 640px) {
   .lifafa-strip {
-    display: block;
+    --vine-w: 88px;
+    --vine-edge: 0px;
+    opacity: 1;
   }
 }
 
 @media (min-width: 1024px) {
   .lifafa-strip {
-    width: 64px;
-    background-size: 64px auto;
+    --vine-w: 120px;
   }
 }
 

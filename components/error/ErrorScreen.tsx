@@ -44,7 +44,8 @@ export default function ErrorScreen({
   }, [context, error]);
 
   return (
-    <main className="relative flex min-h-screen flex-col bg-[var(--lifafa-ink)]">
+    /* Dark on its own (a guest's invitation, a sample, /admin); on a host page the paper shows through. */
+    <main className="relative flex min-h-screen flex-col bg-[var(--lifafa-ink)] [.lifafa-paper_&]:bg-transparent">
       {/*
         The same warm bloom the landing hero and the sign-in page open with. A
         failure is still a Lifafa page, and dropping to a bare error screen is
