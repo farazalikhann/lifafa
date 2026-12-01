@@ -1,6 +1,8 @@
 import type { ReactElement } from "react";
 import Image from "next/image";
+import { preload } from "react-dom";
 import PendingLabel, { PendingOverlay } from "@/components/network/PendingLabel";
+import GalleryPhone from "@/components/wizard/GalleryPhone";
 import { getPalette } from "@/lib/palettes";
 import { formatPrice } from "@/lib/pricing";
 import { templateDemoPath } from "@/lib/templateSamples";
@@ -29,18 +31,27 @@ const CARD_BUTTON =
   "flex min-h-11 w-full items-center justify-center rounded-full px-3 text-[0.8125rem] font-semibold whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lifafa-marigold)]";
 const SECTION_HEADING =
   "font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--lifafa-cream)]";
+/* The Selected and New chips on the panel's top corners, lifted off the paper. */
+const PANEL_CHIP =
+  "absolute top-2 z-[1] rounded-full px-2.5 py-1 text-[0.6875rem] shadow-[0_1px_3px_rgb(92_60_30/0.25)]";
 const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4";
 
 /*
-  How wide a card's picture is drawn, for the image service to pick a file:
-  two columns in the page's 16px gutters on a phone; three from 640px; three
-  in the left column of the two at lg; and at most 192px once the page stops
-  growing. The phone is the one that matters: about 173px across on a 390px
-  screen, so 519 pixels at 3x, and the 640px file is the one sent. Sharp, at
-  a fraction of the 720x1280 original.
+  How wide a card's picture is drawn, for the image service to pick a file.
+  The picture is the screen of the phone in the card's panel (GalleryPhone):
+  the panel is the card less 7px a side, the phone 60 percent of it, and its
+  screen 89 percent of the phone, so the screen is 0.534 of (card - 14px).
+  The card is two columns in the page's 16px gutters on a phone; three from
+  640px; three in the left column of the two at lg; and at most 192px once
+  the page stops growing. The phone is the one that matters: the screen is
+  about 85px across on a 390px screen, so 255 pixels at 3x, and the 256px
+  file is the one sent, where the whole card's picture asked for 640.
 */
 const PREVIEW_SIZES =
-  "(min-width: 1280px) 192px, (min-width: 1024px) calc(19vw - 50px), (min-width: 640px) calc(33vw - 43px), calc(50vw - 22px)";
+  "(min-width: 1280px) 95px, (min-width: 1024px) calc(10.1vw - 34px), (min-width: 640px) calc(17.6vw - 30px), calc(26.7vw - 19px)";
+
+/** The paper panel each design stands in: an arch, pillars and a carved band (600x953). */
+const FRAME = "/decor/paper/frame-jharokha.webp";
 
 /** One template: its preview (a link to its sample), its name and price, its sample, and Select. */
 function TemplateCard({
@@ -90,31 +101,39 @@ function TemplateCard({
         onClick={openDemo}
         tabIndex={-1}
         aria-hidden="true"
-        className="relative block aspect-[9/14] w-full overflow-hidden"
-        style={{ backgroundColor: ground.background }}
+        className="relative mx-1.5 mt-1.5 block aspect-[600/953] overflow-hidden rounded-lg border border-[var(--lifafa-hairline)] bg-[#f3ecdf] bg-cover bg-center"
+        style={{ backgroundImage: `url(${FRAME})` }}
       >
-        {template.preview !== null && (first || firstRow !== "shell") ? (
-          <Image
-            src={template.preview}
-            alt={`The ${template.name} template`}
-            fill
-            sizes={PREVIEW_SIZES}
-            priority={first}
-            /* The first row is the page's largest paint: asked for ahead of every script. */
-            fetchPriority={first ? "high" : undefined}
-            className="object-cover object-top"
-          />
-        ) : null}
+        <GalleryPhone ground={ground.background}>
+          {template.preview !== null && (first || firstRow !== "shell") ? (
+            <Image
+              src={template.preview}
+              alt={`The ${template.name} template`}
+              fill
+              sizes={PREVIEW_SIZES}
+              priority={first}
+              /* The first row is the page's largest paint: asked for ahead of every script. */
+              fetchPriority={first ? "high" : undefined}
+              className="object-cover object-top"
+            />
+          ) : null}
+        </GalleryPhone>
         {selected ? (
-          <span className="absolute top-2 left-2 rounded-full bg-[var(--lifafa-marigold)] px-2.5 py-1 text-[0.6875rem] font-semibold text-[var(--lifafa-ink)]">
+          <span className={`${PANEL_CHIP} left-2 bg-[var(--lifafa-marigold)] font-semibold text-[var(--lifafa-ink)]`}>
             Selected
           </span>
         ) : null}
         {template.badge !== undefined ? (
-          <span className="absolute top-2 right-2 rounded-full border border-[var(--lifafa-hairline)] bg-[var(--lifafa-ink)] px-2.5 py-1 text-[0.6875rem] font-bold tracking-[0.04em] text-[var(--lifafa-marigold)]">
+          <span className={`${PANEL_CHIP} right-2 border border-[var(--lifafa-hairline)] bg-[#fffcf6] font-bold tracking-[0.04em] text-[var(--lifafa-marigold)]`}>
             {template.badge}
           </span>
         ) : null}
+        {/* Says the picture opens something: the live demo, the same link. */}
+        <span className="absolute right-1 bottom-1 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--lifafa-hairline)] bg-[#fffcf6] text-[var(--paper-ink,#1e1b18)] shadow-[0_1px_3px_rgb(92_60_30/0.18)]">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 11 11 5M6 5h5v5" />
+          </svg>
+        </span>
         <PendingOverlay />
       </a>
 
@@ -221,6 +240,12 @@ export function TemplateGalleryView({
    */
   firstRow?: FirstRow;
 }): ReactElement {
+  /*
+    The panel behind every card is one file, and on the first row it is
+    painted with the pictures: asked for in the page's head, beside them.
+  */
+  preload(FRAME, { as: "image", fetchPriority: "high" });
+
   const templates = listedTemplates();
   const premium = templates.filter((template) => template.collection === "premium");
   const traditions = templates.filter(
