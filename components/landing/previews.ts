@@ -16,6 +16,11 @@ export const OPENING_PREVIEWS: Readonly<Record<string, OpeningPreview>> = {
     mp4: "/landing/previews/emerald-shahi/opening.mp4",
     webm: "/landing/previews/emerald-shahi/opening.webm",
   },
+  "mulmul": {
+    poster: "/landing/previews/mulmul/poster.webp",
+    mp4: "/landing/previews/mulmul/opening.mp4",
+    webm: "/landing/previews/mulmul/opening.webm",
+  },
   "dak-ghar": {
     poster: "/landing/previews/dak-ghar/poster.webp",
     mp4: "/landing/previews/dak-ghar/opening.mp4",

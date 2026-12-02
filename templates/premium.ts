@@ -2,6 +2,7 @@ import { PREMIUM_PRICE_PAISE, SHEESH_MAHAL_PRICE_PAISE } from "@/lib/pricing";
 import dakGharPreview from "@/templates/dak-ghar/preview.webp";
 import emeraldShahiPreview from "@/templates/emerald-shahi/preview.webp";
 import gulabMahalPreview from "@/templates/gulab-mahal/preview.webp";
+import mulmulPreview from "@/templates/mulmul/preview.webp";
 import shahiDarwazaPreview from "@/templates/shahi-darwaza/preview.webp";
 import sheeshMahalPreview from "@/templates/sheesh-mahal/preview.webp";
 import type { TemplateConfig } from "@/templates/types";
@@ -71,27 +72,23 @@ export const SHAHI_DARWAZA_LISTING = {
   preview: shahiDarwazaPreview,
 } as const satisfies TemplateListing;
 
-/*
-  Not in the gallery yet: seen only at /demo/mulmul while it is looked over.
-  No preview until it is listed (scripts/shoot-templates.mjs makes one).
-*/
 export const MULMUL_LISTING = {
   id: "mulmul",
   name: "Mulmul",
-  listed: false,
+  listed: true,
   collection: "premium",
   price: PREMIUM_PRICE_PAISE,
-  preview: null,
+  preview: mulmulPreview,
 } as const satisfies TemplateListing;
 
 /** The Premium Collection, in the gallery's order (and the landing page's carousel). */
 export const PREMIUM_LISTINGS: readonly TemplateListing[] = [
   EMERALD_SHAHI_LISTING,
+  MULMUL_LISTING,
   DAK_GHAR_LISTING,
   GULAB_MAHAL_LISTING,
   SHEESH_MAHAL_LISTING,
   SHAHI_DARWAZA_LISTING,
-  MULMUL_LISTING,
 ];
 
 /** The premium templates the gallery offers, with a preview to show: what the landing page lists. */

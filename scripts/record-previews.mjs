@@ -14,7 +14,7 @@
  * For each template it opens /demo/<id> at 390x844 (the sample invitation,
  * with its made-up couple: no real guest's data is ever shown), hides the
  * "sample invitation" strip, captures the closed cover for a moment, taps it
- * and keeps capturing to about 7 seconds. Then, into
+ * and keeps capturing to about 7 seconds (longer where TOTAL_MS_BY_ID says). Then, into
  * public/landing/previews/<id>/:
  *
  *   opening.mp4   H.264, veryfast, no audio, faststart
@@ -42,6 +42,11 @@ const VIEWPORT = { width: 390, height: 844 };
 const OUT_WIDTH = 480;
 const HOLD_CLOSED_MS = 900;
 const TOTAL_MS = 7200;
+/*
+  A longer take for an opening that runs past TOTAL_MS: Mulmul's film is 5.2s
+  and its names then fade up on the arch, done about 7s after the tap.
+*/
+const TOTAL_MS_BY_ID = { mulmul: 8600 };
 const MAX_BYTES = 800 * 1024;
 
 const args = process.argv.slice(2);
@@ -115,6 +120,12 @@ async function record(browser, id) {
   const page = await context.newPage();
   await page.goto(`${base}/demo/${id}`, { waitUntil: "load", timeout: 120000 });
   await page.waitForSelector("[data-cover-loading][aria-hidden=true]", { timeout: 30000 });
+  /* And faded right out: the poster is the first frame, and must be the cover alone. */
+  await page.waitForFunction(
+    () => getComputedStyle(document.querySelector("[data-cover-loading]")).opacity === "0",
+    null,
+    { timeout: 10000 },
+  );
 
   /* The strip says "sample invitation" over the card: not part of the opening. */
   await page.evaluate(() => {
@@ -123,6 +134,15 @@ async function record(browser, id) {
       strip.style.display = "none";
     }
     document.documentElement.style.setProperty("--lifafa-preview-h", "0px");
+    /*
+      Nor the demo's bar at the foot (price, "Explore more designs") and the
+      room the card leaves for it, nor the round WhatsApp button: the page's,
+      shown once the cover has gone, as scripts/shoot-templates.mjs leaves them out.
+    */
+    const style = document.createElement("style");
+    style.textContent =
+      '[data-demo-create-bar], [data-whatsapp-source="floating"] { display: none !important; } :root { --lifafa-foot-h: 0px !important; }';
+    document.head.append(style);
   });
   await page.waitForTimeout(600);
 
@@ -142,9 +162,11 @@ async function record(browser, id) {
   });
   const started = Date.now();
   await page.waitForTimeout(HOLD_CLOSED_MS);
-  await page.getByRole("button", { name: /^Tap/ }).first().tap();
-  await page.waitForTimeout(TOTAL_MS - (Date.now() - started));
-  const endT = frames.length > 0 ? frames[0].t + TOTAL_MS / 1000 : 0;
+  const total = TOTAL_MS_BY_ID[id] ?? TOTAL_MS;
+  /* The cover's open button, named by its prompt: "Tap to open", "Touch to lift the veil" and the like. */
+  await page.getByRole("button", { name: /^(Tap|Touch)/ }).first().tap();
+  await page.waitForTimeout(total - (Date.now() - started));
+  const endT = frames.length > 0 ? frames[0].t + total / 1000 : 0;
   await cdp.send("Page.stopScreencast");
   await context.close();
 

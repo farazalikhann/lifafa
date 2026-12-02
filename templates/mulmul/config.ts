@@ -86,9 +86,9 @@ const COVER_OPTION: CoverAnimationOption = {
  * A CARD FOR EVERY WEDDING: no symbol of any faith on it. Its sample is the
  * Hindu wedding.
  *
- * NOT IN THE GALLERY YET (`listed: false` in templates/premium.ts): it is
- * seen at /demo/mulmul and nowhere else, and /create sends a link to it back
- * to the gallery.
+ * IN THE PREMIUM COLLECTION, SECOND after Emerald Shahi, at the Premium
+ * price, with a "New" badge; its gallery preview is the arch with the
+ * sample's names, and the landing page's carousel plays its recorded opening.
  */
 export const MULMUL: TemplateConfig = {
   creditInk: "accent",
