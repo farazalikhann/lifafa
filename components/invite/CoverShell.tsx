@@ -266,6 +266,7 @@ function PreparingLoader({
   text,
   note,
   dot,
+  picture,
   ground,
   accent,
   muted,
@@ -277,6 +278,8 @@ function PreparingLoader({
   note: string | null;
   /** The dot loader's two lines, in the guest's language, for a cover that asks for it (CoverArt `loader`); null for the envelope. */
   dot: { slow: string; retry: string } | null;
+  /** The cover's own picture in place of the envelope, its ground and its ink (CoverArt `loader`, "picture"); null for the envelope. */
+  picture: { src: string; ground?: string; ink?: string } | null;
   ground: string;
   accent: string;
   muted: string;
@@ -300,7 +303,7 @@ function PreparingLoader({
       aria-hidden={ready}
       className="absolute inset-0 z-30 flex items-center justify-center"
       style={{
-        backgroundColor: ground,
+        backgroundColor: picture?.ground ?? ground,
         opacity: ready ? 0 : 1,
         transition: `opacity ${LOADER_FADE_MS}ms ease-out`,
         pointerEvents: ready ? "none" : "auto",
@@ -313,18 +316,30 @@ function PreparingLoader({
             : ""
         }`}
       >
-        <svg
-          viewBox="0 0 48 36"
-          aria-hidden="true"
-          focusable="false"
-          className="h-9 w-12 animate-[lifafa-cover-loader-pulse_1.8s_ease-in-out_infinite] motion-reduce:animate-none"
-          style={{ color: accent }}
-        >
-          <rect x="2" y="2" width="44" height="32" rx="3" fill="none" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M3 4 L24 21 L45 4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-          <circle cx="24" cy="21" r="4" fill="currentColor" />
-        </svg>
-        <p className="text-[0.8125rem] tracking-[0.12em]" style={{ color: muted }}>
+        {picture !== null ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={picture.src}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            fetchPriority="high"
+            className="h-14 w-14 animate-[lifafa-cover-loader-pulse_2.4s_ease-in-out_infinite] object-contain select-none motion-reduce:animate-none"
+          />
+        ) : (
+          <svg
+            viewBox="0 0 48 36"
+            aria-hidden="true"
+            focusable="false"
+            className="h-9 w-12 animate-[lifafa-cover-loader-pulse_1.8s_ease-in-out_infinite] motion-reduce:animate-none"
+            style={{ color: accent }}
+          >
+            <rect x="2" y="2" width="44" height="32" rx="3" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M3 4 L24 21 L45 4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+            <circle cx="24" cy="21" r="4" fill="currentColor" />
+          </svg>
+        )}
+        <p className="text-[0.8125rem] tracking-[0.12em]" style={{ color: picture?.ink ?? muted }}>
           {text}
         </p>
         {note !== null ? (
@@ -1482,9 +1497,14 @@ export default function CoverShell({
 
           <PreparingLoader
             ready={ready}
-            text={copy.coverPreparing}
+            text={art?.loader?.kind === "picture" ? art.loader.text[language] : copy.coverPreparing}
             note={slowLoad !== undefined ? slowLoad.text[language] : null}
             dot={art?.loader?.kind === "dot" ? { slow: art.loader.slow[language], retry: art.loader.retry[language] } : null}
+            picture={
+              art?.loader?.kind === "picture"
+                ? { src: art.loader.src, ground: art.loader.ground, ink: art.loader.ink }
+                : null
+            }
             ground={colors.ground}
             accent={colors.accent}
             muted={colors.textMuted}

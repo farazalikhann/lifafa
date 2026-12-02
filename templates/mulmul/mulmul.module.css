@@ -1,0 +1,1508 @@
+/*
+  Mulmul's own styles: its veil, its arch, and its embroidered pieces on
+  ivory and blush mulmul. Colours are the artwork's and are fixed; the
+  template offers one colourway.
+
+  Everything that moves here moves by transform and opacity alone. Every
+  picture below the first screen is an <img loading="lazy">, or a CSS
+  picture applied only once it is near (useNear) or once the cover is drawn
+  (`.artLater`).
+*/
+
+/* The card's inks, on the card and on what the page draws after it (the reply, the closing, the replay). */
+.root,
+.palette {
+  --mm-ink: #5b3a33;
+  --mm-ink-soft: #7a5149;
+  --mm-peach: #c9826b;
+  --mm-peach-deep: #8f4f3c;
+  --mm-ivory: #fbf6ef;
+  --mm-blush: #f3d6c8;
+  --mm-gold: #b8893b;
+
+  color: var(--mm-ink);
+}
+
+.root {
+  overflow-x: clip;
+}
+
+/* ───────────────────────── The ivory ground ───────────────────────── */
+
+/*
+  Ivory mulmul under the whole page: fixed under the guest's page, or pinned
+  to the top of a preview's own scroll box. A seamless tile, 512px drawn at
+  256. Its colour until the cover is drawn (`.artLater`).
+*/
+.ground {
+  pointer-events: none;
+  background-color: var(--mm-ivory);
+  background-image: url("/decor/mulmul/bg-ivory.webp");
+  background-repeat: repeat;
+  background-size: 256px 256px;
+}
+
+.artLater > .ground {
+  background-image: none;
+}
+
+.groundFixed {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+}
+
+.groundPinned {
+  position: sticky;
+  top: 0;
+  z-index: -10;
+  height: var(--mm-band);
+  margin-bottom: calc(-1 * var(--mm-band));
+}
+
+/* Blush mulmul, behind the venue and the reply: the whole width of the page. */
+.blush {
+  position: relative;
+  width: 100%;
+  background-color: var(--mm-blush);
+}
+
+.blushArt {
+  background-image: url("/decor/mulmul/bg-blush.webp");
+  background-repeat: repeat;
+  background-size: 256px 256px;
+}
+
+/* ───────────────────────── The cover ───────────────────────── */
+
+/* Either side of the veil on a wide screen: the blush it lies on, a shade deeper at the edges. */
+.coverGround {
+  background-color: #efcdbd;
+  background-image: radial-gradient(120% 80% at 50% 40%, #f5dacd 0%, #efcdbd 55%, #e6bba8 100%);
+}
+
+/* The veil's frame: the screen's height, as wide as the hero's arch. */
+.stage {
+  max-width: 30rem;
+  transform: translateX(-50%);
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 45%;
+}
+
+/* A soft band of light that crosses the veil now and then. */
+.sheen {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    104deg,
+    transparent 34%,
+    rgb(255 255 255 / 0.1) 43%,
+    rgb(255 250 246 / 0.24) 50%,
+    rgb(255 255 255 / 0.1) 57%,
+    transparent 66%
+  );
+  opacity: 0;
+  transform: translate3d(-100%, 0, 0);
+  pointer-events: none;
+}
+
+/* The couple's initials in a small ivory pill near the top. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 1.1rem 0.4rem;
+  border: 1px solid rgb(184 137 59 / 0.75);
+  border-radius: 999px;
+  background-color: rgb(251 246 239 / 0.86);
+  box-shadow: 0 2px 10px rgb(91 58 51 / 0.14);
+  color: var(--mm-ink, #5b3a33);
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.pillDot {
+  display: block;
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 50%;
+  background-color: #c9826b;
+}
+
+/* Near the foot, over the veil: on a little ivory to be read. */
+.prompt {
+  display: inline-block;
+  max-width: calc(100% - 3rem);
+  padding: 0.45rem 1.1rem;
+  border-radius: 999px;
+  background-color: rgb(251 246 239 / 0.82);
+  box-shadow: 0 2px 10px rgb(91 58 51 / 0.12);
+  color: #5b3a33;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* ───────────────────────── The hero ───────────────────────── */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+}
+
+/*
+  The arch, in exactly the box the cover's veil and film are in, with
+  object-fit: cover. A size container, so the words can be set on the
+  picture itself: --dw and --dh are how large the picture is drawn, and
+  --ox and --oy where its corner is, whatever the screen's shape.
+*/
+.heroArt {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100%;
+  max-width: 30rem;
+  transform: translateX(-50%);
+  overflow: hidden;
+  container-type: size;
+}
+
+.heroPicture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  user-select: none;
+}
+
+.heroFrame {
+  --dw: max(100cqw, 56.25cqh);
+  --dh: calc(var(--dw) / 0.5625);
+  --ox: calc((100cqw - var(--dw)) / 2);
+  --oy: calc((100cqh - var(--dh)) / 2);
+  position: absolute;
+  inset: 0;
+}
+
+/* A browser without container units: a phone's screen, which the picture fills by its height. */
+@supports not (width: 1cqw) {
+  .heroFrame {
+    --dw: max(min(100vw, 30rem), calc(var(--mm-band) * 0.5625));
+    --dh: calc(var(--dw) / 0.5625);
+    --ox: calc((min(100vw, 30rem) - var(--dw)) / 2);
+    --oy: calc((var(--mm-band) - var(--dh)) / 2);
+  }
+}
+
+/* The round medallion's empty middle: the initials, in script. */
+.medallion {
+  position: absolute;
+  left: calc(var(--ox) + var(--dw) * 0.5);
+  top: calc(var(--oy) + var(--dh) * 0.336);
+  width: calc(var(--dw) * 0.19);
+  height: calc(var(--dw) * 0.19);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+}
+
+.medallionInner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.medallionInitials {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.08em;
+  font-size: calc(var(--dw) * 0.078);
+  line-height: 1;
+  color: var(--mm-ink);
+  white-space: nowrap;
+}
+
+.medallionAnd {
+  font-size: 0.5em;
+  color: var(--mm-peach-deep);
+}
+
+/* The plain ivory inside the arch, under the medallion: clear of the border on every side. */
+.arch {
+  position: absolute;
+  left: calc(var(--ox) + var(--dw) * 0.29);
+  width: calc(var(--dw) * 0.42);
+  top: calc(var(--oy) + var(--dh) * 0.468);
+  height: calc(var(--dh) * 0.296);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--dw) * 0.014);
+  text-align: center;
+  color: var(--mm-ink);
+}
+
+.archTogether {
+  font-size: calc(var(--dw) * 0.03);
+  line-height: 1.35;
+  font-style: italic;
+  letter-spacing: 0.03em;
+  color: var(--mm-ink-soft);
+}
+
+.archTogether:lang(hi) {
+  font-style: normal;
+  letter-spacing: normal;
+  font-size: calc(var(--dw) * 0.033);
+}
+
+.archNames {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  font-size: calc(var(--dw) * var(--mm-names, 0.074));
+  color: var(--mm-ink);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.archAnd {
+  font-size: 0.46em;
+  line-height: 1.1;
+  color: var(--mm-peach-deep);
+}
+
+.archRule {
+  display: block;
+  width: 40%;
+  height: 1px;
+  background-image: linear-gradient(90deg, transparent, var(--mm-gold), transparent);
+}
+
+.archDate {
+  font-size: calc(var(--dw) * 0.031);
+  line-height: 1.35;
+  letter-spacing: 0.06em;
+  color: var(--mm-ink-soft);
+  text-wrap: balance;
+}
+
+.archDate:lang(hi) {
+  letter-spacing: normal;
+  font-size: calc(var(--dw) * 0.034);
+}
+
+.archLead {
+  max-width: 100%;
+  font-size: calc(var(--dw) * 0.028);
+  line-height: 1.4;
+  color: var(--mm-peach-deep);
+}
+
+/* A line that fades up in its turn, once, as the cover lets the card go. */
+.heroLine {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition:
+    opacity 800ms ease-out var(--mm-delay, 0ms),
+    transform 800ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--mm-delay, 0ms);
+}
+
+.heroIn .heroLine {
+  opacity: 1;
+  transform: none;
+}
+
+/* ───────────────────────── The sections ───────────────────────── */
+
+@media (min-width: 48rem) {
+  .fluid {
+    font-size: 1.1rem;
+  }
+}
+
+.section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+  padding: 2.5rem 1.25rem;
+  text-align: center;
+  color: var(--mm-ink);
+}
+
+/* Small spaced capitals in the deep peach over each section. Devanagari is never spaced out or set in capitals. */
+.heading {
+  font-size: 0.86rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--mm-peach-deep);
+}
+
+.heading:lang(hi) {
+  font-size: 1.05rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* The garland between one section and the next. */
+.block + .block::before {
+  content: "";
+  display: block;
+  width: min(78%, 22rem);
+  aspect-ratio: 768 / 190;
+  margin: 0.75rem auto 0;
+  background: url("/decor/mulmul/garland-divider.webp") center / contain no-repeat;
+}
+
+.artLater .block + .block::before {
+  background-image: none;
+}
+
+/*
+  Once, as a block comes on screen: up 20px as it fades in, over 0.6s, each
+  line after the one before by its own transition-delay. Under reduced
+  motion it only fades.
+*/
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0);
+  transition:
+    opacity 600ms ease-out,
+    transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.revealIn .reveal,
+.reveal.revealIn {
+  opacity: 1;
+  transform: none;
+}
+
+/* A button in the card's own hand: rose brown on ivory, the deep peach on a thread. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.4rem;
+  border: 1px solid rgb(184 137 59 / 0.7);
+  border-radius: 999px;
+  background-color: var(--mm-ink);
+  color: var(--mm-ivory);
+  font-size: 0.84rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: 0 4px 14px rgb(91 58 51 / 0.18);
+  transition:
+    opacity 300ms ease-out,
+    transform 150ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button:active {
+  transform: scale(0.97);
+}
+
+.button:lang(hi) {
+  font-size: 0.95rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.button:focus-visible,
+.ghost:focus-visible,
+.bladeHit:focus-visible {
+  outline: 2px solid var(--mm-peach-deep);
+  outline-offset: 3px;
+}
+
+/* A quieter button: ink on the ground, a hairline round it. */
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid rgb(143 79 60 / 0.45);
+  border-radius: 999px;
+  background-color: rgb(251 246 239 / 0.7);
+  color: var(--mm-ink);
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ghost:disabled {
+  opacity: 0.4;
+}
+
+/* A spray of embroidery in a section's corner: three on the whole card, never over words. */
+.corner {
+  position: absolute;
+  z-index: 0;
+  width: min(26vw, 6.5rem);
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+.cornerTopRight {
+  top: 0.5rem;
+  right: -0.75rem;
+  transform: rotate(180deg);
+}
+
+.cornerTopLeft {
+  top: 0.5rem;
+  left: -0.75rem;
+  transform: scaleY(-1);
+}
+
+.cornerBottomLeft {
+  bottom: -0.25rem;
+  left: -0.75rem;
+}
+
+/* What is read sits over the corners. */
+.section > :not(.corner) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ───────────────────────── The date banner ───────────────────────── */
+
+/*
+  The banner: its head (the cord and the brass rod) always seen, the cloth
+  under it rolled up into a slim roll until the guest unrolls it, which
+  grows it down from the rod (scaleY from its top) as the roll drops.
+  --bh is the banner's height.
+*/
+.banner {
+  --bw: min(66vw, 15.5rem);
+  --bh: calc(var(--bw) * 926 / 600);
+  position: relative;
+  width: var(--bw);
+  height: var(--bh);
+}
+
+.bannerHead,
+.bannerCloth {
+  position: absolute;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+}
+
+.bannerHead {
+  top: 0;
+  height: calc(var(--bh) * 0.135);
+}
+
+.bannerCloth {
+  top: calc(var(--bh) * 0.135 - 1px);
+  bottom: 0;
+  transform-origin: 50% 0;
+  transform: scaleY(0.035);
+  transition: transform 900ms cubic-bezier(0.33, 0.6, 0.22, 1);
+}
+
+.bannerHead img,
+.bannerCloth img {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: var(--bh);
+  max-width: none;
+}
+
+.bannerHead img {
+  top: 0;
+}
+
+.bannerCloth img {
+  top: calc(var(--bh) * -0.135 + 1px);
+}
+
+/* The cloth rolled up under the rod: a soft ivory roll that drops as it unrolls, and is gone at its foot. */
+.bannerRoll {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: calc(var(--bh) * 0.13);
+  height: calc(var(--bw) * 0.075);
+  border-radius: 999px;
+  background-image: linear-gradient(#fffaf2 0%, #f1e6d6 45%, #d9c7ae 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(184 137 59 / 0.55),
+    0 3px 6px rgb(91 58 51 / 0.18);
+  transition:
+    transform 900ms cubic-bezier(0.33, 0.6, 0.22, 1),
+    opacity 240ms ease-out 700ms;
+}
+
+.bannerOpen .bannerCloth {
+  transform: none;
+}
+
+.bannerOpen .bannerRoll {
+  transform: translate3d(0, calc(var(--bh) * 0.83), 0);
+  opacity: 0;
+}
+
+/* The tap that unrolls it: the whole banner, with the button on the rolled cloth's place. */
+.bannerTap {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: calc(var(--bh) * 0.3);
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bannerWords {
+  position: absolute;
+  z-index: 1;
+  left: 18%;
+  right: 18%;
+  top: calc(var(--bh) * 0.21);
+  height: calc(var(--bh) * 0.52);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  text-align: center;
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+  transition:
+    opacity 500ms ease-out 650ms,
+    transform 500ms ease-out 650ms;
+}
+
+.bannerOpen .bannerWords {
+  opacity: 1;
+  transform: none;
+}
+
+.bannerWeekday {
+  font-size: calc(var(--bw) * 0.052);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--mm-peach-deep);
+}
+
+.bannerWeekday:lang(hi) {
+  letter-spacing: normal;
+  text-transform: none;
+  font-size: calc(var(--bw) * 0.062);
+}
+
+.bannerDay {
+  font-size: calc(var(--bw) * 0.27);
+  line-height: 1;
+  color: var(--mm-ink);
+}
+
+.bannerMonth {
+  font-size: calc(var(--bw) * 0.072);
+  line-height: 1.3;
+  color: var(--mm-ink);
+}
+
+.bannerRule {
+  display: block;
+  width: 45%;
+  height: 1px;
+  margin: 0.2rem 0;
+  background-image: linear-gradient(90deg, transparent, var(--mm-gold), transparent);
+}
+
+.bannerTime {
+  font-size: calc(var(--bw) * 0.058);
+  letter-spacing: 0.08em;
+  color: var(--mm-ink-soft);
+}
+
+/* What follows the date, once it is unrolled: in after it, and out of reach until then. */
+.afterDate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(0, 10px, 0);
+  transition:
+    opacity 500ms ease-out 900ms,
+    transform 500ms ease-out 900ms,
+    visibility 0s linear 900ms;
+}
+
+.bannerOpen + .afterDate,
+.afterDateIn {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.daysToGo {
+  font-size: 1.6rem;
+  line-height: 1.3;
+  color: var(--mm-peach-deep);
+}
+
+/* ───────────────────────── The rumaal ───────────────────────── */
+
+/*
+  The handkerchief, folded once on its diagonal into a triangle: the lower
+  left half lies flat, the upper right half is folded over it (turned half a
+  turn about the diagonal). As it comes on screen the two open, the fold
+  back over and the flat half settling from a slight tilt, and the note
+  fades in on it. --rw is its width.
+*/
+.rumaal {
+  --rw: min(90vw, 23rem);
+  position: relative;
+  width: var(--rw);
+  aspect-ratio: 720 / 753;
+  perspective: 1100px;
+}
+
+.rumaalHalf {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  transition: transform 800ms cubic-bezier(0.3, 0.65, 0.2, 1);
+}
+
+.rumaalHalf img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+/* Cut on the diagonal from the top left corner to the bottom right. */
+.rumaalBase {
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+  transform: rotate3d(720, 753, 0, -14deg);
+}
+
+.rumaalFold {
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+  transform: rotate3d(720, 753, 0, 179deg);
+  transition-delay: 80ms;
+}
+
+.rumaalOpen .rumaalBase,
+.rumaalOpen .rumaalFold {
+  transform: none;
+}
+
+/* The note, in the plain middle between the two embroidered corners. */
+.rumaalWords {
+  position: absolute;
+  z-index: 1;
+  left: 19%;
+  right: 19%;
+  top: 19%;
+  bottom: 19%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--rw) * 0.022);
+  text-align: center;
+  /* Where a line crosses the embroidered corners: a soft halo of the cloth's own ivory. */
+  text-shadow:
+    0 0 4px rgb(246 243 236 / 0.95),
+    0 0 10px rgb(246 243 236 / 0.8);
+  opacity: 0;
+  transition: opacity 600ms ease-out 650ms;
+}
+
+.rumaalOpen .rumaalWords {
+  opacity: 1;
+}
+
+.rumaalMessage {
+  font-size: calc(var(--rw) * 0.041 * var(--mm-fit, 1));
+  line-height: 1.55;
+  color: var(--mm-ink);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.rumaalLove {
+  font-size: calc(var(--rw) * 0.04);
+  font-style: italic;
+  color: var(--mm-ink-soft);
+}
+
+.rumaalLove:lang(hi) {
+  font-style: normal;
+}
+
+.rumaalNames {
+  font-size: calc(var(--rw) * 0.066);
+  color: var(--mm-peach-deep);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* ───────────────────────── The families ───────────────────────── */
+
+.familyLine {
+  max-width: 22rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.familyAnd {
+  font-size: 1.1rem;
+  color: var(--mm-peach-deep);
+}
+
+/* ───────────────────────── The haveli book ───────────────────────── */
+
+/*
+  The book, open: the blank right page under, the pop-up haveli (the whole
+  picture cut to the right page) over it, lying flat on the page and rising
+  to stand about the page's foot. The venue is written on the left page, in
+  a box turned and slanted as the page lies. --kw is the book's width.
+*/
+.book {
+  --kw: min(96vw, 28rem);
+  position: relative;
+  width: var(--kw);
+  aspect-ratio: 840 / 605;
+  perspective: calc(var(--kw) * 2.4);
+  perspective-origin: 66% 20%;
+}
+
+.bookPicture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  user-select: none;
+}
+
+.popup {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--mm-page);
+  transform-origin: var(--mm-hinge);
+  transform: rotate3d(419, 83, 0, -84deg);
+  transition: transform 1100ms cubic-bezier(0.25, 0.75, 0.3, 1.04);
+  backface-visibility: hidden;
+}
+
+.bookUp .popup {
+  transform: none;
+}
+
+.leftPage {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--kw) * 0.008);
+  text-align: center;
+  color: var(--mm-ink);
+  transform: translate(-50%, -50%) rotate(var(--mm-turn)) skewX(var(--mm-slant));
+}
+
+.leftName {
+  font-size: calc(var(--kw) * 0.042 * var(--mm-fit, 1));
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.leftCity {
+  font-size: calc(var(--kw) * 0.028);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--mm-peach-deep);
+}
+
+.leftCity:lang(hi) {
+  letter-spacing: normal;
+  text-transform: none;
+  font-size: calc(var(--kw) * 0.034);
+}
+
+.leftRule {
+  display: block;
+  width: 50%;
+  height: 1px;
+  margin: calc(var(--kw) * 0.006) 0;
+  background-image: linear-gradient(90deg, transparent, var(--mm-gold), transparent);
+}
+
+.leftWhen {
+  font-size: calc(var(--kw) * 0.03);
+  line-height: 1.35;
+  color: var(--mm-ink-soft);
+}
+
+.bookTap {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.address {
+  max-width: 22rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  color: var(--mm-ink-soft);
+}
+
+/* ───────────────────────── The fan ───────────────────────── */
+
+/*
+  One blade a function, all turning about the foot of their handles. Closed,
+  they lie stacked nearly upright; open, they spread to their angles one
+  after another. --fh is a blade's height.
+*/
+.fan {
+  --fh: min(44vw, 11.5rem);
+  --fw: calc(var(--fh) * 250 / 400);
+  position: relative;
+  width: 100%;
+  height: calc(var(--fh) * 1.04);
+  margin-top: 0.5rem;
+}
+
+.blade {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - var(--fw) * 0.484);
+  width: var(--fw);
+  height: var(--fh);
+  transform-origin: 48.4% 99.5%;
+  transform: rotate(var(--mm-rest)) translate3d(0, 0, 0);
+  transition: transform 700ms cubic-bezier(0.3, 0.7, 0.2, 1) var(--mm-delay, 0ms);
+  pointer-events: none;
+}
+
+.blade img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  user-select: none;
+  filter: drop-shadow(0 2px 3px rgb(91 58 51 / 0.18));
+}
+
+.fanOpen .blade {
+  transform: rotate(var(--mm-angle)) translate3d(0, 0, 0);
+}
+
+/* A blade chosen: lifted a little along its own handle. Quick, and with no wait. */
+.fanOpen .bladeLifted {
+  transform: rotate(var(--mm-angle)) translate3d(0, calc(var(--fh) * -0.07), 0);
+  transition-duration: 320ms;
+  transition-delay: 0ms;
+}
+
+/* The leaf of the blade, which takes the tap: an oval, not the picture's square. */
+.bladeHit {
+  position: absolute;
+  left: 3%;
+  right: 3%;
+  top: 1%;
+  height: 76%;
+  border-radius: 50%;
+  background: none;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fan:not(.fanOpen) .bladeHit {
+  pointer-events: none;
+}
+
+.fanDetail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  max-width: 22rem;
+  min-height: 9.5rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid rgb(184 137 59 / 0.45);
+  border-radius: 1rem;
+  background-color: rgb(251 246 239 / 0.85);
+  box-shadow: 0 6px 18px rgb(91 58 51 / 0.08);
+}
+
+.fanDetailIn {
+  animation: mm-detail-in 360ms ease-out both;
+}
+
+@keyframes mm-detail-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.fanName {
+  font-size: 2rem;
+  color: var(--mm-ink);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.fanWhen {
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.fanSmall {
+  font-size: 0.74rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--mm-peach-deep);
+}
+
+.fanSmall:lang(hi) {
+  font-size: 0.9rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.fanVenue {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.fanNav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.fanCount {
+  min-width: 4rem;
+  font-size: 0.8rem;
+  color: var(--mm-ink-soft);
+}
+
+/* More than the fan has blades: a plain list. */
+.fanList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 22rem;
+}
+
+/* ───────────────────────── The dress box ───────────────────────── */
+
+.box {
+  --xw: min(80vw, 19rem);
+  position: relative;
+  width: var(--xw);
+  aspect-ratio: 520 / 388;
+  transition: transform 500ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.box img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  user-select: none;
+  transition: opacity 500ms ease-in-out;
+}
+
+.boxOpenPicture {
+  opacity: 0;
+}
+
+.boxIsOpen {
+  transform: translate3d(0, -6px, 0);
+}
+
+.boxIsOpen .boxOpenPicture {
+  opacity: 1;
+}
+
+.boxIsOpen .boxClosedPicture {
+  opacity: 0;
+}
+
+.boxTap {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dressText {
+  max-width: 22rem;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+/* ───────────────────────── The reply ───────────────────────── */
+
+.reply {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+  padding: 2.75rem 0.75rem 3rem;
+}
+
+/*
+  The potli: its picture, with the card peeking from it; or, once the card
+  is out, the same picture cut off above the gathered mouth, so the card
+  that comes out of it is ours (`.potliCard`), behind the bag's front.
+*/
+/* Over the panel above it, so the card drawn out of it is behind the bag's front. */
+.potli {
+  --pw: min(52vw, 12.5rem);
+  position: relative;
+  z-index: 2;
+  width: var(--pw);
+  aspect-ratio: 440 / 627;
+}
+
+.potliPicture {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  user-select: none;
+}
+
+.potliEmpty {
+  clip-path: polygon(0 31%, 18% 27.5%, 50% 26.5%, 82% 27.5%, 100% 30%, 100% 100%, 0 100%);
+}
+
+/* Where the picture's own card is, unturned (it leans 29 degrees): never drawn, only measured. */
+.potliCard {
+  position: absolute;
+  width: 46%;
+  aspect-ratio: 600 / 836;
+  left: 26%;
+  top: -1%;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.burst {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 28%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.burst img {
+  position: absolute;
+  left: -0.7rem;
+  top: -0.7rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  max-width: none;
+  opacity: 0;
+}
+
+/*
+  The card drawn out into a panel round the reply form: rsvp-card.webp in
+  nine (its embroidered edge kept, its middle stretched to the form's
+  length), behind the form. Moved and scaled from the card in the potli
+  (Web Animations, measured once at the tap).
+*/
+.panel {
+  position: relative;
+  z-index: 1;
+  width: min(94vw, 27rem);
+  padding: 2.4rem 1.1rem 2.2rem;
+}
+
+.panelArt {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  background-color: #f8f1e6;
+  border-radius: 0.35rem;
+  box-shadow: 0 10px 28px rgb(91 58 51 / 0.16);
+}
+
+/* The card's linen is a grey beige, which stretched over a whole form reads as grey: lifted to ivory, once, as it is drawn. */
+.panelArtNear {
+  background-color: transparent;
+  border-style: solid;
+  border-width: 1.6rem;
+  border-image: url("/decor/mulmul/rsvp-card.webp") 92 fill / 1.6rem stretch;
+  filter: brightness(1.16) saturate(1.05);
+}
+
+.panelWords {
+  position: relative;
+  transition: opacity 360ms ease-out;
+}
+
+/* The thank-you, once the card is back in the potli: on a plain ivory panel. */
+.thanks {
+  position: relative;
+  width: min(94vw, 27rem);
+  padding: 1.25rem 0.75rem 1.5rem;
+  border: 1px solid rgb(184 137 59 / 0.5);
+  border-radius: 1rem;
+  background-color: rgb(251 246 239 / 0.92);
+  box-shadow: 0 8px 24px rgb(91 58 51 / 0.1);
+}
+
+.thanksIn {
+  animation: mm-detail-in 500ms ease-out both;
+}
+
+/* ───────────────────────── The closing ───────────────────────── */
+
+.closing {
+  padding-top: 3rem;
+  padding-bottom: 3.5rem;
+}
+
+.ring {
+  --gw: min(58vw, 14.5rem);
+  position: relative;
+  width: var(--gw);
+  aspect-ratio: 480 / 479;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ring img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+.ringInitials {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 0.06em;
+  font-size: calc(var(--gw) * 0.16);
+  line-height: 1;
+  color: var(--mm-ink);
+  white-space: nowrap;
+}
+
+.closingGarland {
+  width: min(80%, 22rem);
+  height: auto;
+  max-width: none;
+}
+
+.closingLine {
+  font-size: 1.05rem;
+  line-height: 1.5;
+  font-style: italic;
+  color: var(--mm-ink-soft);
+  text-wrap: balance;
+}
+
+.closingLine:lang(hi) {
+  font-style: normal;
+}
+
+.closingNames {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  font-size: 2.3rem;
+  color: var(--mm-ink);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.closingDate {
+  font-size: 0.92rem;
+  letter-spacing: 0.08em;
+  color: var(--mm-peach-deep);
+}
+
+.closingDate:lang(hi) {
+  letter-spacing: normal;
+  font-size: 1rem;
+}
+
+/* The opening again, over everything: the same frame as the cover's. */
+.replay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background-color: #efcdbd;
+  transition: opacity 450ms ease-in-out;
+}
+
+.replayStage {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100%;
+  max-width: 30rem;
+  height: 100%;
+  overflow: hidden;
+  transform: translateX(-50%);
+}
+
+.replayStage > img,
+.replayStage > video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+}
+
+.replaySkip {
+  position: absolute;
+  right: 1.5rem;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 1.5rem);
+  z-index: 1;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background-color: rgb(251 246 239 / 0.82);
+  color: #5b3a33;
+  font-size: 0.75rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ───────────────────────── Drifting petals ───────────────────────── */
+
+/*
+  Behind the sections (a negative z-index, over the ivory ground), taking no
+  taps. Ten at most; six under 400px.
+*/
+.petals {
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -5;
+}
+
+.petalsFixed {
+  position: fixed;
+  inset: 0;
+  --fall: calc(100vh + 4rem);
+}
+
+.petalsPinned {
+  position: sticky;
+  top: 0;
+  height: var(--mm-band);
+  margin-bottom: calc(-1 * var(--mm-band));
+  --fall: calc(var(--mm-band) + 4rem);
+}
+
+.petalFall {
+  position: absolute;
+  top: -2.5rem;
+  animation-name: mm-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.petalSway {
+  display: block;
+  animation-name: mm-sway;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+.petal {
+  display: block;
+  max-width: none;
+  opacity: 0.8;
+}
+
+.petalsPaused .petalFall,
+.petalsPaused .petalSway {
+  animation-play-state: paused;
+}
+
+@media (max-width: 399px) {
+  .petalFall:nth-child(n + 7) {
+    display: none;
+  }
+}
+
+@keyframes mm-fall {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(0, var(--fall), 0);
+  }
+}
+
+@keyframes mm-sway {
+  from {
+    transform: translate3d(-16px, 0, 0) rotate(-35deg);
+  }
+
+  to {
+    transform: translate3d(16px, 0, 0) rotate(45deg);
+  }
+}
+
+/* ───────────────────────── Reduced motion ───────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .petals {
+    display: none;
+  }
+
+  .reveal,
+  .heroLine {
+    transform: none;
+  }
+
+  .bannerCloth,
+  .bannerRoll,
+  .bannerWords,
+  .afterDate,
+  .rumaalHalf,
+  .rumaalWords,
+  .popup,
+  .blade,
+  .box,
+  .box img {
+    transition-duration: 300ms;
+    transition-delay: 0ms;
+  }
+
+  .rumaalBase,
+  .rumaalFold,
+  .popup {
+    transition: opacity 300ms ease-out;
+  }
+
+  .fanDetailIn,
+  .thanksIn {
+    animation-name: mm-fade-in;
+  }
+
+  .boxIsOpen {
+    transform: none;
+  }
+}
+
+@keyframes mm-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* ───────────────────────── On paper ───────────────────────── */
+
+@media print {
+  .ground,
+  .petals {
+    display: none;
+  }
+
+  .heroLine,
+  .reveal,
+  .bannerWords,
+  .afterDate,
+  .rumaalWords {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: none;
+  }
+
+  .bannerCloth,
+  .rumaalBase,
+  .rumaalFold,
+  .popup {
+    transform: none;
+    transition: none;
+  }
+
+  .bannerRoll {
+    display: none;
+  }
+}

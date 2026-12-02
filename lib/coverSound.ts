@@ -54,7 +54,8 @@ export type CoverSoundId =
   | "fold"
   | "sheesh-mahal"
   | "sheesh-mahal-rsvp"
-  | "shahi-darwaza";
+  | "shahi-darwaza"
+  | "mulmul";
 
 /**
  * Part of a sound made of more than one recording, each starting at its own
@@ -84,6 +85,11 @@ const RECORDINGS: Record<CoverSoundId, string | readonly RecordingPart[]> = {
   "sheesh-mahal-rsvp": "/sounds/sheesh-mahal-rsvp.mp3",
   /* Shahi Darwaza's own: the key going home in the lock, a soft brass click and the turn. */
   "shahi-darwaza": "/sounds/shahi-darwaza-click.mp3",
+  /*
+    Mulmul's veil lifting: the curtain cover's own soft swish of cloth, as
+    the veil is another length of fabric drawn aside.
+  */
+  mulmul: "/sounds/curtain-open.mp3",
 };
 
 /**

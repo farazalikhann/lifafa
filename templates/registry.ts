@@ -12,6 +12,7 @@ import { KESRI_ANAND_KARAJ } from "@/templates/kesri-anand-karaj/config";
 import { LOTUS_BLUSH } from "@/templates/lotus-blush/config";
 import { MAROON_ROYAL } from "@/templates/maroon-royal/config";
 import { MIDNIGHT_LANTERN } from "@/templates/midnight-lantern/config";
+import { MULMUL } from "@/templates/mulmul/config";
 import { NIKAH_BLUSH } from "@/templates/nikah-blush/config";
 import { PREMIUM_LISTINGS } from "@/templates/premium";
 import { SHAHI_DARWAZA } from "@/templates/shahi-darwaza/config";
@@ -36,6 +37,7 @@ export const TEMPLATES: readonly TemplateConfig[] = [
   GULAB_MAHAL,
   SHEESH_MAHAL,
   SHAHI_DARWAZA,
+  MULMUL,
   SHUBH_VIVAH_IVORY,
   MAROON_ROYAL,
   NIKAH_BLUSH,

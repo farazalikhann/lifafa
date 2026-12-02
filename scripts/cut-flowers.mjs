@@ -23,6 +23,7 @@
  *   node scripts/cut-flowers.mjs scroll       just the royal scroll's rollers, paper and poster
  *   node scripts/cut-flowers.mjs couple       just the couple's figures, their card's corner and the monogram frame
  *   node scripts/cut-flowers.mjs floating     just the floating elements: what flies, drifts and falls
+ *   node scripts/cut-flowers.mjs mulmul       just Mulmul's embroidered pieces and its two cloth tiles
  *
  * Run by hand when a picture is added or replaced — the output is committed,
  * so nothing here runs at build time. Uses the sharp that ships inside Next.js
@@ -766,6 +767,55 @@ const FLOATING = [
   out: join("public", "decor", "floating"),
 }));
 
+/**
+ * Mulmul's embroidered pieces (templates/mulmul), photographed on black
+ * velvet rather than on a flat black: the velvet's grain reaches 20 to 36 in
+ * places, which the plain ramp (LOW 14) reads as a grey haze round every
+ * piece. So each entry says where its own black ends (`low`) and the ramp
+ * starts there; the flood runs through the same velvet (`floodBelow`), and
+ * the embroidery's own shading and its pearls, which the velvet cannot reach
+ * without crossing thread, stay solid. Pockets of velvet closed in by a
+ * cord, a drawstring or a fan's rib go too (`pocketMin`).
+ *
+ * Each is published at twice the size it is shown. The two boxes keep one
+ * frame (`box`), so the open one lands exactly where the closed one was.
+ * The tiles are the cloth itself, cross-blended at a period of 1024, a whole
+ * number of the blush's dot spacing (128), so no dot is doubled at the join.
+ */
+const MULMUL_SOURCE = "D:/lifafa-ad/cards/mulmul";
+const MULMUL_OUT = join("public", "decor", "mulmul");
+const MULMUL_CUT = { background: "black", solidInside: true, softRim: true, speckMax: 600, source: MULMUL_SOURCE, out: MULMUL_OUT };
+/* The union of the closed and the open box, in the source's pixels. */
+const MULMUL_BOX = { left: 0, top: 0, width: 2400, height: 1792 };
+
+const MULMUL = [
+  { name: "date-banner", file: "date-banner.png", fit: { width: 600 }, low: 22, floodBelow: 22, pocketMin: 4000 },
+  { name: "note-rumaal", file: "note-rumaal.png", fit: { width: 720 }, low: 30, floodBelow: 30 },
+  { name: "venue-haveli-book", file: "venue-haveli-book.png", fit: { width: 840 }, low: 40, floodBelow: 40 },
+  { name: "pankha-blade", file: "pankha-blade.png", fit: { height: 400 }, low: 14, floodBelow: 14, pocketMin: 4000 },
+  { name: "dress-box-closed", file: "dress-box-closed.png", fit: { width: 520 }, low: 30, floodBelow: 30, box: MULMUL_BOX },
+  { name: "dress-box-open", file: "dress-box-open.png", fit: { width: 520 }, low: 30, floodBelow: 30, box: MULMUL_BOX },
+  { name: "rsvp-potli", file: "rsvp-potli.png", fit: { width: 440 }, low: 40, floodBelow: 40, pocketMin: 4000 },
+  { name: "rsvp-card", file: "rsvp-card.png", fit: { width: 600 }, low: 14, floodBelow: 14, quality: 74 },
+  { name: "monogram-ring", file: "monogram-ring.png", fit: { width: 480 }, low: 14, floodBelow: 14 },
+  { name: "garland-divider", file: "garland-divider.png", fit: { width: 768 }, low: 14, floodBelow: 14, pocketMin: 40 },
+  { name: "corner-spray", file: "corner-spray.png", fit: { long: 240 }, low: 14, floodBelow: 14, pocketMin: 30 },
+  { name: "petal", file: "petal.png", fit: { long: 128 }, low: 58, floodBelow: 58 },
+].map((entry) => ({ ...MULMUL_CUT, ...entry }));
+
+const MULMUL_TILES = [
+  { name: "bg-ivory", file: "bg-ivory.png", quality: 92 },
+  { name: "bg-blush", file: "bg-blush.png", quality: 84 },
+].map((entry) => ({
+  ...entry,
+  background: "tile",
+  period: [1024, 1024],
+  blend: 96,
+  fit: { width: 512 },
+  source: MULMUL_SOURCE,
+  out: MULMUL_OUT,
+}));
+
 /* --- On black ---------------------------------------------------------- */
 
 /**
@@ -780,6 +830,9 @@ const FLOATING = [
  * near the background and keep the plain ramp.
  */
 function cutOnBlack(data, width, height, options = {}) {
+  /* Where this picture's own black ends, and the ramp above it: see MULMUL. */
+  const low = options.low ?? LOW;
+  const high = options.high ?? Math.max(HIGH, low + 42);
   const count = width * height;
   const bright = new Uint8Array(count);
   for (let pixel = 0; pixel < count; pixel += 1) {
@@ -794,7 +847,7 @@ function cutOnBlack(data, width, height, options = {}) {
   if (options.solidInside) {
     outside = new Uint8Array(count);
     const stack = [];
-    const floodBelow = options.floodBelow ?? HIGH;
+    const floodBelow = options.floodBelow ?? high;
     const seed = (pixel) => {
       if (!outside[pixel] && bright[pixel] < floodBelow) {
         outside[pixel] = 1;
@@ -825,7 +878,7 @@ function cutOnBlack(data, width, height, options = {}) {
     if (options.pocketMin) {
       const seen = new Uint8Array(count);
       for (let start = 0; start < count; start += 1) {
-        if (seen[start] || outside[start] || bright[start] >= LOW) continue;
+        if (seen[start] || outside[start] || bright[start] >= low) continue;
         const region = [start];
         let regionTop = height;
         seen[start] = 1;
@@ -835,7 +888,7 @@ function cutOnBlack(data, width, height, options = {}) {
           const y = (pixel - x) / width;
           regionTop = Math.min(regionTop, y);
           for (const near of [x > 0 ? pixel - 1 : -1, x < width - 1 ? pixel + 1 : -1, y > 0 ? pixel - width : -1, y < height - 1 ? pixel + width : -1]) {
-            if (near >= 0 && !seen[near] && !outside[near] && bright[near] < LOW) {
+            if (near >= 0 && !seen[near] && !outside[near] && bright[near] < low) {
               seen[near] = 1;
               region.push(near);
             }
@@ -859,6 +912,50 @@ function cutOnBlack(data, width, height, options = {}) {
     }
   }
 
+  /*
+    Specks of velvet a little brighter than its black, out in the background:
+    each is too small to be any part of the artwork, but left in it is a
+    faint grey dust round the piece, and a crop that runs to the picture's
+    edges. Any island under `speckMax` pixels goes with the background. See
+    MULMUL.
+  */
+  if (outside !== null && options.speckMax) {
+    const seen = new Uint8Array(count);
+    for (let start = 0; start < count; start += 1) {
+      if (seen[start] || outside[start]) continue;
+      const region = [start];
+      seen[start] = 1;
+      for (let i = 0; i < region.length && region.length <= options.speckMax; i += 1) {
+        const pixel = region[i];
+        const x = pixel % width;
+        const y = (pixel - x) / width;
+        for (const near of [x > 0 ? pixel - 1 : -1, x < width - 1 ? pixel + 1 : -1, y > 0 ? pixel - width : -1, y < height - 1 ? pixel + width : -1]) {
+          if (near >= 0 && !seen[near] && !outside[near]) {
+            seen[near] = 1;
+            region.push(near);
+          }
+        }
+      }
+      if (region.length <= options.speckMax) {
+        for (const pixel of region) outside[pixel] = 1;
+      } else {
+        /* Too big to be a speck: the rest of it is marked as it is found, without being walked again. */
+        const stack = region.slice();
+        while (stack.length > 0) {
+          const pixel = stack.pop();
+          const x = pixel % width;
+          const y = (pixel - x) / width;
+          for (const near of [x > 0 ? pixel - 1 : -1, x < width - 1 ? pixel + 1 : -1, y > 0 ? pixel - width : -1, y < height - 1 ? pixel + width : -1]) {
+            if (near >= 0 && !seen[near] && !outside[near]) {
+              seen[near] = 1;
+              stack.push(near);
+            }
+          }
+        }
+      }
+    }
+  }
+
   /* Within SOFT_RIM pixels of the flood: the artwork's anti-aliased edge, which keeps its ramp. */
   const SOFT_RIM = 2;
   const onRim = (x, y) => {
@@ -875,7 +972,7 @@ function cutOnBlack(data, width, height, options = {}) {
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const pixel = y * width + x;
-      let coverage = Math.min(1, Math.max(0, (bright[pixel] - LOW) / (HIGH - LOW)));
+      let coverage = Math.min(1, Math.max(0, (bright[pixel] - low) / (high - low)));
 
       if (coverage > 0) {
         let nearBackground = false;
@@ -890,13 +987,13 @@ function cutOnBlack(data, width, height, options = {}) {
               continue;
             }
             const near = bright[ny * width + nx];
-            if (near < LOW) nearBackground = true;
+            if (near < low) nearBackground = true;
             if (near > localMax) localMax = near;
           }
         }
 
-        if (nearBackground && localMax > HIGH) {
-          coverage = Math.min(coverage, (bright[pixel] - LOW) / (localMax - LOW));
+        if (nearBackground && localMax > high) {
+          coverage = Math.min(coverage, (bright[pixel] - low) / (localMax - low));
         }
 
       }
@@ -905,10 +1002,15 @@ function cutOnBlack(data, width, height, options = {}) {
         coverage = 1;
       }
 
+      /* A speck taken back into the background is background, however bright its grain. */
+      if (options.speckMax && outside !== null && outside[pixel]) {
+        coverage = 0;
+      }
+
       const light = options.light;
       if (light && x >= light.x0 && x <= light.x1 && y >= light.y0 && y <= light.y1 + light.feather) {
         /* `gamma` under 1 keeps a dim strand more of itself: see FLOATING. */
-        const asLight = Math.max(0, (bright[pixel] - LOW) / (255 - LOW)) ** (light.gamma ?? 1);
+        const asLight = Math.max(0, (bright[pixel] - low) / (255 - low)) ** (light.gamma ?? 1);
         /* Glow the background reaches stays light all the way down; the wick and spout blend in. */
         const toBowl =
           outside !== null && outside[pixel]
@@ -1540,6 +1642,13 @@ async function publish(entry) {
     }
   }
 
+  /* Two pictures of one thing that must stay in register: one frame for both, not each its own crop. See MULMUL. */
+  if (entry.box) {
+    ({ left, top } = entry.box);
+    right = left + entry.box.width - 1;
+    bottom = top + entry.box.height - 1;
+  }
+
   /* A piece that turns: the square round its circle, and nothing outside the circle. */
   if (entry.circle) {
     const { cx, cy, r, fade } = entry.circle;
@@ -1623,6 +1732,7 @@ const sets = [
   ...(which === "all" || which === "scroll" ? SCROLL : []),
   ...(which === "all" || which === "couple" ? COUPLE : []),
   ...(which === "all" || which === "floating" ? FLOATING : []),
+  ...(which === "all" || which === "mulmul" ? [...MULMUL, ...MULMUL_TILES] : []),
 ].filter((entry) => only.length === 0 || only.includes(entry.alias ?? entry.name));
 
 for (const entry of sets) {

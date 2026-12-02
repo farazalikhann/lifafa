@@ -55,11 +55,26 @@ export interface CoverArt {
    * alone, pulsing, then `slow` under it after 4 seconds and a `retry` link
    * that reloads the page after 12.
    */
-  loader?: {
-    kind: "dot";
-    slow: Readonly<Record<CardLanguage, string>>;
-    retry: Readonly<Record<CardLanguage, string>>;
-  };
+  loader?:
+    | {
+        kind: "dot";
+        slow: Readonly<Record<CardLanguage, string>>;
+        retry: Readonly<Record<CardLanguage, string>>;
+      }
+    /*
+      "picture": one small picture of the cover's own, pulsing gently over a
+      line of its own words, on a ground of its own where it is not the
+      card's (Mulmul's embroidered petal on blush). The same wait, the same
+      fade and the same timeout as the envelope's; only what is drawn
+      differs. Under reduced motion it is still.
+    */
+    | {
+        kind: "picture";
+        src: string;
+        text: Readonly<Record<CardLanguage, string>>;
+        ground?: string;
+        ink?: string;
+      };
   /**
    * Every picture the closed cover shows. They are on the first screen a guest
    * sees, so the shell asks for them as the page loads and keeps its loader up

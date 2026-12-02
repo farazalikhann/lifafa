@@ -71,6 +71,19 @@ export const SHAHI_DARWAZA_LISTING = {
   preview: shahiDarwazaPreview,
 } as const satisfies TemplateListing;
 
+/*
+  Not in the gallery yet: seen only at /demo/mulmul while it is looked over.
+  No preview until it is listed (scripts/shoot-templates.mjs makes one).
+*/
+export const MULMUL_LISTING = {
+  id: "mulmul",
+  name: "Mulmul",
+  listed: false,
+  collection: "premium",
+  price: PREMIUM_PRICE_PAISE,
+  preview: null,
+} as const satisfies TemplateListing;
+
 /** The Premium Collection, in the gallery's order (and the landing page's carousel). */
 export const PREMIUM_LISTINGS: readonly TemplateListing[] = [
   EMERALD_SHAHI_LISTING,
@@ -78,6 +91,7 @@ export const PREMIUM_LISTINGS: readonly TemplateListing[] = [
   GULAB_MAHAL_LISTING,
   SHEESH_MAHAL_LISTING,
   SHAHI_DARWAZA_LISTING,
+  MULMUL_LISTING,
 ];
 
 /** The premium templates the gallery offers, with a preview to show: what the landing page lists. */
