@@ -288,7 +288,15 @@ export type ClarityEventName =
     (components/invite/DemoCreateBar.tsx).
   */
   | "demo_make_click"
-  | "demo_explore_click";
+  | "demo_explore_click"
+  /*
+    The home page's "Everything on one card" (components/landing/FeaturePhoneTour.tsx):
+    the visitor's first scroll inside its phone (once per page), a tap on one
+    of its notes, and its "Open the full demo" link.
+  */
+  | "feature_phone_scroll"
+  | "feature_note_tap"
+  | "feature_demo_click";
 
 /** Set for a few minutes by a successful sign in; holds "1" and nothing else. */
 export const SIGNED_IN_COOKIE = "lifafa_signed_in";

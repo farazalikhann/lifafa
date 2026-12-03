@@ -6,6 +6,7 @@ import BrushReveal from "@/components/landing/BrushReveal";
 import CallToAction from "@/components/landing/CallToAction";
 import Comparison from "@/components/landing/Comparison";
 import Faq from "@/components/landing/Faq";
+import FeaturePhone from "@/components/landing/FeaturePhone";
 import Features from "@/components/landing/Features";
 import FollowInstagram from "@/components/landing/FollowInstagram";
 import HelpFooter from "@/components/landing/HelpFooter";
@@ -47,15 +48,16 @@ function Band({ children }: { children: ReactNode }): ReactElement {
 /**
  * The landing page, light and editorial (DESIGN.md at the repo root), for a
  * host arriving on a phone from an ad: what Lifafa is and the two ways on,
- * the Premium designs opening on a phone, the video guide, how it works, how
- * it compares, what it does, the price, six questions, Instagram and a last
- * way in.
+ * the Premium designs opening on a phone, everything one card includes on a
+ * phone to scroll, the video guide, how it works, how it compares, what it
+ * does, the price, six questions, Instagram and a last way in.
  *
  * Built to be light on a slow connection. Every section is a server component
- * except the two carousels, so the page is in the HTML and the first screen
- * is text alone: it paints without waiting for a picture or a video. Only the
- * centred slide's video is ever fetched, and only once the carousel is near;
- * the guide's videos are on YouTube, behind plain links.
+ * except the two carousels and the phone to scroll, so the page is in the
+ * HTML and the first screen is text alone: it paints without waiting for a
+ * picture or a video. Only the centred slide's video is ever fetched, and
+ * only once the carousel is near; the phone's screens wait the same way; the
+ * guide's videos are on YouTube, behind plain links.
  */
 export default function Page() {
   /* The hero's live demo: the first premium design the gallery lists. */
@@ -80,6 +82,8 @@ export default function Page() {
         <Band>
           <Hero demoHref={demoHref} />
           <PremiumShowcase />
+          <SectionRule />
+          <FeaturePhone />
           <SectionRule />
           <VideoGuide />
         </Band>

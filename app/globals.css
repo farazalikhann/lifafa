@@ -501,6 +501,39 @@ html:has(.lifafa-paper) body {
   }
 }
 
+/*
+  "Everything on one card" (components/landing/FeaturePhoneTour.tsx): the
+  arrow beside the phone, drawn along its length (pathLength 1) each time the
+  note changes, its head once the line is nearly there. Under reduced motion
+  it is simply there.
+*/
+.lifafa-fp-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: lifafa-fp-draw 600ms cubic-bezier(0.33, 0, 0.2, 1) both;
+}
+
+.lifafa-fp-head {
+  animation-duration: 200ms;
+  animation-delay: 420ms;
+}
+
+@keyframes lifafa-fp-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lifafa-fp-draw {
+    animation: none;
+  }
+}
+
 /* -------------------------------------------------------------------------
    Utilities.
    ------------------------------------------------------------------------- */
