@@ -1,34 +1,42 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactElement } from "react";
-import type { SavedWhatsAppReview, WhatsAppReviewActionResult } from "@/app/admin/reviews/actions";
+import { useEffect, useId, useState, type FormEvent, type ReactElement } from "react";
+import type { AdminReviewActionResult, SavedAdminReview } from "@/app/admin/reviews/actions";
 import RatingPicker, { type RatingLook } from "@/components/reviews/RatingPicker";
+import { REVIEW_EARLIEST_RECEIVED, readAdminReview, type AdminReviewField } from "@/lib/reviews/adminReview";
 import { REVIEW_BODY_MAX_CHARS, REVIEW_NAME_MAX, REVIEW_WORDS_MAX, countWords } from "@/lib/reviews/form";
-import { REVIEW_EARLIEST_RECEIVED, readWhatsAppReview, type WhatsAppReviewField } from "@/lib/reviews/whatsapp";
+import { ADMIN_SOURCES, SOURCE_NAMES, SOURCE_TAGS, type AdminSource } from "@/lib/reviews/sources";
 
 /**
- * A review received on WhatsApp, as /admin/reviews adds or corrects it: name,
- * rating (the same RatingPicker as /reviews, with No stars), review and the
- * day it was received.
+ * A review the admin received, as /admin/reviews adds or corrects it:
+ * Source (WhatsApp, In person, Phone call), name, rating (the same
+ * RatingPicker as /reviews, with No stars), review, the day it was received,
+ * and "Show source on website", which says under it what the card will show.
  *
  * The same rules as a review written on /reviews, checked here with the same
- * code the server runs again (readWhatsAppReview): up to 100 words with the
- * same live counter, no links, a rating chosen. The date may not be after
- * today in India or before 2026.
+ * code the server runs again (readAdminReview): up to 100 words with the same
+ * live counter, no links, a rating chosen. The date may not be after today in
+ * India or before 2026.
  *
- * Plain awaits, no useTransition, for the reason in ReviewAdminCard.
+ * Opens with focus on the chosen source, the first field (no keyboard pops
+ * up on a phone). Plain awaits, no useTransition, for the reason in
+ * ReviewAdminCard.
  */
 
-export interface WhatsAppReviewValues {
+export interface AdminReviewValues {
+  source: AdminSource;
   name: string;
   /** null until one is chosen; 0 is "No stars". */
   rating: number | null;
   body: string;
   /** YYYY-MM-DD. */
   receivedOn: string;
+  showSource: boolean;
 }
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900";
+const FOCUS_WITHIN =
+  "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-zinc-900";
 /* 16px on a phone so iOS does not zoom into the field; the admin's usual 14px from 640px. */
 const INPUT = `block w-full rounded-md border border-zinc-300 bg-white px-3 text-base text-zinc-900 sm:text-sm aria-[invalid=true]:border-red-600 ${FOCUS}`;
 const LABEL = "block text-sm font-medium text-zinc-900";
@@ -37,8 +45,8 @@ const BUTTON = `inline-flex min-h-10 items-center justify-center rounded-md px-4
 
 /* The admin's zinc for RatingPicker, which is paper by default. */
 const RATING_LOOK: RatingLook = {
-  legend: "block text-sm font-medium text-zinc-900",
-  focus: "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-zinc-900",
+  legend: LABEL,
+  focus: FOCUS_WITHIN,
   pill: "border text-sm",
   pillOn: "border-zinc-900 bg-zinc-900 text-white",
   pillOff: "border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100",
@@ -47,7 +55,7 @@ const RATING_LOOK: RatingLook = {
   stars: { filled: "text-amber-600", empty: "text-zinc-400" },
 };
 
-export default function WhatsAppReviewForm({
+export default function AdminReviewForm({
   initial,
   today,
   submitLabel,
@@ -55,49 +63,43 @@ export default function WhatsAppReviewForm({
   save,
   onSaved,
   onCancel,
-  focusOnOpen = true,
 }: {
-  initial: WhatsAppReviewValues;
+  initial: AdminReviewValues;
   /** Today in India, YYYY-MM-DD, from the server: the latest date allowed. */
   today: string;
   submitLabel: string;
   pendingLabel: string;
-  save: (values: WhatsAppReviewValues) => Promise<WhatsAppReviewActionResult>;
-  onSaved: (review: SavedWhatsAppReview) => void;
+  save: (values: AdminReviewValues) => Promise<AdminReviewActionResult>;
+  onSaved: (review: SavedAdminReview) => void;
   onCancel: () => void;
-  focusOnOpen?: boolean;
 }): ReactElement {
   const id = useId();
-  const [values, setValues] = useState<WhatsAppReviewValues>(initial);
-  const [fieldError, setFieldError] = useState<{ field: WhatsAppReviewField; message: string } | null>(null);
+  const [values, setValues] = useState<AdminReviewValues>(initial);
+  const [fieldError, setFieldError] = useState<{ field: AdminReviewField; message: string } | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const nameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (focusOnOpen) {
-      nameRef.current?.focus();
-    }
-  }, [focusOnOpen]);
+    document.getElementById(`${id}-source`)?.querySelector<HTMLInputElement>("input:checked")?.focus();
+  }, [id]);
 
   const words = countWords(values.body);
   const overLimit = words > REVIEW_WORDS_MAX;
 
-  function errorFor(field: WhatsAppReviewField): string | undefined {
+  function errorFor(field: AdminReviewField): string | undefined {
     return fieldError?.field === field ? fieldError.message : undefined;
   }
 
-  function change(field: WhatsAppReviewField, next: Partial<WhatsAppReviewValues>): void {
+  function change(field: AdminReviewField, next: Partial<AdminReviewValues>): void {
     setValues((current) => ({ ...current, ...next }));
     setFieldError((current) => (current?.field === field ? null : current));
   }
 
-  function focusField(field: WhatsAppReviewField): void {
-    if (field === "rating") {
-      document
-        .getElementById(`${id}-rating`)
-        ?.querySelector<HTMLInputElement>("input:checked, input")
-        ?.focus();
+  function focusField(field: AdminReviewField): void {
+    if (field === "rating" || field === "source") {
+      /* The chosen one (a source refused before 0021), else the first. */
+      const group = document.getElementById(`${id}-${field}`);
+      (group?.querySelector<HTMLInputElement>("input:checked") ?? group?.querySelector<HTMLInputElement>("input"))?.focus();
       return;
     }
 
@@ -112,7 +114,7 @@ export default function WhatsAppReviewForm({
     }
 
     setSendError(null);
-    const check = readWhatsAppReview(values, today);
+    const check = readAdminReview(values, today);
 
     if (!check.ok) {
       setFieldError({ field: check.field, message: check.error });
@@ -145,23 +147,59 @@ export default function WhatsAppReviewForm({
     }
   }
 
-  function describedBy(field: WhatsAppReviewField, extra?: string): string | undefined {
+  function describedBy(field: AdminReviewField, extra?: string): string | undefined {
     const ids = [errorFor(field) !== undefined ? `${id}-${field}-error` : null, extra ?? null].filter(
       (part): part is string => part !== null,
     );
     return ids.length === 0 ? undefined : ids.join(" ");
   }
 
+  function errorLine(field: AdminReviewField): ReactElement | null {
+    const message = errorFor(field);
+    return message === undefined ? null : (
+      <p id={`${id}-${field}-error`} className={ERROR}>
+        {message}
+      </p>
+    );
+  }
+
   const ratingError = errorFor("rating");
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
+      <fieldset aria-describedby={describedBy("source")}>
+        <legend className={LABEL}>Source</legend>
+        <div id={`${id}-source`} className="mt-1.5 flex flex-wrap gap-2">
+          {ADMIN_SOURCES.map((source) => (
+            <label
+              key={source}
+              className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold transition-colors ${FOCUS_WITHIN} ${
+                values.source === source
+                  ? "border-zinc-900 bg-zinc-900 text-white"
+                  : "border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100"
+              }`}
+            >
+              <input
+                type="radio"
+                name={`${id}-source`}
+                value={source}
+                checked={values.source === source}
+                aria-invalid={errorFor("source") !== undefined}
+                onChange={() => change("source", { source })}
+                className="sr-only"
+              />
+              {SOURCE_NAMES[source]}
+            </label>
+          ))}
+        </div>
+        {errorLine("source")}
+      </fieldset>
+
       <div>
         <label htmlFor={`${id}-name`} className={LABEL}>
           Name
         </label>
         <input
-          ref={nameRef}
           id={`${id}-name`}
           type="text"
           autoComplete="off"
@@ -173,11 +211,7 @@ export default function WhatsAppReviewForm({
           onChange={(event) => change("name", { name: event.target.value })}
           className={`${INPUT} mt-1.5 min-h-11`}
         />
-        {errorFor("name") !== undefined ? (
-          <p id={`${id}-name-error`} className={ERROR}>
-            {errorFor("name")}
-          </p>
-        ) : null}
+        {errorLine("name")}
       </div>
 
       <RatingPicker
@@ -240,11 +274,39 @@ export default function WhatsAppReviewForm({
         <p id={`${id}-receivedOn-hint`} className="mt-1 text-xs text-zinc-500">
           The card shows its month and year.
         </p>
-        {errorFor("receivedOn") !== undefined ? (
-          <p id={`${id}-receivedOn-error`} className={ERROR}>
-            {errorFor("receivedOn")}
-          </p>
-        ) : null}
+        {errorLine("receivedOn")}
+      </div>
+
+      <div>
+        <label className={`flex cursor-pointer items-center justify-between gap-4 rounded-md ${FOCUS_WITHIN}`}>
+          <span className={LABEL}>Show source on website</span>
+          <span className="relative inline-flex h-7 w-12 shrink-0 items-center">
+            <input
+              id={`${id}-showSource`}
+              type="checkbox"
+              role="switch"
+              checked={values.showSource}
+              aria-invalid={errorFor("showSource") !== undefined}
+              aria-describedby={describedBy("showSource", `${id}-showSource-hint`)}
+              onChange={(event) => change("showSource", { showSource: event.target.checked })}
+              className="peer sr-only"
+            />
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full bg-zinc-300 transition-colors peer-checked:bg-zinc-900"
+            />
+            <span
+              aria-hidden="true"
+              className="absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5 motion-reduce:transition-none"
+            />
+          </span>
+        </label>
+        <p id={`${id}-showSource-hint`} className="mt-1 text-xs text-zinc-500">
+          {values.showSource
+            ? `The card says “${SOURCE_TAGS[values.source]}”.`
+            : "The card shows no tag."}
+        </p>
+        {errorLine("showSource")}
       </div>
 
       {sendError !== null ? (

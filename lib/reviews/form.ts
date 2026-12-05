@@ -7,9 +7,10 @@
  * browser's checks are a courtesy, never the rule. The lengths are CHECKed in
  * the table too (0019_reviews.sql).
  *
- * A review the admin adds from WhatsApp (/admin/reviews) keeps the same rules
- * and adds the day it was received: lib/reviews/whatsapp.ts, a module of its
- * own so that code never ships to /reviews.
+ * A review the admin adds (/admin/reviews: from WhatsApp, in person or a
+ * phone call) keeps the same rules and adds its source and the day it was
+ * received: lib/reviews/adminReview.ts, a module of its own so that code
+ * never ships to /reviews.
  */
 
 export const REVIEW_NAME_MAX = 40;
@@ -17,9 +18,6 @@ export const REVIEW_WORDS_MAX = 100;
 /** A ceiling on characters, so one endless "word" cannot pass the word count. */
 export const REVIEW_BODY_MAX_CHARS = 1200;
 export const REVIEW_RATING_MAX = 5;
-
-/** Where a review came from (0020): written on /reviews, or added by the admin from WhatsApp. */
-export type ReviewSource = "website" | "whatsapp";
 
 /** What the form sends. Every field is unknown until readReviewForm says otherwise. */
 export interface ReviewFormInput {
@@ -41,8 +39,8 @@ export type ReviewField = "name" | "rating" | "body";
 
 /**
  * What readReviewForm says when a field is wrong. These speak to the writer
- * on /reviews ("your name"); lib/reviews/whatsapp.ts passes the admin's own
- * ("the name") for a review typed in from WhatsApp.
+ * on /reviews ("your name"); lib/reviews/adminReview.ts passes the admin's
+ * own ("the name") for a review they type in.
  */
 export interface ReviewMessages {
   noName: string;

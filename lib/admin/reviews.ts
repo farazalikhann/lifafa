@@ -1,14 +1,18 @@
 import { dbFailure, dbSuccess, type DbResult } from "@/lib/db/result";
-import type { ReviewSource } from "@/lib/reviews/form";
+import { readSource, type ReviewSource } from "@/lib/reviews/sources";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
- * The admin's list of reviews (0019, 0020): every review, hidden ones
- * included, website and WhatsApp alike, newest added first, 50 a page.
+ * The admin's list of reviews (0019 to 0021): every review, hidden ones
+ * included, written on the website or added by the admin, newest added
+ * first, 50 a page.
  *
  * Reads through the service role, because reviews has no RLS policies at
  * all. Every caller has already passed requireAdminSession; this module does
  * not check it again, and nothing outside /admin imports it.
+ *
+ * Every column (*), so the list still loads before 0021 has run, when there
+ * is no show_source column (read as on).
  */
 
 export const ADMIN_REVIEWS_PAGE_SIZE = 50;
@@ -23,8 +27,10 @@ export interface AdminReview {
   isHidden: boolean;
   createdAt: string;
   source: ReviewSource;
-  /** YYYY-MM-DD: the day a WhatsApp review was received (or a website one posted). */
+  /** YYYY-MM-DD: the day an admin-added review was received (or a website one posted). */
   receivedOn: string | null;
+  /** Whether the public card says where it came from. Always on for a website review, which has no tag. */
+  showSource: boolean;
 }
 
 export interface AdminReviewPage {
@@ -52,9 +58,7 @@ export async function getAdminReviewPage(page: number): Promise<DbResult<AdminRe
 
   const { data, count, error } = await createAdminClient()
     .from("reviews")
-    .select("id, name, rating, body, is_pinned, pinned_at, is_hidden, created_at, source, received_on", {
-      count: "exact",
-    })
+    .select("*", { count: "exact" })
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .range(from, from + ADMIN_REVIEWS_PAGE_SIZE - 1);
@@ -77,8 +81,9 @@ export async function getAdminReviewPage(page: number): Promise<DbResult<AdminRe
       pinnedAt: row.pinned_at,
       isHidden: row.is_hidden,
       createdAt: row.created_at,
-      source: row.source === "whatsapp" ? "whatsapp" : "website",
+      source: readSource(row.source),
       receivedOn: row.received_on,
+      showSource: row.show_source !== false,
     })),
     total,
     page,

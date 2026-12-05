@@ -2,18 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactElement } from "react";
-import { addWhatsAppReviewAction } from "@/app/admin/reviews/actions";
+import { addAdminReviewAction } from "@/app/admin/reviews/actions";
+import AdminReviewForm from "@/components/admin/AdminReviewForm";
 import type { ReviewAdminCardData } from "@/components/admin/ReviewAdminCard";
-import WhatsAppReviewForm from "@/components/admin/WhatsAppReviewForm";
 
 /**
- * "Add a WhatsApp review" at the top of /admin/reviews: a button that opens
- * the form (WhatsAppReviewForm), so the list stays near the top on a phone.
+ * "Add a review" at the top of /admin/reviews, for one received on WhatsApp,
+ * in person or on a phone call: a button that opens the form
+ * (AdminReviewForm), so the list stays near the top on a phone. WhatsApp is
+ * chosen to start with, and "Show source on website" is on.
  *
- * Saved with source 'whatsapp', no ip_hash and no daily limit, and live at
- * once on the home page and /reviews with a "Shared on WhatsApp" tag. It
- * then appears at the top of the list below (onAdded, ReviewAdminList), where
- * it can be pinned like any other.
+ * Saved with its source, no ip_hash and no daily limit, and live at once on
+ * the home page and /reviews, with a tag saying where it came from unless the
+ * switch is off. It then appears at the top of the list below (onAdded,
+ * ReviewAdminList), where it can be pinned like any other.
  *
  * router.refresh() after the save as well, though the action revalidates this
  * page, so the counts under the list catch up: on this Next.js version the
@@ -22,7 +24,7 @@ import WhatsAppReviewForm from "@/components/admin/WhatsAppReviewForm";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900";
 
-export default function AddWhatsAppReview({
+export default function AddAdminReview({
   today,
   onAdded,
 }: {
@@ -52,24 +54,21 @@ export default function AddWhatsAppReview({
   return (
     <div className="mt-4">
       {open ? (
-        <section
-          aria-labelledby="add-whatsapp-review-heading"
-          className="rounded-lg border border-zinc-200 bg-white p-4"
-        >
-          <h2 id="add-whatsapp-review-heading" className="text-sm font-semibold">
-            Add a WhatsApp review
+        <section aria-labelledby="add-review-heading" className="rounded-lg border border-zinc-200 bg-white p-4">
+          <h2 id="add-review-heading" className="text-sm font-semibold">
+            Add a review
           </h2>
           <p className="mt-1 mb-4 text-xs leading-relaxed text-zinc-500">
-            Live at once on the home page and /reviews, tagged &ldquo;Shared on WhatsApp&rdquo;. Same rules
-            as the website: up to 100 words, no links.
+            One you received on WhatsApp, in person or on a call. Live at once on the home page and /reviews.
+            Same rules as the website: up to 100 words, no links.
           </p>
-          <WhatsAppReviewForm
-            initial={{ name: "", rating: null, body: "", receivedOn: today }}
+          <AdminReviewForm
+            initial={{ source: "whatsapp", name: "", rating: null, body: "", receivedOn: today, showSource: true }}
             today={today}
             submitLabel="Add review"
             pendingLabel="Adding..."
             save={async (values) => {
-              const result = await addWhatsAppReviewAction(values);
+              const result = await addAdminReviewAction(values);
 
               if (result.ok && result.added !== undefined) {
                 const { id, createdAt, fullDate } = result.added;
@@ -82,7 +81,8 @@ export default function AddWhatsAppReview({
                   isHidden: false,
                   createdAt,
                   fullDate,
-                  source: "whatsapp",
+                  source: result.review.source,
+                  showSource: result.review.showSource,
                   receivedOn: result.review.receivedOn,
                   receivedLabel: result.review.receivedLabel,
                   today,
@@ -109,7 +109,7 @@ export default function AddWhatsAppReview({
           }}
           className={`inline-flex min-h-10 items-center justify-center rounded-md bg-zinc-900 px-4 text-sm font-semibold text-white transition-colors hover:bg-zinc-700 ${FOCUS}`}
         >
-          Add a WhatsApp review
+          Add a review
         </button>
       )}
       {/* Always on the page, so the line is read out when it fills in. */}

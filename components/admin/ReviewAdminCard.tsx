@@ -5,23 +5,25 @@ import {
   deleteReviewAction,
   setReviewHiddenAction,
   setReviewPinnedAction,
-  updateWhatsAppReviewAction,
+  updateAdminReviewAction,
   type ReviewActionResult,
 } from "@/app/admin/reviews/actions";
-import WhatsAppReviewForm from "@/components/admin/WhatsAppReviewForm";
-import type { ReviewSource } from "@/lib/reviews/form";
+import AdminReviewForm from "@/components/admin/AdminReviewForm";
+import { SOURCE_NAMES, isAdminSource, type ReviewSource } from "@/lib/reviews/sources";
 
 /**
- * One review in /admin/reviews: its stars, name, where it came from (Website
- * or WhatsApp), date and full text, whether it is pinned or hidden, and the
- * buttons. Delete asks once more inline before it goes. Dates are worked out
- * on the server and passed in, so this file never imports the service role
- * module.
+ * One review in /admin/reviews: its stars, name, where it came from
+ * ("Website", or "Added by admin · WhatsApp" / "In person" / "Phone call",
+ * with "Source not shown" when its card has no tag), date and full text,
+ * whether it is pinned or hidden, and the buttons. "Added by admin" is only
+ * ever said here, never on the website. Delete asks once more inline before
+ * it goes. Dates are worked out on the server and passed in, so this file
+ * never imports the service role module.
  *
- * EDIT ONLY ON WHATSAPP. A review added from WhatsApp has Edit, for a slip in
- * typing it in: name, rating, review and the day received, in the same form
- * as Add. A review written on the website has no Edit; it stays as its writer
- * wrote it (the action refuses one too).
+ * EDIT ONLY ON ADMIN-ADDED REVIEWS. A review the admin added has Edit, for a
+ * slip in typing it in: source, name, rating, review, the day received and
+ * the switch, in the same form as Add. A review written on the website has no
+ * Edit; it stays as its writer wrote it (the action refuses one too).
  *
  * NOT IN A TRANSITION. Each button awaits its action and the card shows what
  * the server confirmed (pinned, hidden, gone) from its own state. Inside
@@ -43,7 +45,9 @@ export interface ReviewAdminCardData {
   /** The full date and time, IST: when it was posted or added. */
   fullDate: string;
   source: ReviewSource;
-  /** YYYY-MM-DD, the day received; for a WhatsApp review always set. */
+  /** Whether the public card says where it came from. */
+  showSource: boolean;
+  /** YYYY-MM-DD, the day received; for an admin-added review always set. */
   receivedOn: string | null;
   /** receivedOn written out, "02 Dec 2026". */
   receivedLabel: string;
@@ -51,12 +55,27 @@ export interface ReviewAdminCardData {
   today: string;
 }
 
+/** What Edit can change, shown from the card's own state once saved. */
 interface Shown {
+  source: ReviewSource;
+  showSource: boolean;
   name: string;
   rating: number;
   body: string;
   receivedOn: string | null;
   receivedLabel: string;
+}
+
+function shownFrom(data: ReviewAdminCardData): Shown {
+  return {
+    source: data.source,
+    showSource: data.showSource,
+    name: data.name,
+    rating: data.rating,
+    body: data.body,
+    receivedOn: data.receivedOn,
+    receivedLabel: data.receivedLabel,
+  };
 }
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900";
@@ -84,14 +103,9 @@ function Stars({ rating }: { rating: number }): ReactElement {
 }
 
 export default function ReviewAdminCard({ data }: { data: ReviewAdminCardData }): ReactElement | null {
-  const fromWhatsApp = data.source === "whatsapp";
-  const [shown, setShown] = useState<Shown>({
-    name: data.name,
-    rating: data.rating,
-    body: data.body,
-    receivedOn: data.receivedOn,
-    receivedLabel: data.receivedLabel,
-  });
+  const [shown, setShown] = useState<Shown>(() => shownFrom(data));
+  const shownSource = shown.source;
+  const addedByAdmin = isAdminSource(shownSource);
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   /* After Save or Cancel, focus goes back to Edit rather than to the top of the page. */
@@ -108,15 +122,9 @@ export default function ReviewAdminCard({ data }: { data: ReviewAdminCardData })
   useEffect(() => setPinned(data.isPinned), [data.isPinned]);
   useEffect(() => setHidden(data.isHidden), [data.isHidden]);
   useEffect(
-    () =>
-      setShown({
-        name: data.name,
-        rating: data.rating,
-        body: data.body,
-        receivedOn: data.receivedOn,
-        receivedLabel: data.receivedLabel,
-      }),
-    [data.name, data.rating, data.body, data.receivedOn, data.receivedLabel],
+    () => setShown(shownFrom(data)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the fields, not the object, which is new on every render
+    [data.source, data.showSource, data.name, data.rating, data.body, data.receivedOn, data.receivedLabel],
   );
 
   useEffect(() => {
@@ -162,11 +170,16 @@ export default function ReviewAdminCard({ data }: { data: ReviewAdminCardData })
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="min-w-0 font-semibold break-words">{shown.name}</span>
         <Stars rating={shown.rating} />
-        {fromWhatsApp ? (
-          <span className={`${BADGE} border-green-200 bg-green-50 text-green-800`}>WhatsApp</span>
+        {addedByAdmin ? (
+          <span className={`${BADGE} border-green-200 bg-green-50 text-green-800`}>
+            {`Added by admin · ${SOURCE_NAMES[shownSource]}`}
+          </span>
         ) : (
           <span className={`${BADGE} border-zinc-200 bg-zinc-50 text-zinc-600`}>Website</span>
         )}
+        {addedByAdmin && !shown.showSource ? (
+          <span className={`${BADGE} border-amber-200 bg-amber-50 text-amber-800`}>Source not shown</span>
+        ) : null}
         {pinned ? (
           <span className="shrink-0 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
             Pinned
@@ -182,27 +195,31 @@ export default function ReviewAdminCard({ data }: { data: ReviewAdminCardData })
         </time>
       </div>
 
-      {fromWhatsApp ? (
+      {addedByAdmin ? (
         <p className="mt-1 text-xs text-zinc-500">
           {`Received ${shown.receivedLabel.length > 0 ? shown.receivedLabel : "on an unknown day"}`}
         </p>
       ) : null}
 
-      {editing ? (
+      {editing && addedByAdmin ? (
         <div className="mt-3 border-t border-zinc-200 pt-3">
-          <WhatsAppReviewForm
+          <AdminReviewForm
             initial={{
+              source: shownSource,
               name: shown.name,
               rating: shown.rating,
               body: shown.body,
               receivedOn: shown.receivedOn ?? data.today,
+              showSource: shown.showSource,
             }}
             today={data.today}
             submitLabel="Save changes"
             pendingLabel="Saving..."
-            save={(values) => updateWhatsAppReviewAction(data.id, values)}
+            save={(values) => updateAdminReviewAction(data.id, values)}
             onSaved={(review) => {
               setShown({
+                source: review.source,
+                showSource: review.showSource,
                 name: review.name,
                 rating: review.rating,
                 body: review.body,
@@ -230,7 +247,7 @@ export default function ReviewAdminCard({ data }: { data: ReviewAdminCardData })
           </p>
 
           <div className="mt-3 flex flex-wrap gap-2">
-            {fromWhatsApp ? (
+            {addedByAdmin ? (
               <button
                 ref={editRef}
                 type="button"

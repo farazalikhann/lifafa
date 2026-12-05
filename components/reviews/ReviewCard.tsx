@@ -5,9 +5,9 @@ import type { PublicReview } from "@/lib/reviews/public";
 
 /**
  * One review: its stars, the text, the name, and the month and year it was
- * written (for one from WhatsApp, the month it was received). A review the
- * admin added from WhatsApp carries a small "Shared on WhatsApp" tag beside
- * its stars. A paper card with a gold hairline, as the landing page's cards
+ * written (for one the admin added, the month it was received). A review the
+ * admin added carries a small tag beside its stars ("Shared on WhatsApp",
+ * "Shared in person", "Shared on a call") unless they turned it off. A paper card with a gold hairline, as the landing page's cards
  * are. No hooks, so the home page (a server component) and the list on
  * /reviews (a client component) both render it.
  */
@@ -16,9 +16,9 @@ export default function ReviewCard({ review }: { review: PublicReview }): ReactE
     <figure className={`${CARD} flex h-full flex-col p-6`}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <ReviewStars rating={review.rating} />
-        {review.source === "whatsapp" ? (
+        {review.tag !== null ? (
           <span className="rounded-full border border-[var(--paper-hairline)] bg-[var(--paper-washi)] px-2.5 py-0.5 text-xs leading-5 font-medium whitespace-nowrap text-[var(--paper-muted)]">
-            Shared on WhatsApp
+            {review.tag}
           </span>
         ) : null}
       </div>

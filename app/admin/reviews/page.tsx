@@ -11,16 +11,16 @@ import {
   parseReviewsPage,
   reviewsHref,
 } from "@/lib/admin/reviews";
-import { indiaToday } from "@/lib/reviews/whatsapp";
+import { istDayKey } from "@/lib/cardFormat";
 
 /**
- * Every review, written on /reviews or added here from WhatsApp, hidden ones
- * included and marked, newest added first, 50 a page. Each shows where it
- * came from and has Pin / Unpin, Hide / Show and Delete; one from WhatsApp
- * also has Edit.
+ * Every review, written on /reviews or added here (received on WhatsApp, in
+ * person or on a phone call), hidden ones included and marked, newest added
+ * first, 50 a page. Each shows where it came from and has Pin / Unpin,
+ * Hide / Show and Delete; one added here also has Edit.
  *
- * "Add a WhatsApp review" at the top: name, rating, review and the day it was
- * received, live at once like any review.
+ * "Add a review" at the top: source, name, rating, review, the day it was
+ * received and "Show source on website", live at once like any review.
  *
  * A review is live the moment it is posted, so this is where one is taken
  * down. Pinned reviews come first on the home page and /reviews, the most
@@ -39,13 +39,13 @@ export default async function AdminReviewsPage({
 
   const page = parseReviewsPage(await searchParams);
   const result = await getAdminReviewPage(page);
-  const today = indiaToday();
+  const today = istDayKey(new Date());
 
   return (
     <>
       <PageHeading
         title="Reviews"
-        description="Written on /reviews or added here from WhatsApp, and live at once. Pinned ones show first on the home page and /reviews. Times are IST."
+        description="Written on /reviews, or added here from WhatsApp, in person or a phone call, and live at once. Pinned ones show first on the home page and /reviews. Times are IST."
       />
 
       <ReviewAdminList
@@ -63,6 +63,7 @@ export default async function AdminReviewsPage({
                 createdAt: review.createdAt,
                 fullDate: formatIst(review.createdAt),
                 source: review.source,
+                showSource: review.showSource,
                 receivedOn: review.receivedOn,
                 receivedLabel: review.receivedOn === null ? "" : formatIstDate(review.receivedOn),
                 today,
@@ -88,7 +89,7 @@ export default async function AdminReviewsPage({
               ? { title: "That page is past the end of the list.", hint: "Use Previous, or go back to the first page." }
               : {
                   title: "No reviews yet.",
-                  hint: "Reviews appear here when someone writes one on /reviews, or when you add one from WhatsApp.",
+                  hint: "Reviews appear here when someone writes one on /reviews, or when you add one you received.",
                 })}
           />
         )}

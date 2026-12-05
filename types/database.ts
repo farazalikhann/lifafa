@@ -465,8 +465,9 @@ type HelpMessageUpdate = {
 /* ──────────────────────────── reviews ──────────────────────────── */
 
 /**
- * One review (0019, source and received_on from 0020): written on /reviews,
- * or added by the admin from WhatsApp. Service role only: RLS has no
+ * One review (0019; source and received_on from 0020; in_person, phone and
+ * show_source from 0021): written on /reviews, or added by the admin from
+ * WhatsApp, in person or a phone call. Service role only: RLS has no
  * policies, so no browser reads or writes it. See lib/reviews/actions.ts and
  * app/admin/reviews/actions.ts.
  */
@@ -481,17 +482,23 @@ type ReviewRow = {
   is_pinned: boolean;
   pinned_at: string | null;
   is_hidden: boolean;
-  /** An HMAC of the sender's address, for the daily limit. Never the address. Null for WhatsApp. */
+  /** An HMAC of the sender's address, for the daily limit. Never the address. Null when the admin added it. */
   ip_hash: string | null;
   created_at: string;
-  /** 'website' (written on /reviews) or 'whatsapp' (added by the admin). */
-  source: "website" | "whatsapp";
+  /** 'website' (written on /reviews); 'whatsapp', 'in_person' or 'phone' (added by the admin). */
+  source: "website" | "whatsapp" | "in_person" | "phone";
   /**
-   * YYYY-MM-DD in India: the day a WhatsApp review was received, or the day a
-   * website review was posted. Cards show its month and year; the public
-   * list orders by it.
+   * YYYY-MM-DD in India: the day an admin-added review was received, or the
+   * day a website review was posted. Cards show its month and year; the
+   * public list orders by it.
    */
   received_on: string | null;
+  /**
+   * 0021: whether the public card says where an admin-added review came from
+   * ("Shared on WhatsApp"). Absent until 0021 has run: read it as
+   * `show_source !== false`, so a missing column means on.
+   */
+  show_source: boolean;
 };
 
 type ReviewInsert = {
@@ -504,11 +511,12 @@ type ReviewInsert = {
   is_hidden?: boolean;
   ip_hash?: string | null;
   created_at?: string;
-  source?: "website" | "whatsapp";
+  source?: "website" | "whatsapp" | "in_person" | "phone";
   received_on?: string | null;
+  show_source?: boolean;
 };
 
-/** What the admin may change: pin and hide on any review; the words and date only on a WhatsApp one. */
+/** What the admin may change: pin and hide on any review; the rest only on one the admin added. */
 type ReviewUpdate = {
   is_pinned?: boolean;
   pinned_at?: string | null;
@@ -517,6 +525,8 @@ type ReviewUpdate = {
   rating?: number;
   body?: string;
   received_on?: string | null;
+  source?: "whatsapp" | "in_person" | "phone";
+  show_source?: boolean;
 };
 
 /* ────────────────────── The Database generic ────────────────────── */

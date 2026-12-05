@@ -16,7 +16,8 @@ import { getPublicReviews } from "@/lib/reviews/read";
 
 /**
  * The home page's Reviews section, between Features and Pricing: up to six
- * visible reviews (written on /reviews, or added from WhatsApp and tagged so),
+ * visible reviews (written on /reviews, or added by the admin and tagged with
+ * where they came from),
  * pinned first, then "Read all reviews" and "Write a review". A server
  * component.
  *

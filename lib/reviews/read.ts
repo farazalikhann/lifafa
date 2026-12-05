@@ -1,11 +1,14 @@
 import { revalidatePath } from "next/cache";
 import { postgresError } from "@/lib/db/result";
 import type { PublicReview } from "@/lib/reviews/public";
+import { SOURCE_TAGS, isAdminSource } from "@/lib/reviews/sources";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * The visible reviews, for the home page's Reviews section and /reviews:
- * written on /reviews or added by the admin from WhatsApp (0020).
+ * written on /reviews, or added by the admin from WhatsApp, in person or a
+ * phone call (0020, 0021), with a tag saying so unless the admin turned it
+ * off.
  *
  * SERVER ONLY: it reads through the service role, because the reviews table
  * has no RLS policies at all (0019).
@@ -30,6 +33,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * NEVER BREAKS A PAGE. A failed read (the table not created yet, a network
  * fault) comes back as null: the home page's section renders nothing and
  * /reviews shows a line in place of its list. The next refresh reads again.
+ *
+ * EVERY COLUMN (*), not a list, so the read does not depend on 0021 having
+ * run: before it there is no show_source column, which then reads as on (the
+ * tag shows, as it did under 0020). ip_hash comes along and stays here; a
+ * card is given only its own fields below.
  */
 
 /**
@@ -70,7 +78,7 @@ export async function getPublicReviews(
     */
     const { data, error } = await createAdminClient({ fetch: uncachedFetch() })
       .from("reviews")
-      .select("id, name, rating, body, created_at, source, received_on")
+      .select("*")
       .eq("is_hidden", false)
       .order("is_pinned", { ascending: false })
       .order("pinned_at", { ascending: false, nullsFirst: false })
@@ -94,7 +102,7 @@ export async function getPublicReviews(
       rating: row.rating,
       body: row.body,
       monthYear: reviewMonthYear(row.received_on ?? row.created_at),
-      source: row.source === "whatsapp" ? "whatsapp" : "website",
+      tag: isAdminSource(row.source) && row.show_source !== false ? SOURCE_TAGS[row.source] : null,
     }));
   } catch (cause: unknown) {
     const pg = postgresError(cause);

@@ -1,15 +1,15 @@
 "use client";
 
 import { useState, type ReactElement, type ReactNode } from "react";
-import AddWhatsAppReview from "@/components/admin/AddWhatsAppReview";
+import AddAdminReview from "@/components/admin/AddAdminReview";
 import ReviewAdminCard, { type ReviewAdminCardData } from "@/components/admin/ReviewAdminCard";
 
 /**
- * /admin/reviews' "Add a WhatsApp review" and the list under it.
+ * /admin/reviews' "Add a review" and the list under it.
  *
  * A review added here goes to the top of the list at once, from what the
  * action sent back, without waiting for the page to be rendered again. The
- * action revalidates the page and AddWhatsAppReview also calls
+ * action revalidates the page and AddAdminReview also calls
  * router.refresh(), but on this Next.js version the new page was sometimes
  * never shown (both responses carried it; React never committed it), and the
  * list kept its old rows until a reload. When the page does arrive with the
@@ -38,7 +38,7 @@ export default function ReviewAdminList({
 
   return (
     <>
-      <AddWhatsAppReview today={today} onAdded={(card) => setAdded((current) => [card, ...current])} />
+      <AddAdminReview today={today} onAdded={(card) => setAdded((current) => [card, ...current])} />
       {shown.length === 0 ? (
         <div className="mt-4">{children}</div>
       ) : (

@@ -3,19 +3,22 @@
 import { revalidatePath } from "next/cache";
 import { adminSession } from "@/lib/admin/auth";
 import { formatIst, formatIstDate } from "@/lib/admin/format";
-import { refreshReviewPages } from "@/lib/reviews/read";
+import { istDayKey } from "@/lib/cardFormat";
 import {
-  readWhatsAppReview,
-  type WhatsAppReview,
-  type WhatsAppReviewField,
-  type WhatsAppReviewInput,
-} from "@/lib/reviews/whatsapp";
+  readAdminReview,
+  type AdminReview,
+  type AdminReviewField,
+  type AdminReviewInput,
+} from "@/lib/reviews/adminReview";
+import { refreshReviewPages } from "@/lib/reviews/read";
+import { isAdminSource } from "@/lib/reviews/sources";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /*
   ────────────────────────────────────────────────────────────────────────────
   The review list's writes: pin or unpin, hide or show, delete; and a review
-  received on WhatsApp, added or corrected.
+  the admin received (on WhatsApp, in person or on a phone call), added or
+  corrected.
 
   Every export of this file is a public endpoint, so each checks the admin
   session first and does nothing without one, as app/admin/help/actions.ts
@@ -24,11 +27,19 @@ import { createAdminClient } from "@/lib/supabase/admin";
   Each change marks the home page and /reviews to be built again
   (refreshReviewPages), as well as this list.
 
-  A WhatsApp review is checked as a written one is (lib/reviews/whatsapp.ts:
-  100 words, no links, a rating from 0 to 5) plus the day it was received.
-  No honeypot and no daily limit: only a signed-in admin gets this far. Only
-  a WhatsApp review can be edited; a review someone wrote on /reviews stays
-  as they wrote it, and the update itself is limited to source = 'whatsapp'.
+  An admin-added review is checked as a written one is
+  (lib/reviews/adminReview.ts: 100 words, no links, a rating from 0 to 5)
+  plus its source, the day it was received and whether its card shows the
+  source. No honeypot and no daily limit: only a signed-in admin gets this
+  far. Only an admin-added review can be edited; a review someone wrote on
+  /reviews stays as they wrote it, and the update itself skips any row whose
+  source is 'website'.
+
+  BEFORE 0021. Until 0021 has run, the table takes only 'website' and
+  'whatsapp' and has no show_source column. Nothing here breaks: a WhatsApp
+  review with its source shown saves as it did under 0020 (show_source is
+  left out, which is also its default after 0021), and choosing In person,
+  Phone call or hiding the source says that 0021 is needed.
   ────────────────────────────────────────────────────────────────────────────
 */
 
@@ -37,21 +48,32 @@ export type ReviewActionResult = { ok: true } | { ok: false; error: string };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Failure = { ok: false; error: string };
+type FieldFailure = { ok: false; error: string; field: AdminReviewField };
 
 const EXPIRED: Failure = { ok: false, error: "Your session has expired. Sign in again." };
 const INVALID: Failure = { ok: false, error: "That review is not valid." };
 const GONE: Failure = { ok: false, error: "This review no longer exists. Reload the page." };
-const NOT_WHATSAPP: Failure = {
+const WEBSITE_REVIEW: Failure = {
   ok: false,
-  error: "Only a review added from WhatsApp can be edited. A review written on the website stays as it was written.",
+  error: "A review written on the website can't be edited. It stays as its writer wrote it.",
+};
+const NEEDS_0021_SOURCE: FieldFailure = {
+  ok: false,
+  field: "source",
+  error: "In person and Phone call need migration 0021, which has not been run in Supabase yet. Choose WhatsApp for now, or run 0021 first.",
+};
+const NEEDS_0021_SHOW: FieldFailure = {
+  ok: false,
+  field: "showSource",
+  error: "Hiding the source needs migration 0021, which has not been run in Supabase yet. Turn Show source on website back on for now, or run 0021 first.",
 };
 
-/** A WhatsApp review as saved, with its received date written for the list ("02 Dec 2026", IST). */
-export interface SavedWhatsAppReview extends WhatsAppReview {
+/** An admin-added review as saved, with its received date written for the list ("02 Dec 2026", IST). */
+export interface SavedAdminReview extends AdminReview {
   receivedLabel: string;
 }
 
-/** A new row's id and when it was added, so the list can show it at once (see AddWhatsAppReview). */
+/** A new row's id and when it was added, so the list can show it at once (see AddAdminReview). */
 export interface AddedRow {
   id: string;
   createdAt: string;
@@ -59,9 +81,28 @@ export interface AddedRow {
   fullDate: string;
 }
 
-export type WhatsAppReviewActionResult =
-  | { ok: true; review: SavedWhatsAppReview; added?: AddedRow }
-  | { ok: false; error: string; field?: WhatsAppReviewField };
+export type AdminReviewActionResult =
+  | { ok: true; review: SavedAdminReview; added?: AddedRow }
+  | { ok: false; error: string; field?: AdminReviewField };
+
+interface WriteError {
+  code?: string;
+  message?: string;
+}
+
+/** The source CHECK before 0021, which allows only 'website' and 'whatsapp'. */
+function isOldSourceCheck(error: WriteError): boolean {
+  return error.code === "23514" && (error.message ?? "").includes("reviews_source_check");
+}
+
+/** No show_source column yet: PostgREST's PGRST204 on a write, Postgres' 42703 on a read. */
+function isMissingShowSource(error: WriteError): boolean {
+  return (error.code === "PGRST204" || error.code === "42703") && (error.message ?? "").includes("show_source");
+}
+
+function saved(form: AdminReview): SavedAdminReview {
+  return { ...form, receivedLabel: formatIstDate(form.receivedOn) };
+}
 
 function refreshAll(): void {
   refreshReviewPages();
@@ -171,11 +212,11 @@ export async function deleteReviewAction(reviewId: unknown): Promise<ReviewActio
   return { ok: true };
 }
 
-export async function addWhatsAppReviewAction(input: unknown): Promise<WhatsAppReviewActionResult> {
+export async function addAdminReviewAction(input: unknown): Promise<AdminReviewActionResult> {
   const session = await adminSession();
 
   if (session === null) {
-    console.warn("[admin] addWhatsAppReviewAction called without a session.");
+    console.warn("[admin] addAdminReviewAction called without a session.");
     return EXPIRED;
   }
 
@@ -183,7 +224,7 @@ export async function addWhatsAppReviewAction(input: unknown): Promise<WhatsAppR
     return INVALID;
   }
 
-  const read = readWhatsAppReview(input as WhatsAppReviewInput);
+  const read = readAdminReview(input as AdminReviewInput, istDayKey(new Date()));
 
   if (!read.ok) {
     return read;
@@ -191,43 +232,58 @@ export async function addWhatsAppReviewAction(input: unknown): Promise<WhatsAppR
 
   const { form } = read;
 
-  /* Live at once like any review; no ip_hash, as nobody's address is involved. */
+  /*
+    Live at once like any review; no ip_hash, as nobody's address is involved.
+    show_source only when off: on is the column's default, and leaving it out
+    keeps this working before 0021 adds the column.
+  */
   const { data, error } = await createAdminClient()
     .from("reviews")
     .insert({
       name: form.name,
       rating: form.rating,
       body: form.body,
-      source: "whatsapp",
+      source: form.source,
       received_on: form.receivedOn,
       ip_hash: null,
+      ...(form.showSource ? {} : { show_source: false }),
     })
     .select("id, created_at");
+
+  if (error !== null && isOldSourceCheck(error)) {
+    return NEEDS_0021_SOURCE;
+  }
+
+  if (error !== null && isMissingShowSource(error)) {
+    return NEEDS_0021_SHOW;
+  }
 
   const row = data?.[0];
 
   if (error !== null || row === undefined) {
-    console.error("[admin] could not add a WhatsApp review:", error);
+    console.error("[admin] could not add a review:", error);
     return { ok: false, error: "Could not add this review. Please try again." };
   }
 
-  console.info(`[admin] ${session.username} added WhatsApp review ${row.id}, received ${form.receivedOn}`);
+  console.info(
+    `[admin] ${session.username} added review ${row.id} (${form.source}, received ${form.receivedOn}, source ${form.showSource ? "shown" : "not shown"})`,
+  );
   refreshAll();
   return {
     ok: true,
-    review: { ...form, receivedLabel: formatIstDate(form.receivedOn) },
+    review: saved(form),
     added: { id: row.id, createdAt: row.created_at, fullDate: formatIst(row.created_at) },
   };
 }
 
-export async function updateWhatsAppReviewAction(
+export async function updateAdminReviewAction(
   reviewId: unknown,
   input: unknown,
-): Promise<WhatsAppReviewActionResult> {
+): Promise<AdminReviewActionResult> {
   const session = await adminSession();
 
   if (session === null) {
-    console.warn("[admin] updateWhatsAppReviewAction called without a session.");
+    console.warn("[admin] updateAdminReviewAction called without a session.");
     return EXPIRED;
   }
 
@@ -235,7 +291,7 @@ export async function updateWhatsAppReviewAction(
     return INVALID;
   }
 
-  const read = readWhatsAppReview(input as WhatsAppReviewInput);
+  const read = readAdminReview(input as AdminReviewInput, istDayKey(new Date()));
 
   if (!read.ok) {
     return read;
@@ -244,26 +300,63 @@ export async function updateWhatsAppReviewAction(
   const { form } = read;
   const admin = createAdminClient();
 
-  /* source = 'whatsapp' in the update itself: a website review is never changed, whatever is sent. */
+  /*
+    The row first: gone, or written on the website (never edited), each with
+    its own answer; and whether show_source exists yet (0021), as every
+    column comes back.
+  */
+  const { data: found, error: readError } = await admin.from("reviews").select("*").eq("id", reviewId).limit(1);
+
+  if (readError !== null) {
+    console.error("[admin] could not read a review to edit:", readError);
+    return { ok: false, error: "Could not save this review. Please try again." };
+  }
+
+  const current = found[0];
+
+  if (current === undefined) {
+    return GONE;
+  }
+
+  if (!isAdminSource(current.source)) {
+    return WEBSITE_REVIEW;
+  }
+
+  const hasShowSource = "show_source" in current;
+
+  if (!hasShowSource && !form.showSource) {
+    return NEEDS_0021_SHOW;
+  }
+
+  /* source <> 'website' in the update itself as well: a website review is never changed, whatever is sent. */
   const { data, error } = await admin
     .from("reviews")
-    .update({ name: form.name, rating: form.rating, body: form.body, received_on: form.receivedOn })
+    .update({
+      name: form.name,
+      rating: form.rating,
+      body: form.body,
+      received_on: form.receivedOn,
+      source: form.source,
+      ...(hasShowSource ? { show_source: form.showSource } : {}),
+    })
     .eq("id", reviewId)
-    .eq("source", "whatsapp")
+    .neq("source", "website")
     .select("id");
 
+  if (error !== null && isOldSourceCheck(error)) {
+    return NEEDS_0021_SOURCE;
+  }
+
   if (error !== null) {
-    console.error("[admin] could not edit a WhatsApp review:", error);
+    console.error("[admin] could not edit a review:", error);
     return { ok: false, error: "Could not save this review. Please try again." };
   }
 
   if (data.length === 0) {
-    /* Gone, or written on the website: say which. */
-    const { data: found } = await admin.from("reviews").select("id").eq("id", reviewId).limit(1);
-    return found !== null && found.length > 0 ? NOT_WHATSAPP : GONE;
+    return GONE;
   }
 
-  console.info(`[admin] ${session.username} edited WhatsApp review ${reviewId}`);
+  console.info(`[admin] ${session.username} edited review ${reviewId}`);
   refreshAll();
-  return { ok: true, review: { ...form, receivedLabel: formatIstDate(form.receivedOn) } };
+  return { ok: true, review: saved(form) };
 }
