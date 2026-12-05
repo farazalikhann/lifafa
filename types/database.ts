@@ -462,6 +462,47 @@ type HelpMessageUpdate = {
   admin_note?: string | null;
 };
 
+/* ──────────────────────────── reviews ──────────────────────────── */
+
+/**
+ * One review written on /reviews (0019). Service role only: RLS has no
+ * policies, so no browser reads or writes it. See lib/reviews/actions.ts.
+ */
+type ReviewRow = {
+  id: string;
+  /** 1 to 40 characters. */
+  name: string;
+  /** 0 to 5; 0 is "No stars". */
+  rating: number;
+  /** Up to 100 words (counted by the action), 1 to 1200 characters. */
+  body: string;
+  is_pinned: boolean;
+  pinned_at: string | null;
+  is_hidden: boolean;
+  /** An HMAC of the sender's address, for the daily limit. Never the address. */
+  ip_hash: string | null;
+  created_at: string;
+};
+
+type ReviewInsert = {
+  id?: string;
+  name: string;
+  rating: number;
+  body: string;
+  is_pinned?: boolean;
+  pinned_at?: string | null;
+  is_hidden?: boolean;
+  ip_hash?: string | null;
+  created_at?: string;
+};
+
+/** What the admin may change about a review. */
+type ReviewUpdate = {
+  is_pinned?: boolean;
+  pinned_at?: string | null;
+  is_hidden?: boolean;
+};
+
 /* ────────────────────── The Database generic ────────────────────── */
 
 /**
@@ -519,6 +560,12 @@ export type Database = {
         Row: HelpMessageRow;
         Insert: HelpMessageInsert;
         Update: HelpMessageUpdate;
+        Relationships: [];
+      };
+      reviews: {
+        Row: ReviewRow;
+        Insert: ReviewInsert;
+        Update: ReviewUpdate;
         Relationships: [];
       };
     };

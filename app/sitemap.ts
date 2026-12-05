@@ -64,6 +64,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.6,
     },
+    /* What families say, and the form to add to it. */
+    {
+      url: `${origin}/reviews`,
+      changeFrequency: "weekly",
+      priority: 0.5,
+    },
     ...POLICY_PATHS.map((path) => ({
       url: `${origin}${path}`,
       changeFrequency: "yearly" as const,

@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 import type { ReactElement } from "react";
 
 /**
- * Overview, Help, Events, Coupons, Free activation, Payments to review — as a sidebar on a laptop and a
- * top bar on a phone.
+ * Overview, Help, Reviews, Events, Coupons, Free activation, Payments to review — as a sidebar on a
+ * laptop and a top bar on a phone.
  *
  * ────────────────────────────────────────────────────────────────────────────
  * ONE COMPONENT, TWO LAYOUTS, NO JAVASCRIPT DECIDING WHICH. The wrapper in
@@ -45,6 +45,8 @@ const ITEMS: readonly NavItem[] = [
     scrolls sideways and the later items start out of view.
   */
   { href: "/admin/help", label: "Help", exact: false },
+  /* Next to Help: a review is live the moment it is posted, and this is where one comes down. */
+  { href: "/admin/reviews", label: "Reviews", exact: false },
   { href: "/admin/events", label: "Events", exact: false },
   { href: "/admin/coupons", label: "Coupons", exact: false },
   { href: "/admin/complimentary", label: "Free activation", exact: false },

@@ -3,10 +3,11 @@
  * the site.
  *
  * HOSTS ONLY, NEVER GUESTS. Clarity runs on the home page (and its pricing
- * section), /create (the editor, and the saved card's checkout), /login and
- * the sample invitations under /demo (a template's live demo, and the home
- * page's sample), the list in clarityAllowedOn below: a visitor there is
- * choosing a design, and the card is a made-up wedding. It never runs on a
+ * section), /create (the editor, and the saved card's checkout), /login,
+ * /reviews and the sample invitations under /demo (a template's live demo,
+ * and the home page's sample), the list in clarityAllowedOn below: a visitor
+ * there is choosing a design or reviewing their own, and the card is a
+ * made-up wedding. It never runs on a
  * guest's invitation (/i), check-in, the host's dashboard or /admin. Guests
  * have not agreed to be recorded. The Meta pixel runs on the same samples
  * (lib/metaPixel.ts).
@@ -25,8 +26,9 @@
  * schedules one while it is running.
  *
  * Host-typed text on the allowed pages is masked with data-clarity-mask: the
- * editor's fields, the card preview and the help form, and on a sample the
- * reply form and its answer, where a visitor may type their own name.
+ * editor's fields, the card preview, the help form and the review form, and
+ * on a sample the reply form and its answer, where a visitor may type their
+ * own name.
  */
 
 const CLARITY_ID = (process.env.NEXT_PUBLIC_CLARITY_ID ?? "").trim();
@@ -37,7 +39,7 @@ const PRODUCTION_HOSTS: ReadonlySet<string> = new Set([
 ]);
 
 /** Each with everything under it. "/" is the home page alone. */
-const ALLOWED_PREFIXES = ["/create", "/login"];
+const ALLOWED_PREFIXES = ["/create", "/login", "/reviews"];
 
 /** A sample invitation: /demo/<template>, or /demo/nikah. One segment, nothing under it. */
 const SAMPLE_PATH = /^\/demo\/[a-z0-9-]+$/;
@@ -296,7 +298,14 @@ export type ClarityEventName =
   */
   | "feature_phone_scroll"
   | "feature_note_tap"
-  | "feature_demo_click";
+  | "feature_demo_click"
+  /*
+    Reviews: "Write a review" pressed (the home page's Reviews section, or the
+    button at the top of /reviews; components/reviews/WriteReviewLink.tsx),
+    and a review posted and live (components/reviews/ReviewForm.tsx).
+  */
+  | "review_write_click"
+  | "review_submit";
 
 /** Set for a few minutes by a successful sign in; holds "1" and nothing else. */
 export const SIGNED_IN_COOKIE = "lifafa_signed_in";

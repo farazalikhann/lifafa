@@ -16,6 +16,7 @@ import HowItWorks from "@/components/landing/HowItWorks";
 import LandingHeader from "@/components/landing/LandingHeader";
 import PremiumShowcase, { demoPath } from "@/components/landing/PremiumShowcase";
 import Pricing from "@/components/landing/Pricing";
+import Reviews from "@/components/landing/Reviews";
 import SectionRule from "@/components/landing/SectionRule";
 import SideStrips from "@/components/landing/SideStrips";
 import VideoGuide from "@/components/landing/VideoGuide";
@@ -50,12 +51,15 @@ function Band({ children }: { children: ReactNode }): ReactElement {
  * host arriving on a phone from an ad: what Lifafa is and the two ways on,
  * the Premium designs opening on a phone, everything one card includes on a
  * phone to scroll, the video guide, how it works, how it compares, what it
- * does, the price, six questions, Instagram and a last way in.
+ * does, what families say (when there are reviews to show), the price, six
+ * questions, Instagram and a last way in.
  *
  * Built to be light on a slow connection. Every section is a server component
  * except the two carousels and the phone to scroll, so the page is in the
  * HTML and the first screen is text alone: it paints without waiting for a
- * picture or a video. Only the centred slide's video is ever fetched, and
+ * picture or a video. The reviews are read when the page is built or
+ * refreshed after a change (lib/reviews/read.ts), never by the browser, so
+ * the page stays static. Only the centred slide's video is ever fetched, and
  * only once the carousel is near; the phone's screens wait the same way; the
  * guide's videos are on YouTube, behind plain links.
  */
@@ -99,6 +103,8 @@ export default function Page() {
         <Band>
           <Features />
         </Band>
+        {/* Its own SectionRule and band, or nothing when there is no review to show. */}
+        <Reviews />
         <SectionRule />
         <Band>
           <Pricing />

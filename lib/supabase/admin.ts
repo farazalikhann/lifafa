@@ -46,7 +46,7 @@ if (typeof window !== "undefined") {
  * going through RLS with the host's own session is what makes a mistake fail
  * closed instead of exposing another host's guests.
  */
-export function createAdminClient() {
+export function createAdminClient(options: { fetch?: typeof fetch } = {}) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const secretKey = process.env.SUPABASE_SECRET_KEY;
 
@@ -74,5 +74,7 @@ export function createAdminClient() {
       persistSession: false,
       autoRefreshToken: false,
     },
+    /* Only lib/reviews/read.ts passes one; see the note there. */
+    ...(options.fetch === undefined ? {} : { global: { fetch: options.fetch } }),
   });
 }

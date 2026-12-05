@@ -1,0 +1,30 @@
+import type { ReactElement } from "react";
+import ReviewStars from "@/components/reviews/ReviewStars";
+import { CARD } from "@/components/landing/styles";
+import type { PublicReview } from "@/lib/reviews/public";
+
+/**
+ * One review: its stars, the text, the name, and the month and year it was
+ * written. A paper card with a gold hairline, as the landing page's cards are.
+ * No hooks, so the home page (a server component) and the list on /reviews
+ * (a client component) both render it.
+ */
+export default function ReviewCard({ review }: { review: PublicReview }): ReactElement {
+  return (
+    <figure className={`${CARD} flex h-full flex-col p-6`}>
+      <ReviewStars rating={review.rating} />
+      <blockquote className="mt-4 flex-1 text-base leading-[1.65] break-words whitespace-pre-line text-[var(--paper-ink)]">
+        <p>{review.body}</p>
+      </blockquote>
+      <figcaption className="mt-5 border-t border-[var(--paper-hairline)] pt-4 text-sm leading-snug">
+        <span className="font-semibold break-words text-[var(--paper-ink)]">{review.name}</span>
+        {review.monthYear.length > 0 ? (
+          <span className="text-[var(--paper-muted)]">
+            {" · "}
+            {review.monthYear}
+          </span>
+        ) : null}
+      </figcaption>
+    </figure>
+  );
+}
