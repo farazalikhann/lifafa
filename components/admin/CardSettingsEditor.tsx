@@ -179,7 +179,7 @@ export default function CardSettingsEditor({ initial }: { initial: AdminCards })
         <summary className={`cursor-pointer rounded font-medium text-zinc-900 ${FOCUS}`}>How the tags work</summary>
         <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-xs leading-relaxed">
           <li>
-            {`Bestseller is automatic: the design with the most paid orders in the last ${BESTSELLER_DAYS} days, at least ${BESTSELLER_MIN_ORDERS}. Each tradition's most bought design, at least ${TRADITION_BESTSELLER_MIN_ORDERS}, gets "Bestseller for" that tradition. A design that is both shows only Bestseller.`}
+            {`Bestseller is automatic: the design with the most paid orders in the last ${BESTSELLER_DAYS} days, at least ${BESTSELLER_MIN_ORDERS}. Each tradition's most bought design, at least ${TRADITION_BESTSELLER_MIN_ORDERS}, gets that tradition's tag, such as Hindu bestseller, Nikah bestseller or Classic bestseller. A design that is both shows only Bestseller.`}
           </li>
           <li>Only real paid orders count: test accounts and payments under ₹100 are left out.</li>
           <li>{`A card shows at most ${MAX_BADGES} tags: Bestseller first, then Our pick, then the rest.`}</li>

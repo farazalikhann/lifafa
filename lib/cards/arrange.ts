@@ -134,9 +134,10 @@ function topSeller(
 /**
  * The automatic tags, by design id: "Bestseller" on the design with the most
  * paid orders of all (at least 3), and on the one with the most among each
- * tradition's designs (at least 2) that tradition's, "Bestseller for Hindu
- * weddings". A design that wins both shows only "Bestseller". The Premium
- * Collection is for every wedding, so its designs are in no tradition's count.
+ * tradition's designs (at least 2) that tradition's, "Hindu bestseller"
+ * ("Classic bestseller" for Classic). A design that wins both shows only
+ * "Bestseller". The Premium Collection is for every wedding, so its designs
+ * are in no tradition's count.
  */
 export function automaticTags(sales: ReadonlyMap<string, DesignSales>): Map<string, string> {
   const tags = new Map<string, string>();

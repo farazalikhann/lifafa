@@ -46,19 +46,22 @@ export function readManualTags(value: unknown): ManualTag[] {
 /** The Bestseller across every design. */
 export const BESTSELLER = "Bestseller";
 
-/** "Bestseller for Hindu weddings": what each tradition's bestseller says. */
-const TRADITION_WEDDINGS: Readonly<Record<TraditionId, string>> = {
-  hindu: "Hindu weddings",
+/**
+ * "Hindu bestseller": what each tradition's bestseller says, short enough for
+ * one line on a 360px phone's panel. Classic's designs are the "none" group.
+ */
+const TRADITION_NAMES: Readonly<Record<TraditionId, string>> = {
+  hindu: "Hindu",
   muslim: "Nikah",
-  sikh: "Sikh weddings",
-  jain: "Jain weddings",
-  buddhist: "Buddhist weddings",
-  christian: "Christian weddings",
-  none: "any occasion",
+  sikh: "Sikh",
+  jain: "Jain",
+  buddhist: "Buddhist",
+  christian: "Christian",
+  none: "Classic",
 };
 
 export function traditionBestseller(tradition: TraditionId): string {
-  return `${BESTSELLER} for ${TRADITION_WEDDINGS[tradition]}`;
+  return `${TRADITION_NAMES[tradition]} bestseller`;
 }
 
 /**

@@ -33,7 +33,11 @@ const CARD_BUTTON =
 const SECTION_HEADING =
   "font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--lifafa-cream)]";
 const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4";
-/** Characters past which a tag may wrap on a phone's panel: "Bestseller" fits on one line, "Bestseller for Nikah" may not. */
+/**
+ * Characters past which a tag is long: a tradition's bestseller ("Christian
+ * bestseller", 20), never Bestseller or a tag the owner sets. Long ones are
+ * set a little tighter so they stay on one line in a 360px phone's panel.
+ */
 const LONG_TAG = 12;
 
 /*
@@ -122,19 +126,21 @@ function TemplateCard({
           ) : null}
         </GalleryPhone>
         {/*
-          Its tags in the top corner, one under the other, a long one ("Bestseller
-          for Hindu weddings") wrapping inside the panel. Part of the picture's
+          Its tags in the top corner, one under the other. Part of the picture's
           link, which screen readers skip, so they are said again beside the name.
-          A short tag never wraps and is the pill the New chip always was. A
-          long one may wrap, so its corners are half a one-line chip's height
-          (its 1.6 line, padding and border): a rounded box, not a large oval.
+          A short tag is the pill the New chip always was. A long one ("Christian
+          bestseller", 136px as a short one, in a 128px column at 360px) drops the
+          letter spacing and has 8px sides, so it is one line from 360px up
+          (Christian 124px). Narrower still it may wrap, so its corners are half
+          a one-line chip's height (its 1.6 line, padding and border): one line
+          looks like the pill, two a rounded box, not a large oval.
         */}
         {badges.length > 0 ? (
           <span className="absolute top-2 right-2 z-[1] flex max-w-[calc(100%-1rem)] flex-col items-end gap-1">
             {badges.map((badge) => (
               <span
                 key={badge}
-                className={`${badge.length > LONG_TAG ? "rounded-[calc(0.8rem+1px)]" : "rounded-full"} border border-[var(--lifafa-hairline)] bg-[#fffcf6] px-2.5 py-1 text-center text-[0.6875rem] font-bold tracking-[0.04em] text-balance text-[var(--lifafa-marigold)] shadow-[0_1px_3px_rgb(92_60_30/0.25)]`}
+                className={`${badge.length > LONG_TAG ? "rounded-[calc(0.8rem+1px)] px-2 tracking-normal" : "rounded-full px-2.5 tracking-[0.04em]"} border border-[var(--lifafa-hairline)] bg-[#fffcf6] py-1 text-center text-[0.6875rem] font-bold text-balance text-[var(--lifafa-marigold)] shadow-[0_1px_3px_rgb(92_60_30/0.25)]`}
               >
                 {badge}
               </span>
