@@ -465,8 +465,10 @@ type HelpMessageUpdate = {
 /* ──────────────────────────── reviews ──────────────────────────── */
 
 /**
- * One review written on /reviews (0019). Service role only: RLS has no
- * policies, so no browser reads or writes it. See lib/reviews/actions.ts.
+ * One review (0019, source and received_on from 0020): written on /reviews,
+ * or added by the admin from WhatsApp. Service role only: RLS has no
+ * policies, so no browser reads or writes it. See lib/reviews/actions.ts and
+ * app/admin/reviews/actions.ts.
  */
 type ReviewRow = {
   id: string;
@@ -479,9 +481,17 @@ type ReviewRow = {
   is_pinned: boolean;
   pinned_at: string | null;
   is_hidden: boolean;
-  /** An HMAC of the sender's address, for the daily limit. Never the address. */
+  /** An HMAC of the sender's address, for the daily limit. Never the address. Null for WhatsApp. */
   ip_hash: string | null;
   created_at: string;
+  /** 'website' (written on /reviews) or 'whatsapp' (added by the admin). */
+  source: "website" | "whatsapp";
+  /**
+   * YYYY-MM-DD in India: the day a WhatsApp review was received, or the day a
+   * website review was posted. Cards show its month and year; the public
+   * list orders by it.
+   */
+  received_on: string | null;
 };
 
 type ReviewInsert = {
@@ -494,13 +504,19 @@ type ReviewInsert = {
   is_hidden?: boolean;
   ip_hash?: string | null;
   created_at?: string;
+  source?: "website" | "whatsapp";
+  received_on?: string | null;
 };
 
-/** What the admin may change about a review. */
+/** What the admin may change: pin and hide on any review; the words and date only on a WhatsApp one. */
 type ReviewUpdate = {
   is_pinned?: boolean;
   pinned_at?: string | null;
   is_hidden?: boolean;
+  name?: string;
+  rating?: number;
+  body?: string;
+  received_on?: string | null;
 };
 
 /* ────────────────────── The Database generic ────────────────────── */

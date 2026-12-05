@@ -4,10 +4,14 @@ import FooterContact from "@/components/legal/FooterContact";
 import LegalFooter from "@/components/legal/LegalFooter";
 import { NEW_CARD_HREF } from "@/lib/wizardSteps";
 
-/** Where a visitor goes next. The five policy pages are in the strip below, shared with every host page. */
+/**
+ * Where a visitor goes next. The five policy pages are in the strip below, shared with every host page.
+ * Reviews is here as well as under the home page's Reviews section, which is not there until a review is.
+ */
 const FOOTER_LINKS: readonly { href: string; label: string }[] = [
   { href: "/login", label: "Sign in" },
   { href: NEW_CARD_HREF, label: "Create your card" },
+  { href: "/reviews", label: "Reviews" },
   { href: "/contact", label: "Contact us" },
 ];
 

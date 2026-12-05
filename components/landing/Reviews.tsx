@@ -16,8 +16,9 @@ import { getPublicReviews } from "@/lib/reviews/read";
 
 /**
  * The home page's Reviews section, between Features and Pricing: up to six
- * visible reviews, pinned first, then "Read all reviews" and "Write a review".
- * A server component.
+ * visible reviews (written on /reviews, or added from WhatsApp and tagged so),
+ * pinned first, then "Read all reviews" and "Write a review". A server
+ * component.
  *
  * Read when the page is built or rebuilt after a change (lib/reviews/read.ts),
  * so the page stays static and the browser fetches nothing for it. With no visible

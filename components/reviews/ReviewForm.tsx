@@ -1,14 +1,13 @@
 "use client";
 
 import { useId, useRef, useState, type FormEvent, type ReactElement } from "react";
-import { StarIcon } from "@/components/reviews/ReviewStars";
+import RatingPicker from "@/components/reviews/RatingPicker";
 import { PRIMARY_BUTTON, TEXT_LINK } from "@/components/landing/styles";
 import { clarityEvent } from "@/lib/clarity";
 import { postReview } from "@/lib/reviews/actions";
 import {
   REVIEW_BODY_MAX_CHARS,
   REVIEW_NAME_MAX,
-  REVIEW_RATING_MAX,
   REVIEW_WORDS_MAX,
   countWords,
   findLink,
@@ -19,9 +18,9 @@ import {
 /**
  * The form on /reviews (#write): Your name, Your rating, Your review.
  *
- * The rating is a group of native radio buttons drawn as five stars and a
- * "No stars" pill, so arrow keys move through it and a screen reader hears
- * "3 stars, radio button, 3 of 6". One choice is required.
+ * The rating is RatingPicker: native radio buttons drawn as five stars and a
+ * "No stars" pill, shared with the admin's WhatsApp review form. One choice
+ * is required.
  *
  * The review counts its words as they are typed ("23 / 100 words"), the same
  * count the server makes (lib/reviews/form.ts). Over 100 the counter turns red
@@ -35,12 +34,8 @@ const FIELD =
   "mt-1.5 block w-full rounded-xl border border-[var(--paper-field)] bg-[var(--paper-washi)] px-3.5 text-base text-[var(--paper-ink)] placeholder:text-[var(--paper-muted)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--paper-emerald)] aria-[invalid=true]:border-[var(--paper-no)]";
 const LABEL = "block text-sm font-semibold text-[var(--paper-ink)]";
 const FIELD_ERROR = "mt-1.5 text-sm font-medium text-[var(--paper-no)]";
-const FOCUS_RING =
-  "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--paper-emerald)]";
 
 const SEND_FAILED = "We couldn't post your review just now. Please try again in a moment.";
-
-const STARS = Array.from({ length: REVIEW_RATING_MAX }, (_, index) => index + 1);
 
 interface FormValues {
   name: string;
@@ -83,18 +78,6 @@ function checkForm(values: FormValues): FieldErrors {
   }
 
   return errors;
-}
-
-function chosenText(rating: number | null): string {
-  if (rating === null) {
-    return "Tap a star, or choose No stars.";
-  }
-
-  if (rating === 0) {
-    return "No stars";
-  }
-
-  return rating === 1 ? "1 star out of 5" : `${rating} stars out of 5`;
 }
 
 export default function ReviewForm(): ReactElement {
@@ -235,62 +218,13 @@ export default function ReviewForm(): ReactElement {
         ) : null}
       </div>
 
-      <fieldset aria-describedby={described("rating", `${fieldId}-rating-chosen`)}>
-        <legend className={LABEL}>Your rating</legend>
-        <div id={`${fieldId}-rating`} className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <div className="-ml-1.5 flex">
-            {STARS.map((star) => (
-              <label
-                key={star}
-                className={`relative inline-flex h-12 w-11 cursor-pointer items-center justify-center rounded-lg ${FOCUS_RING}`}
-              >
-                <input
-                  type="radio"
-                  name={`${fieldId}-rating`}
-                  value={star}
-                  required
-                  checked={values.rating === star}
-                  aria-invalid={errors.rating !== undefined}
-                  onChange={() => change("rating", { rating: star })}
-                  className="sr-only"
-                />
-                <StarIcon
-                  filled={values.rating !== null && star <= values.rating}
-                  className="h-8 w-8"
-                />
-                <span className="sr-only">{star === 1 ? "1 star" : `${star} stars`}</span>
-              </label>
-            ))}
-          </div>
-          <label
-            className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border-[1.5px] px-4 text-[15px] font-semibold transition-colors duration-150 ${FOCUS_RING} ${
-              values.rating === 0
-                ? "border-[var(--paper-emerald)] bg-[var(--paper-emerald)] text-[var(--paper-washi)]"
-                : "border-[var(--paper-field)] bg-[var(--paper-washi)] text-[var(--paper-ink)] hover:border-[var(--paper-emerald)]"
-            }`}
-          >
-            <input
-              type="radio"
-              name={`${fieldId}-rating`}
-              value={0}
-              required
-              checked={values.rating === 0}
-              aria-invalid={errors.rating !== undefined}
-              onChange={() => change("rating", { rating: 0 })}
-              className="sr-only"
-            />
-            No stars
-          </label>
-        </div>
-        <p id={`${fieldId}-rating-chosen`} className="mt-1 text-sm text-[var(--paper-muted)]">
-          {chosenText(values.rating)}
-        </p>
-        {errors.rating !== undefined ? (
-          <p id={`${fieldId}-rating-error`} className={FIELD_ERROR}>
-            {errors.rating}
-          </p>
-        ) : null}
-      </fieldset>
+      <RatingPicker
+        id={fieldId}
+        legend="Your rating"
+        value={values.rating}
+        onChange={(rating) => change("rating", { rating })}
+        {...(errors.rating !== undefined ? { error: errors.rating } : {})}
+      />
 
       <div>
         <label htmlFor={`${fieldId}-body`} className={LABEL}>

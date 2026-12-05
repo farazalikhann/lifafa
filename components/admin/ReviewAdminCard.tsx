@@ -1,18 +1,27 @@
 "use client";
 
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import {
   deleteReviewAction,
   setReviewHiddenAction,
   setReviewPinnedAction,
+  updateWhatsAppReviewAction,
   type ReviewActionResult,
 } from "@/app/admin/reviews/actions";
+import WhatsAppReviewForm from "@/components/admin/WhatsAppReviewForm";
+import type { ReviewSource } from "@/lib/reviews/form";
 
 /**
- * One review in /admin/reviews: its stars, name, date and full text, whether
- * it is pinned or hidden, and the three buttons. Delete asks once more inline
- * before it goes. The date is worked out on the server and passed in, so this
- * file never imports the service role module.
+ * One review in /admin/reviews: its stars, name, where it came from (Website
+ * or WhatsApp), date and full text, whether it is pinned or hidden, and the
+ * buttons. Delete asks once more inline before it goes. Dates are worked out
+ * on the server and passed in, so this file never imports the service role
+ * module.
+ *
+ * EDIT ONLY ON WHATSAPP. A review added from WhatsApp has Edit, for a slip in
+ * typing it in: name, rating, review and the day received, in the same form
+ * as Add. A review written on the website has no Edit; it stays as its writer
+ * wrote it (the action refuses one too).
  *
  * NOT IN A TRANSITION. Each button awaits its action and the card shows what
  * the server confirmed (pinned, hidden, gone) from its own state. Inside
@@ -31,8 +40,23 @@ export interface ReviewAdminCardData {
   isHidden: boolean;
   /** ISO, for the <time> element. */
   createdAt: string;
-  /** The full date and time, IST. */
+  /** The full date and time, IST: when it was posted or added. */
   fullDate: string;
+  source: ReviewSource;
+  /** YYYY-MM-DD, the day received; for a WhatsApp review always set. */
+  receivedOn: string | null;
+  /** receivedOn written out, "02 Dec 2026". */
+  receivedLabel: string;
+  /** Today in India, YYYY-MM-DD: the latest received date the edit form allows. */
+  today: string;
+}
+
+interface Shown {
+  name: string;
+  rating: number;
+  body: string;
+  receivedOn: string | null;
+  receivedLabel: string;
 }
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900";
@@ -40,6 +64,7 @@ const BUTTON = `inline-flex min-h-10 items-center justify-center rounded-md px-3
 const BUTTON_SECONDARY = `${BUTTON} border border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100`;
 const BUTTON_DANGER = `${BUTTON} border border-red-300 bg-white text-red-700 hover:bg-red-50`;
 const BUTTON_DANGER_SOLID = `${BUTTON} bg-red-700 text-white hover:bg-red-800`;
+const BADGE = "shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium";
 
 function Stars({ rating }: { rating: number }): ReactElement {
   return (
@@ -59,6 +84,19 @@ function Stars({ rating }: { rating: number }): ReactElement {
 }
 
 export default function ReviewAdminCard({ data }: { data: ReviewAdminCardData }): ReactElement | null {
+  const fromWhatsApp = data.source === "whatsapp";
+  const [shown, setShown] = useState<Shown>({
+    name: data.name,
+    rating: data.rating,
+    body: data.body,
+    receivedOn: data.receivedOn,
+    receivedLabel: data.receivedLabel,
+  });
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState(false);
+  /* After Save or Cancel, focus goes back to Edit rather than to the top of the page. */
+  const [refocus, setRefocus] = useState(false);
+  const editRef = useRef<HTMLButtonElement>(null);
   const [pinned, setPinned] = useState(data.isPinned);
   const [hidden, setHidden] = useState(data.isHidden);
   const [deleted, setDeleted] = useState(false);
@@ -69,6 +107,24 @@ export default function ReviewAdminCard({ data }: { data: ReviewAdminCardData })
   /* The server's page, when it arrives, is the truth. */
   useEffect(() => setPinned(data.isPinned), [data.isPinned]);
   useEffect(() => setHidden(data.isHidden), [data.isHidden]);
+  useEffect(
+    () =>
+      setShown({
+        name: data.name,
+        rating: data.rating,
+        body: data.body,
+        receivedOn: data.receivedOn,
+        receivedLabel: data.receivedLabel,
+      }),
+    [data.name, data.rating, data.body, data.receivedOn, data.receivedLabel],
+  );
+
+  useEffect(() => {
+    if (refocus && !editing) {
+      editRef.current?.focus();
+      setRefocus(false);
+    }
+  }, [refocus, editing]);
 
   async function run(action: () => Promise<ReviewActionResult>, onDone: () => void): Promise<void> {
     if (pending) {
@@ -104,8 +160,13 @@ export default function ReviewAdminCard({ data }: { data: ReviewAdminCardData })
       }`}
     >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="min-w-0 font-semibold break-words">{data.name}</span>
-        <Stars rating={data.rating} />
+        <span className="min-w-0 font-semibold break-words">{shown.name}</span>
+        <Stars rating={shown.rating} />
+        {fromWhatsApp ? (
+          <span className={`${BADGE} border-green-200 bg-green-50 text-green-800`}>WhatsApp</span>
+        ) : (
+          <span className={`${BADGE} border-zinc-200 bg-zinc-50 text-zinc-600`}>Website</span>
+        )}
         {pinned ? (
           <span className="shrink-0 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
             Pinned
@@ -121,51 +182,114 @@ export default function ReviewAdminCard({ data }: { data: ReviewAdminCardData })
         </time>
       </div>
 
-      <p
-        className={`mt-2 text-sm leading-relaxed break-words whitespace-pre-line ${
-          hidden ? "text-zinc-500" : "text-zinc-900"
-        }`}
-      >
-        {data.body}
-      </p>
+      {fromWhatsApp ? (
+        <p className="mt-1 text-xs text-zinc-500">
+          {`Received ${shown.receivedLabel.length > 0 ? shown.receivedLabel : "on an unknown day"}`}
+        </p>
+      ) : null}
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => void run(() => setReviewPinnedAction(data.id, !pinned), () => setPinned(!pinned))}
-          className={BUTTON_SECONDARY}
-        >
-          {pinned ? "Unpin" : "Pin"}
-        </button>
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => void run(() => setReviewHiddenAction(data.id, !hidden), () => setHidden(!hidden))}
-          className={BUTTON_SECONDARY}
-        >
-          {hidden ? "Show" : "Hide"}
-        </button>
-        {confirming ? (
-          <>
+      {editing ? (
+        <div className="mt-3 border-t border-zinc-200 pt-3">
+          <WhatsAppReviewForm
+            initial={{
+              name: shown.name,
+              rating: shown.rating,
+              body: shown.body,
+              receivedOn: shown.receivedOn ?? data.today,
+            }}
+            today={data.today}
+            submitLabel="Save changes"
+            pendingLabel="Saving..."
+            save={(values) => updateWhatsAppReviewAction(data.id, values)}
+            onSaved={(review) => {
+              setShown({
+                name: review.name,
+                rating: review.rating,
+                body: review.body,
+                receivedOn: review.receivedOn,
+                receivedLabel: review.receivedLabel,
+              });
+              setEditing(false);
+              setSaved(true);
+              setRefocus(true);
+            }}
+            onCancel={() => {
+              setEditing(false);
+              setRefocus(true);
+            }}
+          />
+        </div>
+      ) : (
+        <>
+          <p
+            className={`mt-2 text-sm leading-relaxed break-words whitespace-pre-line ${
+              hidden ? "text-zinc-500" : "text-zinc-900"
+            }`}
+          >
+            {shown.body}
+          </p>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            {fromWhatsApp ? (
+              <button
+                ref={editRef}
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  setError(null);
+                  setConfirming(false);
+                  setSaved(false);
+                  setEditing(true);
+                }}
+                className={BUTTON_SECONDARY}
+              >
+                Edit
+              </button>
+            ) : null}
             <button
               type="button"
               disabled={pending}
-              onClick={() => void run(() => deleteReviewAction(data.id), () => setDeleted(true))}
-              className={BUTTON_DANGER_SOLID}
+              onClick={() => void run(() => setReviewPinnedAction(data.id, !pinned), () => setPinned(!pinned))}
+              className={BUTTON_SECONDARY}
             >
-              Delete for good
+              {pinned ? "Unpin" : "Pin"}
             </button>
-            <button type="button" disabled={pending} onClick={() => setConfirming(false)} className={BUTTON_SECONDARY}>
-              Cancel
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => void run(() => setReviewHiddenAction(data.id, !hidden), () => setHidden(!hidden))}
+              className={BUTTON_SECONDARY}
+            >
+              {hidden ? "Show" : "Hide"}
             </button>
-          </>
-        ) : (
-          <button type="button" disabled={pending} onClick={() => setConfirming(true)} className={BUTTON_DANGER}>
-            Delete
-          </button>
-        )}
-      </div>
+            {confirming ? (
+              <>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => void run(() => deleteReviewAction(data.id), () => setDeleted(true))}
+                  className={BUTTON_DANGER_SOLID}
+                >
+                  Delete for good
+                </button>
+                <button type="button" disabled={pending} onClick={() => setConfirming(false)} className={BUTTON_SECONDARY}>
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <button type="button" disabled={pending} onClick={() => setConfirming(true)} className={BUTTON_DANGER}>
+                Delete
+              </button>
+            )}
+          </div>
+        </>
+      )}
+
+      {saved && !editing ? (
+        <p role="status" className="mt-3 text-sm text-green-700">
+          Saved. The home page and /reviews show the change.
+        </p>
+      ) : null}
 
       {error !== null ? (
         <p role="alert" className="mt-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">

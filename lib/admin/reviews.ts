@@ -1,9 +1,10 @@
 import { dbFailure, dbSuccess, type DbResult } from "@/lib/db/result";
+import type { ReviewSource } from "@/lib/reviews/form";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
- * The admin's list of reviews (0019): every review, hidden ones included,
- * newest first, 50 a page.
+ * The admin's list of reviews (0019, 0020): every review, hidden ones
+ * included, website and WhatsApp alike, newest added first, 50 a page.
  *
  * Reads through the service role, because reviews has no RLS policies at
  * all. Every caller has already passed requireAdminSession; this module does
@@ -21,6 +22,9 @@ export interface AdminReview {
   pinnedAt: string | null;
   isHidden: boolean;
   createdAt: string;
+  source: ReviewSource;
+  /** YYYY-MM-DD: the day a WhatsApp review was received (or a website one posted). */
+  receivedOn: string | null;
 }
 
 export interface AdminReviewPage {
@@ -48,7 +52,7 @@ export async function getAdminReviewPage(page: number): Promise<DbResult<AdminRe
 
   const { data, count, error } = await createAdminClient()
     .from("reviews")
-    .select("id, name, rating, body, is_pinned, pinned_at, is_hidden, created_at", {
+    .select("id, name, rating, body, is_pinned, pinned_at, is_hidden, created_at, source, received_on", {
       count: "exact",
     })
     .order("created_at", { ascending: false })
@@ -73,6 +77,8 @@ export async function getAdminReviewPage(page: number): Promise<DbResult<AdminRe
       pinnedAt: row.pinned_at,
       isHidden: row.is_hidden,
       createdAt: row.created_at,
+      source: row.source === "whatsapp" ? "whatsapp" : "website",
+      receivedOn: row.received_on,
     })),
     total,
     page,

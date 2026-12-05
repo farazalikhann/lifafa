@@ -1,3 +1,5 @@
+import type { ReviewSource } from "@/lib/reviews/form";
+
 /**
  * A review as the public pages show it, and how many each shows.
  *
@@ -17,8 +19,13 @@ export interface PublicReview {
   /** 0 to 5. */
   rating: number;
   body: string;
-  /** "December 2026", in India's time, worked out on the server. */
+  /**
+   * "December 2026", in India's time, worked out on the server: the month a
+   * WhatsApp review was received, or the month a website review was posted.
+   */
   monthYear: string;
+  /** A WhatsApp review carries a small "Shared on WhatsApp" tag. */
+  source: ReviewSource;
 }
 
 /** What the stars say to a screen reader. */

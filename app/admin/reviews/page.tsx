@@ -2,19 +2,25 @@ import Link from "next/link";
 import type { ReactElement } from "react";
 import { PageHeading } from "@/components/admin/AdminShell";
 import { EmptyState, ErrorNotice } from "@/components/admin/Feedback";
-import ReviewAdminCard from "@/components/admin/ReviewAdminCard";
+import ReviewAdminList from "@/components/admin/ReviewAdminList";
 import { requireAdminSession } from "@/lib/admin/auth";
-import { formatCount, formatIst } from "@/lib/admin/format";
+import { formatCount, formatIst, formatIstDate } from "@/lib/admin/format";
 import {
   ADMIN_REVIEWS_PAGE_SIZE,
   getAdminReviewPage,
   parseReviewsPage,
   reviewsHref,
 } from "@/lib/admin/reviews";
+import { indiaToday } from "@/lib/reviews/whatsapp";
 
 /**
- * Reviews written on /reviews: every one, hidden ones included and marked,
- * newest first, 50 a page. Each has Pin / Unpin, Hide / Show and Delete.
+ * Every review, written on /reviews or added here from WhatsApp, hidden ones
+ * included and marked, newest added first, 50 a page. Each shows where it
+ * came from and has Pin / Unpin, Hide / Show and Delete; one from WhatsApp
+ * also has Edit.
+ *
+ * "Add a WhatsApp review" at the top: name, rating, review and the day it was
+ * received, live at once like any review.
  *
  * A review is live the moment it is posted, so this is where one is taken
  * down. Pinned reviews come first on the home page and /reviews, the most
@@ -33,53 +39,60 @@ export default async function AdminReviewsPage({
 
   const page = parseReviewsPage(await searchParams);
   const result = await getAdminReviewPage(page);
+  const today = indiaToday();
 
   return (
     <>
       <PageHeading
         title="Reviews"
-        description="Written on /reviews and live at once. Pinned ones show first on the home page and /reviews. Times are IST."
+        description="Written on /reviews or added here from WhatsApp, and live at once. Pinned ones show first on the home page and /reviews. Times are IST."
       />
 
-      {!result.ok ? (
-        <div className="mt-4">
+      <ReviewAdminList
+        today={today}
+        showAdded={page === 0}
+        reviews={
+          result.ok
+            ? result.data.reviews.map((review) => ({
+                id: review.id,
+                name: review.name,
+                rating: review.rating,
+                body: review.body,
+                isPinned: review.isPinned,
+                isHidden: review.isHidden,
+                createdAt: review.createdAt,
+                fullDate: formatIst(review.createdAt),
+                source: review.source,
+                receivedOn: review.receivedOn,
+                receivedLabel: review.receivedOn === null ? "" : formatIstDate(review.receivedOn),
+                today,
+              }))
+            : []
+        }
+        footer={
+          result.ok ? (
+            <Pagination
+              total={result.data.total}
+              page={result.data.page}
+              pageCount={result.data.pageCount}
+              shown={result.data.reviews.length}
+            />
+          ) : null
+        }
+      >
+        {!result.ok ? (
           <ErrorNotice message={result.error} />
-        </div>
-      ) : result.data.reviews.length === 0 ? (
-        <div className="mt-4">
+        ) : (
           <EmptyState
             {...(result.data.outOfRange
               ? { title: "That page is past the end of the list.", hint: "Use Previous, or go back to the first page." }
-              : { title: "No reviews yet.", hint: "Reviews appear here when someone writes one on /reviews." })}
+              : {
+                  title: "No reviews yet.",
+                  hint: "Reviews appear here when someone writes one on /reviews, or when you add one from WhatsApp.",
+                })}
           />
-        </div>
-      ) : (
-        <>
-          <ul className="mt-4 flex flex-col gap-2">
-            {result.data.reviews.map((review) => (
-              <ReviewAdminCard
-                key={review.id}
-                data={{
-                  id: review.id,
-                  name: review.name,
-                  rating: review.rating,
-                  body: review.body,
-                  isPinned: review.isPinned,
-                  isHidden: review.isHidden,
-                  createdAt: review.createdAt,
-                  fullDate: formatIst(review.createdAt),
-                }}
-              />
-            ))}
-          </ul>
-          <Pagination
-            total={result.data.total}
-            page={result.data.page}
-            pageCount={result.data.pageCount}
-            shown={result.data.reviews.length}
-          />
-        </>
-      )}
+        )}
+      </ReviewAdminList>
     </>
   );
 }

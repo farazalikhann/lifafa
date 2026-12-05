@@ -54,7 +54,7 @@ rounded:
 
 Lifafa sells a celebration, so the page should feel like good stationery: a warm ivory sheet, generous margins, a serif that has some ink in it, and gold used the way a printer uses foil, as a thin line and never as a fill. Emerald is the voice of the brand. It colours the one button that matters, the closing band and the column of the comparison table that is Lifafa. Sindoor red is the bindi on the page: one small mark per section, never more.
 
-The page is quiet and editorial rather than busy and promotional. There are no gradients behind text, no glows, no badges, no made-up testimonials and no stock photography. The Reviews section shows only reviews written on /reviews, each with its own stars. The product itself, the invitation on a phone, is the picture.
+The page is quiet and editorial rather than busy and promotional. There are no gradients behind text, no glows, no badges, no made-up testimonials and no stock photography. The Reviews section shows only real reviews, each with its own stars: written on /reviews, or received on WhatsApp and added by the owner in /admin/reviews, which carry a small "Shared on WhatsApp" tag. The product itself, the invitation on a phone, is the picture.
 
 The page is cream paper with a fine grain, and a faint embossed flower vine runs down its left and right edges, tone on tone, lit from the upper left on both sides. It frames the page like the deckle of handmade paper and is never strong enough to read as decoration in its own right.
 
@@ -188,7 +188,7 @@ Motion follows the lifafa-motion rules: low-end Android first.
 **Don't**
 - Don't set text in `gold` on a light ground. Use `gold-ink`.
 - Don't use more than one sindoor accent in a section.
-- Don't add made-up testimonials, an average rating, a review count, fake counters or a registered trademark symbol. Reviews come only from /reviews, each card with its own stars, and carry no Review or AggregateRating structured data.
+- Don't add made-up testimonials, an average rating, a review count, fake counters or a registered trademark symbol. Reviews come only from /reviews or from WhatsApp messages the owner adds in /admin/reviews (tagged "Shared on WhatsApp", dated by the day received, editable only to fix a typing slip), each card with its own stars, and carry no Review or AggregateRating structured data.
 - Don't use emojis or em dashes in copy.
 - Don't add a third button style, gradients behind text or decorative glows.
 - Don't fix or stick the vine strips or the paper to the viewport, and don't mirror the right strip: the light comes from the upper left on both sides.

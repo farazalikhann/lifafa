@@ -6,6 +6,10 @@
  * (lib/reviews/actions.ts) runs readReviewForm again on whatever arrives; the
  * browser's checks are a courtesy, never the rule. The lengths are CHECKed in
  * the table too (0019_reviews.sql).
+ *
+ * A review the admin adds from WhatsApp (/admin/reviews) keeps the same rules
+ * and adds the day it was received: lib/reviews/whatsapp.ts, a module of its
+ * own so that code never ships to /reviews.
  */
 
 export const REVIEW_NAME_MAX = 40;
@@ -13,6 +17,9 @@ export const REVIEW_WORDS_MAX = 100;
 /** A ceiling on characters, so one endless "word" cannot pass the word count. */
 export const REVIEW_BODY_MAX_CHARS = 1200;
 export const REVIEW_RATING_MAX = 5;
+
+/** Where a review came from (0020): written on /reviews, or added by the admin from WhatsApp. */
+export type ReviewSource = "website" | "whatsapp";
 
 /** What the form sends. Every field is unknown until readReviewForm says otherwise. */
 export interface ReviewFormInput {
@@ -31,6 +38,27 @@ export interface ReviewForm {
 }
 
 export type ReviewField = "name" | "rating" | "body";
+
+/**
+ * What readReviewForm says when a field is wrong. These speak to the writer
+ * on /reviews ("your name"); lib/reviews/whatsapp.ts passes the admin's own
+ * ("the name") for a review typed in from WhatsApp.
+ */
+export interface ReviewMessages {
+  noName: string;
+  longName: string;
+  noBody: string;
+  tooManyWords: string;
+  tooLong: string;
+}
+
+const WRITER_MESSAGES: ReviewMessages = {
+  noName: "Please tell us your name.",
+  longName: `Your name can be at most ${REVIEW_NAME_MAX} characters.`,
+  noBody: "Please write your review.",
+  tooManyWords: `Please keep your review to ${REVIEW_WORDS_MAX} words.`,
+  tooLong: `Your review can be at most ${REVIEW_BODY_MAX_CHARS} characters.`,
+};
 
 export type ReviewSendResult =
   | { ok: true }
@@ -98,21 +126,18 @@ export function readRating(value: unknown): number | null {
 /** The submission, trimmed and checked, or the first thing wrong with it. */
 export function readReviewForm(
   input: ReviewFormInput,
+  say: ReviewMessages = WRITER_MESSAGES,
 ): { ok: true; form: ReviewForm } | { ok: false; error: string; field: ReviewField } {
   const name = oneLine(input.name);
   const body = cleanReviewBody(input.body);
   const rating = readRating(input.rating);
 
   if (name.length === 0) {
-    return { ok: false, field: "name", error: "Please tell us your name." };
+    return { ok: false, field: "name", error: say.noName };
   }
 
   if (name.length > REVIEW_NAME_MAX) {
-    return {
-      ok: false,
-      field: "name",
-      error: `Your name can be at most ${REVIEW_NAME_MAX} characters.`,
-    };
+    return { ok: false, field: "name", error: say.longName };
   }
 
   const linkInName = findLink(name);
@@ -130,23 +155,15 @@ export function readReviewForm(
   }
 
   if (body.length === 0) {
-    return { ok: false, field: "body", error: "Please write your review." };
+    return { ok: false, field: "body", error: say.noBody };
   }
 
   if (countWords(body) > REVIEW_WORDS_MAX) {
-    return {
-      ok: false,
-      field: "body",
-      error: `Please keep your review to ${REVIEW_WORDS_MAX} words.`,
-    };
+    return { ok: false, field: "body", error: say.tooManyWords };
   }
 
   if (body.length > REVIEW_BODY_MAX_CHARS) {
-    return {
-      ok: false,
-      field: "body",
-      error: `Your review can be at most ${REVIEW_BODY_MAX_CHARS} characters.`,
-    };
+    return { ok: false, field: "body", error: say.tooLong };
   }
 
   const linkInBody = findLink(body);

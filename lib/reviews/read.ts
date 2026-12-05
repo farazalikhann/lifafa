@@ -4,7 +4,8 @@ import type { PublicReview } from "@/lib/reviews/public";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
- * The visible reviews, for the home page's Reviews section and /reviews.
+ * The visible reviews, for the home page's Reviews section and /reviews:
+ * written on /reviews or added by the admin from WhatsApp (0020).
  *
  * SERVER ONLY: it reads through the service role, because the reviews table
  * has no RLS policies at all (0019).
@@ -31,7 +32,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * /reviews shows a line in place of its list. The next refresh reads again.
  */
 
-/** Month and year in India's time: "December 2026". */
+/**
+ * Month and year in India's time: "December 2026". Takes a timestamp or a
+ * bare YYYY-MM-DD (received_on), which parses as midnight UTC: still the same
+ * day in India.
+ */
 const MONTH_YEAR = new Intl.DateTimeFormat("en-IN", {
   month: "long",
   year: "numeric",
@@ -56,16 +61,20 @@ export async function getPublicReviews(
 ): Promise<PublicReview[] | null> {
   try {
     /*
-      Pinned first, the most recently pinned first; then the rest, newest
-      first. id last so two rows with the same times always come in the same
-      order, and "Show more" neither repeats nor skips one.
+      Pinned first, the most recently pinned first; then the rest by the day
+      shown on the card, newest first (received_on: the day a WhatsApp review
+      was received, the day a website review was posted), so a WhatsApp review
+      added late takes its place by its date; then the time it was added. id
+      last so two rows with the same times always come in the same order, and
+      "Show more" neither repeats nor skips one.
     */
     const { data, error } = await createAdminClient({ fetch: uncachedFetch() })
       .from("reviews")
-      .select("id, name, rating, body, created_at")
+      .select("id, name, rating, body, created_at, source, received_on")
       .eq("is_hidden", false)
       .order("is_pinned", { ascending: false })
       .order("pinned_at", { ascending: false, nullsFirst: false })
+      .order("received_on", { ascending: false, nullsFirst: false })
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .range(offset, offset + limit - 1);
@@ -84,7 +93,8 @@ export async function getPublicReviews(
       name: row.name,
       rating: row.rating,
       body: row.body,
-      monthYear: reviewMonthYear(row.created_at),
+      monthYear: reviewMonthYear(row.received_on ?? row.created_at),
+      source: row.source === "whatsapp" ? "whatsapp" : "website",
     }));
   } catch (cause: unknown) {
     const pg = postgresError(cause);

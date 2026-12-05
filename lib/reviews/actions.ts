@@ -12,6 +12,7 @@ import {
 } from "@/lib/reviews/form";
 import { REVIEWS_PAGE_SIZE, type PublicReview } from "@/lib/reviews/public";
 import { getPublicReviews, refreshReviewPages } from "@/lib/reviews/read";
+import { indiaToday } from "@/lib/reviews/whatsapp";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -99,11 +100,14 @@ export async function postReview(input: ReviewFormInput): Promise<ReviewSendResu
     return { ok: false, error: TOO_MANY };
   }
 
+  /* received_on: the day it was posted, in India, so it sorts with WhatsApp reviews by their day received. */
   const { error: saveError } = await admin.from("reviews").insert({
     name: form.name,
     rating: form.rating,
     body: form.body,
     ip_hash: ipHash,
+    source: "website",
+    received_on: indiaToday(),
   });
 
   if (saveError !== null) {
