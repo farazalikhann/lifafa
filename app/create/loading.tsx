@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { headers } from "next/headers";
 import EditorSkeleton from "@/components/create/EditorSkeleton";
 import GalleryFirstScreen from "@/components/wizard/GalleryFirstScreen";
+import { galleryArrangement } from "@/lib/cards/gallery";
 import { CREATE_QUERY_HEADER, opensOnGallery } from "@/lib/opensOnGallery";
 import { AFTER_SIGN_IN_PARAM, WIZARD_STEPS, WIZARD_STEP_PARAM, wizardStepId } from "@/lib/wizardSteps";
 
@@ -34,7 +35,13 @@ export default async function CreateLoading(): Promise<ReactElement> {
   const query = new URLSearchParams(search);
 
   if (opensOnGallery(query)) {
-    return <GalleryFirstScreen welcome={query.has(AFTER_SIGN_IN_PARAM)} />;
+    /* The same arrangement the page draws a moment later (one read per request, kept between them). */
+    return (
+      <GalleryFirstScreen
+        arrangement={await galleryArrangement()}
+        welcome={query.has(AFTER_SIGN_IN_PARAM)}
+      />
+    );
   }
 
   const step =

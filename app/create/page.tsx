@@ -5,8 +5,10 @@ import { redirect } from "next/navigation";
 import RememberAdParams from "@/components/browser/RememberAdParams";
 import EditorSkeleton from "@/components/create/EditorSkeleton";
 import EventNotFound from "@/components/dashboard/EventNotFound";
+import { GalleryArrangementProvider } from "@/components/wizard/GalleryArrangement";
 import GalleryFirstScreen from "@/components/wizard/GalleryFirstScreen";
 import Wizard from "@/components/wizard/Wizard";
+import { galleryArrangement } from "@/lib/cards/gallery";
 import { getEventById } from "@/lib/db/events";
 import { isUnderReview } from "@/lib/db/paymentReview";
 import { liveOffer } from "@/lib/coupons/offer";
@@ -94,22 +96,30 @@ export default async function CreatePage({
       templateId = template.id;
     }
 
+    /* The gallery's order and tags, from the admin's settings (lib/cards/gallery.ts). */
+    const arrangement = await galleryArrangement();
+
     return (
       <>
         {/* useSearchParams, which the wizard reads its step from, wants a boundary. */}
         <Suspense fallback={<EditorSkeleton />}>
-          <Wizard
-            templateId={templateId}
-            /*
-              The gallery itself on the server, where the address opens on it
-              and nothing this browser holds can change that (lib/opensOnGallery.ts).
-            */
-            firstScreen={
-              opensOnGallery(queryGetter(query)) ? (
-                <GalleryFirstScreen welcome={query[AFTER_SIGN_IN_PARAM] !== undefined} />
-              ) : undefined
-            }
-          />
+          <GalleryArrangementProvider value={arrangement}>
+            <Wizard
+              templateId={templateId}
+              /*
+                The gallery itself on the server, where the address opens on it
+                and nothing this browser holds can change that (lib/opensOnGallery.ts).
+              */
+              firstScreen={
+                opensOnGallery(queryGetter(query)) ? (
+                  <GalleryFirstScreen
+                    arrangement={arrangement}
+                    welcome={query[AFTER_SIGN_IN_PARAM] !== undefined}
+                  />
+                ) : undefined
+              }
+            />
+          </GalleryArrangementProvider>
         </Suspense>
         {/* Keeps the ad's tags in Instagram's and Facebook's browsers; renders nothing. */}
         <RememberAdParams />

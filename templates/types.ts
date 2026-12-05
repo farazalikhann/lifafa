@@ -90,8 +90,6 @@ export interface TemplateConfig {
   alsoIn?: readonly TraditionId[];
   /** What the gallery calls its category on the card, where one tradition's name would be wrong. */
   categoryLabel?: string;
-  /** A word on the corner of its gallery card: "New". */
-  badge?: string;
   /** Whether the gallery offers it. */
   listed: boolean;
   /**

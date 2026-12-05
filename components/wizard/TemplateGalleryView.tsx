@@ -3,6 +3,7 @@ import Image from "next/image";
 import { preload } from "react-dom";
 import PendingLabel, { PendingOverlay } from "@/components/network/PendingLabel";
 import GalleryPhone from "@/components/wizard/GalleryPhone";
+import { inArrangedOrder, type GalleryArrangement } from "@/lib/cards/arrange";
 import { getPalette } from "@/lib/palettes";
 import { formatPrice } from "@/lib/pricing";
 import { templateDemoPath } from "@/lib/templateSamples";
@@ -31,10 +32,9 @@ const CARD_BUTTON =
   "flex min-h-11 w-full items-center justify-center rounded-full px-3 text-[0.8125rem] font-semibold whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lifafa-marigold)]";
 const SECTION_HEADING =
   "font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--lifafa-cream)]";
-/* The Selected and New chips on the panel's top corners, lifted off the paper. */
-const PANEL_CHIP =
-  "absolute top-2 z-[1] rounded-full px-2.5 py-1 text-[0.6875rem] shadow-[0_1px_3px_rgb(92_60_30/0.25)]";
 const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4";
+/** Characters past which a tag may wrap on a phone's panel: "Bestseller" fits on one line, "Bestseller for Nikah" may not. */
+const LONG_TAG = 12;
 
 /*
   How wide a card's picture is drawn, for the image service to pick a file.
@@ -53,9 +53,10 @@ const PREVIEW_SIZES =
 /** The paper panel each design stands in: an arch, pillars and a carved band (600x953). */
 const FRAME = "/decor/paper/frame-jharokha.webp";
 
-/** One template: its preview (a link to its sample), its name and price, its sample, and Select. */
+/** One template: its preview (a link to its sample), its tags, its name and price, its sample, and Select. */
 function TemplateCard({
   template,
+  badges,
   selected,
   locked,
   onSelect,
@@ -65,6 +66,8 @@ function TemplateCard({
   demoHref,
 }: {
   template: TemplateConfig;
+  /** Its tags, at most two, in the order shown (lib/cards/arrange.ts). */
+  badges: readonly string[];
   selected: boolean;
   /** One of the first cards on the screen: its picture is asked for at once, ahead of the rest. */
   first?: boolean;
@@ -118,14 +121,30 @@ function TemplateCard({
             />
           ) : null}
         </GalleryPhone>
-        {selected ? (
-          <span className={`${PANEL_CHIP} left-2 bg-[var(--lifafa-marigold)] font-semibold text-[var(--lifafa-ink)]`}>
-            Selected
+        {/*
+          Its tags in the top corner, one under the other, a long one ("Bestseller
+          for Hindu weddings") wrapping inside the panel. Part of the picture's
+          link, which screen readers skip, so they are said again beside the name.
+          A short tag never wraps and is the pill the New chip always was. A
+          long one may wrap, so its corners are half a one-line chip's height
+          (its 1.6 line, padding and border): a rounded box, not a large oval.
+        */}
+        {badges.length > 0 ? (
+          <span className="absolute top-2 right-2 z-[1] flex max-w-[calc(100%-1rem)] flex-col items-end gap-1">
+            {badges.map((badge) => (
+              <span
+                key={badge}
+                className={`${badge.length > LONG_TAG ? "rounded-[calc(0.8rem+1px)]" : "rounded-full"} border border-[var(--lifafa-hairline)] bg-[#fffcf6] px-2.5 py-1 text-center text-[0.6875rem] font-bold tracking-[0.04em] text-balance text-[var(--lifafa-marigold)] shadow-[0_1px_3px_rgb(92_60_30/0.25)]`}
+              >
+                {badge}
+              </span>
+            ))}
           </span>
         ) : null}
-        {template.badge !== undefined ? (
-          <span className={`${PANEL_CHIP} right-2 border border-[var(--lifafa-hairline)] bg-[#fffcf6] font-bold tracking-[0.04em] text-[var(--lifafa-marigold)]`}>
-            {template.badge}
+        {/* Bottom left, clear of the tags; the corner opposite says the picture opens the demo. */}
+        {selected ? (
+          <span className="absolute bottom-1.5 left-1.5 z-[1] rounded-full bg-[var(--lifafa-marigold)] px-2.5 py-1 text-[0.6875rem] font-semibold text-[var(--lifafa-ink)] shadow-[0_1px_3px_rgb(92_60_30/0.25)]">
+            Selected
           </span>
         ) : null}
         {/* Says the picture opens something: the live demo, the same link. */}
@@ -141,6 +160,7 @@ function TemplateCard({
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h3 className="font-[family-name:var(--font-display)] text-base leading-snug font-semibold break-words text-[var(--lifafa-cream)]">
             {template.name}
+            {badges.length > 0 ? <span className="sr-only">{`, ${badges.join(", ")}`}</span> : null}
           </h3>
           <p className="text-xs text-[var(--lifafa-muted)]">
             {template.categoryLabel ?? CATEGORY_LABELS[template.category]}
@@ -211,6 +231,7 @@ function TemplateCard({
  * page has run; TemplateGallery holds the chip pressed and the handlers.
  */
 export function TemplateGalleryView({
+  arrangement,
   selectedId,
   firstRow = "priority",
   paidPricePaise = null,
@@ -220,6 +241,12 @@ export function TemplateGalleryView({
   onLooked,
   demoHref,
 }: {
+  /**
+   * The order the designs are shown in and the tags on each, as the admin set
+   * them (lib/cards/arrange.ts), worked out on the server: the same on the
+   * server's first screen and in the wizard, so nothing moves.
+   */
+  arrangement: GalleryArrangement;
   /** The design chosen, or null while none is: nothing is chosen for a new card. */
   selectedId: string | null;
   /** On a paid invitation, the price of the template it was paid on; null before payment. */
@@ -246,7 +273,7 @@ export function TemplateGalleryView({
   */
   preload(FRAME, { as: "image", fetchPriority: "high" });
 
-  const templates = listedTemplates();
+  const templates = inArrangedOrder(listedTemplates(), arrangement);
   const premium = templates.filter((template) => template.collection === "premium");
   const traditions = templates.filter(
     (template) => template.collection === "traditions",
@@ -263,6 +290,7 @@ export function TemplateGalleryView({
     <TemplateCard
       key={template.id}
       template={template}
+      badges={arrangement.badges[template.id] ?? []}
       first={first && index < FIRST_ROW}
       firstRow={firstRow}
       demoHref={demoHref(templateDemoPath(template.id))}

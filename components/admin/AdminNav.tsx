@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactElement } from "react";
 
 /**
- * Overview, Help, Reviews, Events, Coupons, Free activation, Payments to review — as a sidebar on a
+ * Overview, Help, Reviews, Cards, Events, Coupons, Free activation, Payments to review — as a sidebar on a
  * laptop and a top bar on a phone.
  *
  * ────────────────────────────────────────────────────────────────────────────
@@ -47,6 +47,8 @@ const ITEMS: readonly NavItem[] = [
   { href: "/admin/help", label: "Help", exact: false },
   /* Next to Help: a review is live the moment it is posted, and this is where one comes down. */
   { href: "/admin/reviews", label: "Reviews", exact: false },
+  /* The /create gallery's order and tags. */
+  { href: "/admin/cards", label: "Cards", exact: false },
   { href: "/admin/events", label: "Events", exact: false },
   { href: "/admin/coupons", label: "Coupons", exact: false },
   { href: "/admin/complimentary", label: "Free activation", exact: false },

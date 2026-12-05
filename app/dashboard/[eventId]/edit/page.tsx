@@ -3,8 +3,10 @@ import EventEndedNotice from "@/components/create/EventEndedNotice";
 import GuestsRepliedNotice from "@/components/create/GuestsRepliedNotice";
 import JustSavedNotice from "@/components/create/JustSavedNotice";
 import SaveTimingReport from "@/components/wizard/SaveTimingReport";
+import { GalleryArrangementProvider } from "@/components/wizard/GalleryArrangement";
 import EventNotFound from "@/components/dashboard/EventNotFound";
 import { EditWizard } from "@/components/wizard/Wizard";
+import { galleryArrangement } from "@/lib/cards/gallery";
 import { getCoverAnimation } from "@/lib/coverAnimations";
 import { countGuestsForEvent } from "@/lib/db/guests";
 import { getEventById } from "@/lib/db/events";
@@ -54,9 +56,11 @@ export default async function EditEventPage({
     A failed count says nothing rather than blocking the edit — the notice is a
     caution, and a host who cannot see it can still fix their venue.
   */
-  const [eventResult, guestCount] = await Promise.all([
+  const [eventResult, guestCount, arrangement] = await Promise.all([
     getEventById(eventId),
     countGuestsForEvent(eventId),
+    /* The gallery's order and tags, for its template step, as /create has them (lib/cards/gallery.ts). */
+    galleryArrangement(),
   ]);
 
   if (!eventResult.ok) {
@@ -131,20 +135,22 @@ export default async function EditEventPage({
     <>
       {/* Finishes the save clock (lib/saveTiming.ts), if this card was just saved on the way here. */}
       {justSaved ? <SaveTimingReport eventId={event.id} /> : null}
-      <EditWizard
-      eventId={event.id}
-      /*
-        The column, as this server page just read it under the host's own
-        session — not the card JSON's copy, which the editor carries in the
-        browser. It decides the watermark in the host's previews, so a host who
-        has paid sees their card as their guests do.
-      */
-      isPaid={event.isPaid}
-      initial={initial}
-      readOnly={locked}
-      paidLimits={paidLimits}
-      notice={notice}
-      />
+      <GalleryArrangementProvider value={arrangement}>
+        <EditWizard
+        eventId={event.id}
+        /*
+          The column, as this server page just read it under the host's own
+          session — not the card JSON's copy, which the editor carries in the
+          browser. It decides the watermark in the host's previews, so a host who
+          has paid sees their card as their guests do.
+        */
+        isPaid={event.isPaid}
+        initial={initial}
+        readOnly={locked}
+        paidLimits={paidLimits}
+        notice={notice}
+        />
+      </GalleryArrangementProvider>
     </>
   );
 }

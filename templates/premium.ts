@@ -81,7 +81,11 @@ export const MULMUL_LISTING = {
   preview: mulmulPreview,
 } as const satisfies TemplateListing;
 
-/** The Premium Collection, in the gallery's order (and the landing page's carousel). */
+/**
+ * The Premium Collection, in the gallery's order (and the landing page's
+ * carousel) until the admin orders it in /admin/cards; after the ones they
+ * have ranked, in this order.
+ */
 export const PREMIUM_LISTINGS: readonly TemplateListing[] = [
   EMERALD_SHAHI_LISTING,
   MULMUL_LISTING,

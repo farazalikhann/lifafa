@@ -7,6 +7,7 @@ import LegalFooter from "@/components/legal/LegalFooter";
 import SignedInWelcome from "@/components/create/SignedInWelcome";
 import { TemplateGalleryView } from "@/components/wizard/TemplateGalleryView";
 import WizardProgress from "@/components/wizard/WizardProgress";
+import type { GalleryArrangement } from "@/lib/cards/arrange";
 import CreateIntro, { INTRO_TEMPLATE_ID, TRUST_LINE } from "@/components/wizard/CreateIntro";
 import {
   CHOOSE_DESIGN_HINT,
@@ -50,8 +51,11 @@ import { WIZARD_STEPS } from "@/lib/wizardSteps";
  * The intro asks for nothing here: its poster and clip are the wizard's.
  */
 export default function GalleryFirstScreen({
+  arrangement,
   welcome = false,
 }: {
+  /** The gallery's order and tags (lib/cards/gallery.ts), as the wizard's gallery will have them. */
+  arrangement: GalleryArrangement;
   /** Straight from a sign in with nothing to save: "Start your card", as the wizard draws it. */
   welcome?: boolean;
 }): ReactElement {
@@ -90,6 +94,7 @@ export default function GalleryFirstScreen({
           </div>
 
           <TemplateGalleryView
+            arrangement={arrangement}
             selectedId={null}
             firstRow="shell"
             filter="all"

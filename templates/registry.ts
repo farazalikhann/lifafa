@@ -25,7 +25,9 @@ export { CLASSIC_TEMPLATE_ID };
 
 /**
  * Every template, in the order the gallery lays them out within its two
- * collections (`collection` on each says which).
+ * collections (`collection` on each says which), until the admin orders them
+ * in /admin/cards (lib/cards/arrange.ts): after the ones they have ranked, in
+ * this order.
  *
  * Adding one is a folder under templates/ and a line here. An id is written
  * into every card saved with it, so one that has shipped is never renamed or

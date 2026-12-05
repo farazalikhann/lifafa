@@ -107,7 +107,7 @@ const COVER_OPTION: CoverAnimationOption = {
  * The glints on the mirrors answer the phone's tilt. Its Card and its Cover
  * are loaded on demand, so a guest of any other template downloads neither.
  *
- * IN THE PREMIUM COLLECTION, FIRST, with a "New" badge; its gallery preview
+ * IN THE PREMIUM COLLECTION, its tags set in /admin/cards; its gallery preview
  * is its closed doors waiting for the tap. At the premium price for now
  * (SHEESH_MAHAL_PRICE_PAISE in lib/pricing.ts); its own is decided later. A card
  * for every wedding, with no symbol of any faith; its sample is the Hindu
@@ -130,7 +130,6 @@ export const SHEESH_MAHAL: TemplateConfig = {
   /* Only for which sample wedding its demo shows. */
   category: "hindu",
   categoryLabel: "For every wedding",
-  badge: "New",
   palettes: [
     { id: "own", label: "Midnight", paletteId: "midnight", accentOverride: GOLD },
   ],

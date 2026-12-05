@@ -87,7 +87,7 @@ const COVER_OPTION: CoverAnimationOption = {
  * Hindu wedding.
  *
  * IN THE PREMIUM COLLECTION, SECOND after Emerald Shahi, at the Premium
- * price, with a "New" badge; its gallery preview is the arch with the
+ * price, its tags set in /admin/cards; its gallery preview is the arch with the
  * sample's names, and the landing page's carousel plays its recorded opening.
  */
 export const MULMUL: TemplateConfig = {
@@ -98,7 +98,6 @@ export const MULMUL: TemplateConfig = {
   /* Only for which sample wedding its demo shows: the Premium Collection has no chips. */
   category: "hindu",
   categoryLabel: "For every wedding",
-  badge: "New",
   palettes: [
     { id: "own", label: "Blush and ivory", paletteId: "blush", accentOverride: PEACH_DEEP },
   ],

@@ -65,9 +65,9 @@ const COVER_OPTION: CoverAnimationOption = {
  * downloads neither.
  *
  * A CARD FOR EVERY WEDDING: roses and velvet, and no symbol of any faith. In
- * the Premium Collection at the premium price, after Emerald Shahi, with a
- * "New" badge; its gallery preview is the closed envelope. Its sample is the
- * Hindu wedding.
+ * the Premium Collection at the premium price, its tags set in /admin/cards;
+ * its gallery preview is the closed envelope. Its sample is the Hindu
+ * wedding.
  *
  * ITS OWN PAGE TOO: the reply is its page 8 and the thanks its page 9
  * (`page`), and it draws its own "Swipe up", so the page's scroll cue is left
@@ -85,7 +85,6 @@ export const GULAB_MAHAL: TemplateConfig = {
   /* Only for which sample wedding its demo shows: the Premium Collection has no chips. */
   category: "hindu",
   categoryLabel: "For every wedding",
-  badge: "New",
   palettes: [
     { id: "own", label: "Blush", paletteId: "blush", accentOverride: ROSE_GOLD },
   ],

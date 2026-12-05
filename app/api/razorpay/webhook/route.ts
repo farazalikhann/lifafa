@@ -1,4 +1,5 @@
 import { after, NextResponse, type NextRequest } from "next/server";
+import { refreshAfterPayment } from "@/lib/cards/gallery";
 import { applyCapturedPayment } from "@/lib/db/applyPayment";
 import { alertPaymentUnderReview } from "@/lib/email/paymentReviewAlert";
 import {
@@ -90,6 +91,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       console.log(
         `[razorpay] published event ${outcome.eventId} from payment ${captured.paymentId} (${captured.amount} paise).`,
       );
+      /* A paid order now: the /create gallery's Bestseller tags are counted again, after this answer has gone. */
+      refreshAfterPayment();
       return NextResponse.json({ ok: true, handled: true });
 
     case "duplicate":

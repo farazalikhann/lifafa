@@ -81,7 +81,6 @@ export const SHAHI_DARWAZA: TemplateConfig = {
   /* Only for which sample wedding its demo shows: the Premium Collection has no chips. */
   category: "hindu",
   categoryLabel: "For every wedding",
-  badge: "New",
   palettes: [
     { id: "own", label: "Ivory and maroon", paletteId: "cream", accentOverride: GOLD_DEEP },
   ],

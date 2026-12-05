@@ -64,7 +64,7 @@ const COVER_OPTION: CoverAnimationOption = {
  *
  * A CARD FOR EVERY WEDDING: there is no symbol of any faith on it. It is in
  * the Premium Collection, which is first in the gallery and has no tradition
- * chips, with a "New" badge. Its sample is the Hindu wedding.
+ * chips; its tags are set in /admin/cards. Its sample is the Hindu wedding.
  *
  * SCRATCH ON THE COUNTDOWN, FROM THE START: a new card on this template has
  * its four coins covered (`countdownScratch`; see switchTemplate), and the
@@ -86,7 +86,6 @@ export const EMERALD_SHAHI: TemplateConfig = {
   /* Only for which sample wedding its demo shows: the Premium Collection has no chips. */
   category: "hindu",
   categoryLabel: "For every wedding",
-  badge: "New",
   palettes: [
     { id: "own", label: "Emerald", paletteId: "forest", accentOverride: GOLD },
   ],

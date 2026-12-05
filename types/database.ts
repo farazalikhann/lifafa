@@ -529,6 +529,33 @@ type ReviewUpdate = {
   show_source?: boolean;
 };
 
+/**
+ * One design's place and tags in the /create gallery, as the admin set them in
+ * /admin/cards (0022). Service role only: RLS has no policies. See
+ * lib/cards/read.ts and app/admin/cards/actions.ts.
+ */
+type TemplateSettingsRow = {
+  /** The design's id in templates/registry.ts. */
+  template_id: string;
+  /** 1 first within its group (Premium, or its tradition); null is unranked. */
+  rank: number | null;
+  /** Ids from lib/cards/tags.ts: our_pick, new, royal, minimal, floral. */
+  tags: string[];
+  /** Hides the automatic Bestseller tag on this design. */
+  hide_auto_tag: boolean;
+  updated_at: string;
+};
+
+type TemplateSettingsInsert = {
+  template_id: string;
+  rank?: number | null;
+  tags?: string[];
+  hide_auto_tag?: boolean;
+  updated_at?: string;
+};
+
+type TemplateSettingsUpdate = Partial<TemplateSettingsInsert>;
+
 /* ────────────────────── The Database generic ────────────────────── */
 
 /**
@@ -592,6 +619,12 @@ export type Database = {
         Row: ReviewRow;
         Insert: ReviewInsert;
         Update: ReviewUpdate;
+        Relationships: [];
+      };
+      template_settings: {
+        Row: TemplateSettingsRow;
+        Insert: TemplateSettingsInsert;
+        Update: TemplateSettingsUpdate;
         Relationships: [];
       };
     };
@@ -661,6 +694,15 @@ export type Database = {
       redeem_free_coupon: {
         Args: { p_event_id: string; p_code: string; p_list_price: number };
         Returns: string;
+      };
+      /*
+        Paid orders per design since p_since, at least p_min_amount paise each,
+        test accounts left out (0022). template_id is card_config's templateId,
+        null for Classic.
+      */
+      template_sales: {
+        Args: { p_since: string; p_min_amount: number; p_exclude_emails: string[] };
+        Returns: { template_id: string | null; orders: number; last_paid_at: string }[];
       };
       /* The admin's search by invite code, event id or host email (0014). */
       admin_find_events: {

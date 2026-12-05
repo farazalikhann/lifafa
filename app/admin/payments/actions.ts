@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { adminSession } from "@/lib/admin/auth";
 import type { PublishReviewedResult } from "@/lib/admin/paymentReview";
+import { refreshAfterPayment } from "@/lib/cards/gallery";
 import { publishReviewedPayment } from "@/lib/db/applyPayment";
 
 /*
@@ -47,6 +48,8 @@ export async function publishReviewedPaymentAction(
       );
       revalidatePath("/admin/payments");
       revalidatePath(`/admin/events/${outcome.eventId}`);
+      /* A paid order now: the gallery's Bestseller tags are counted again. */
+      refreshAfterPayment();
       return { ok: true };
 
     case "gone":

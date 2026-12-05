@@ -3,6 +3,8 @@ import { BrushField, BrushWash } from "@/components/landing/Brush";
 import PremiumCarousel, { type CarouselSlide } from "@/components/landing/PremiumCarousel";
 import { OPENING_PREVIEWS } from "@/components/landing/previews";
 import { EYEBROW, SECTION_HEADING, TEXT_LINK } from "@/components/landing/styles";
+import { byRank, type CardSettings } from "@/lib/cards/order";
+import { readCardSettings } from "@/lib/cards/settings";
 import { LOWEST_PRICE_PAISE, formatPrice } from "@/lib/pricing";
 import { NEW_CARD_HREF } from "@/lib/wizardSteps";
 import { listedPremium } from "@/templates/premium";
@@ -21,13 +23,14 @@ export const SHOWCASE_ID = "designs";
 
 /**
  * The slides, from the gallery's own listing of the Premium Collection:
- * only listed templates with a preview, in the gallery's order. A template
- * that is not listed yet never appears here. Each shows its recorded opening
+ * only listed templates with a preview, in the gallery's order, which is the
+ * admin's (/admin/cards) where they have set one. A template that is not
+ * listed yet never appears here. Each shows its recorded opening
  * (components/landing/previews.ts) when it has one, and its gallery preview
  * when it does not.
  */
-export function premiumSlides(): CarouselSlide[] {
-  return listedPremium().map((template) => {
+export function premiumSlides(settings: CardSettings | null): CarouselSlide[] {
+  return byRank(listedPremium(), (template) => template.id, settings).map((template) => {
     const recorded = OPENING_PREVIEWS[template.id];
 
     return {
@@ -52,9 +55,15 @@ export function premiumSlides(): CarouselSlide[] {
   });
 }
 
-/** The Premium Collection, straight under the hero, as a carousel of phones. */
-export default function PremiumShowcase(): ReactElement {
-  const slides = premiumSlides();
+/**
+ * The Premium Collection, straight under the hero, as a carousel of phones.
+ *
+ * In the order the admin set in /admin/cards, read when the page is built or
+ * rebuilt after they save (lib/cards/settings.ts), never by the browser, so
+ * the page stays static. Without those settings, the code's order.
+ */
+export default async function PremiumShowcase(): Promise<ReactElement> {
+  const slides = premiumSlides(await readCardSettings());
 
   return (
     <section
