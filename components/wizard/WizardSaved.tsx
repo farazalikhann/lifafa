@@ -57,6 +57,8 @@ export default function WizardSaved({
             brand={
               <Link
                 href="/"
+                /* Not fetched ahead: this screen is for paying, and the home page is a click away. */
+                prefetch={false}
                 className="inline-flex items-center rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--lifafa-marigold)]"
               >
                 <Logo compact />

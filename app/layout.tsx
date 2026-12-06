@@ -23,7 +23,9 @@ import "./globals.css";
   unicode range that text falls in. So a card in the Royal pair pulls Great
   Vibes and Cormorant and never touches Cinzel or Bodoni, and the Devanagari
   cut of a face is fetched only by a page that sets Devanagari. No face is
-  preloaded, and every one is display: swap.
+  preloaded by URL, and every one is display: swap. A card's page asks for its
+  own pair as soon as this stylesheet is in, through the browser's own font
+  matching (components/invite/CardFontsEarly.tsx), so the same files, sooner.
 */
 
 /*

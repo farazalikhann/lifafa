@@ -302,6 +302,12 @@ html:has(.lifafa-paper) body {
   and fainter there, where text and fields come closest to it; 88px from
   640px, 120px from 1024px. --vine-w is the width, and one repeat is
   --vine-w x 844/240 tall.
+
+  A phone draws its 40px from paper-vine-phone.webp: 120 x 422, three device
+  pixels to each CSS pixel and 14 kB, the same picture as the 240 x 844 one
+  (72 kB) at that size. Both are asked for at low priority by SideStrips, each
+  for the widths it is drawn at, so the vine never competes with what the page
+  is waiting for.
 */
 .lifafa-strip {
   --vine-w: 40px;
@@ -312,7 +318,7 @@ html:has(.lifafa-paper) body {
   z-index: -1;
   width: var(--vine-w);
   pointer-events: none;
-  background-image: url("/decor/paper/paper-vine.webp");
+  background-image: url("/decor/paper/paper-vine-phone.webp");
   background-repeat: repeat-y;
   background-size: 100% auto;
   opacity: 0.6;
@@ -335,6 +341,7 @@ html:has(.lifafa-paper) body {
     --vine-w: 88px;
     --vine-edge: 0px;
     opacity: 1;
+    background-image: url("/decor/paper/paper-vine.webp");
   }
 }
 

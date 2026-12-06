@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import Link from "next/link";
 import HostPreviewBanner from "@/components/invite/HostPreviewBanner";
 import { isUnderReview } from "@/lib/db/paymentReview";
+import CardFontsEarly from "@/components/invite/CardFontsEarly";
 import InviteExperience from "@/components/invite/InviteExperience";
 import NotPublished from "@/components/invite/NotPublished";
 import { coverNameLine, resolveCoverNames } from "@/lib/cardFormat";
@@ -277,6 +278,8 @@ export default async function InvitePage({
 
   return (
     <>
+      {/* The card's faces asked for at once, not once it is drawn: its cover waits on them. */}
+      <CardFontsEarly fontPairId={event.config.style.fontPairId} language={language} />
       <style>{`html,body{background-color:${ground}}`}</style>
       {/* This card's own stylesheet, where Lifafa set one; see CardConfig.customCss. */}
       {cardCustomCss(event.config).length > 0 ? (

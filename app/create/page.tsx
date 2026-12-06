@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { Suspense, type ReactElement } from "react";
+import type { ReactElement } from "react";
 import dynamic from "next/dynamic";
 import { redirect } from "next/navigation";
 import RememberAdParams from "@/components/browser/RememberAdParams";
-import EditorSkeleton from "@/components/create/EditorSkeleton";
 import EventNotFound from "@/components/dashboard/EventNotFound";
 import { GalleryArrangementProvider } from "@/components/wizard/GalleryArrangement";
 import GalleryFirstScreen from "@/components/wizard/GalleryFirstScreen";
@@ -101,26 +100,34 @@ export default async function CreatePage({
 
     return (
       <>
-        {/* useSearchParams, which the wizard reads its step from, wants a boundary. */}
-        <Suspense fallback={<EditorSkeleton />}>
-          <GalleryArrangementProvider value={arrangement}>
-            <Wizard
-              templateId={templateId}
-              /*
-                The gallery itself on the server, where the address opens on it
-                and nothing this browser holds can change that (lib/opensOnGallery.ts).
-              */
-              firstScreen={
-                opensOnGallery(queryGetter(query)) ? (
-                  <GalleryFirstScreen
-                    arrangement={arrangement}
-                    welcome={query[AFTER_SIGN_IN_PARAM] !== undefined}
-                  />
-                ) : undefined
-              }
-            />
-          </GalleryArrangementProvider>
-        </Suspense>
+        {/*
+          NO SUSPENSE OF ITS OWN AROUND THE WIZARD. The page is drawn per
+          request, so useSearchParams has the query on the server and needs
+          no boundary; until the wizard is ready, loading.tsx's screen stays
+          up, as it always did. A boundary here, with the editor skeleton as
+          its fallback, had the skeleton's last pieces streamed after the
+          wizard itself: React revealed the wizard (and took the skeleton
+          away) before they arrived, and their insert scripts then threw
+          "Cannot read properties of null (reading 'parentNode')", on about
+          half of the loads on a slow phone.
+        */}
+        <GalleryArrangementProvider value={arrangement}>
+          <Wizard
+            templateId={templateId}
+            /*
+              The gallery itself on the server, where the address opens on it
+              and nothing this browser holds can change that (lib/opensOnGallery.ts).
+            */
+            firstScreen={
+              opensOnGallery(queryGetter(query)) ? (
+                <GalleryFirstScreen
+                  arrangement={arrangement}
+                  welcome={query[AFTER_SIGN_IN_PARAM] !== undefined}
+                />
+              ) : undefined
+            }
+          />
+        </GalleryArrangementProvider>
         {/* Keeps the ad's tags in Instagram's and Facebook's browsers; renders nothing. */}
         <RememberAdParams />
       </>

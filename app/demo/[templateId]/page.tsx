@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { ReactElement } from "react";
 import DemoViewContent from "@/components/analytics/DemoViewContent";
 import DemoCreateBar, { DEMO_CREATE_BAR_SELECTOR } from "@/components/invite/DemoCreateBar";
+import CardFontsEarly from "@/components/invite/CardFontsEarly";
 import InviteExperience from "@/components/invite/InviteExperience";
 import SampleBanner from "@/components/invite/SampleBanner";
 import { canonicalSiteOrigin } from "@/lib/siteUrl";
@@ -82,6 +83,8 @@ export default async function TemplateDemoPage({
 
   return (
     <>
+      {/* The card's faces asked for at once, as on a guest's link. */}
+      <CardFontsEarly fontPairId={event.config.style.fontPairId} language={event.config.language} />
       {/* The card's colour from the first byte, as on a guest's link. */}
       <style>{`html,body{background-color:${ground}}`}</style>
       <SampleBanner

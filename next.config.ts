@@ -94,6 +94,9 @@ function isSiteAddress(value: string): boolean {
   }
 }
 
+/** Seven days fresh, then thirty more shown while the browser checks for a newer copy. */
+const PUBLIC_IMAGE_CACHE = "public, max-age=604800, stale-while-revalidate=2592000";
+
 export default function nextConfig(phase: string): NextConfig {
   /*
     Production builds only.
@@ -175,6 +178,27 @@ export default function nextConfig(phase: string): NextConfig {
         hero is that picture, on the connection it can least afford.
       */
       imageSizes: [16, 32, 48, 64, 96, 128, 256, 384, 480],
+    },
+    async headers() {
+      return [
+        {
+          /*
+            EVERY PICTURE IN /public, KEPT A WEEK. Served with max-age=0, a
+            guest opening their card again asked for every picture again,
+            one round trip each on a phone's connection. Now a browser keeps
+            them seven days and, for thirty days after that, shows the copy
+            it has while it checks for a newer one. A picture changed under
+            the same name reaches a returning visitor within that week.
+
+            The optimized copies (/_next/image) take their lifetime from
+            their source's, so they follow. Never /_next itself: its files
+            carry a hash in their names and are kept a year. Films and
+            sounds are left as they were.
+          */
+          source: "/:path((?!_next/).*\\.(?:webp|png|jpe?g|avif|gif|svg|ico))",
+          headers: [{ key: "Cache-Control", value: PUBLIC_IMAGE_CACHE }],
+        },
+      ];
     },
   };
 }

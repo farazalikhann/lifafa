@@ -67,6 +67,8 @@ export default function GalleryFirstScreen({
             brand={
               <Link
                 href="/"
+                /* Not fetched ahead: a visitor here is choosing a card, and the home page is a click away. */
+                prefetch={false}
                 className="-my-2 inline-block rounded py-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--lifafa-marigold)]"
               >
                 <Logo compact />

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactElement } from "react";
+import CardFontsEarly from "@/components/invite/CardFontsEarly";
 import InviteExperience from "@/components/invite/InviteExperience";
 import SampleBanner from "@/components/invite/SampleBanner";
 import {
@@ -48,6 +49,8 @@ export default function DemoNikahPage(): ReactElement {
 
   return (
     <>
+      {/* The card's faces asked for at once, as on a guest's link. */}
+      <CardFontsEarly fontPairId={DEMO_NIKAH.config.style.fontPairId} language={language} />
       {/* The card's colour from the first byte, as on a guest's link; see app/i/[inviteCode]/page.tsx. */}
       <style>{`html,body{background-color:${DEMO_NIKAH_GROUND}}`}</style>
       <SampleBanner tone={sampleStripTone(DEMO_NIKAH.config)} />

@@ -1,4 +1,10 @@
 import type { ReactElement } from "react";
+import { preload } from "react-dom";
+
+/** The vine's two files (globals.css draws the first below 640px, the second from 640px). */
+const VINE_PHONE = "/decor/paper/paper-vine-phone.webp";
+const VINE = "/decor/paper/paper-vine.webp";
+const WIDE = "(min-width: 640px)";
 
 /**
  * The faint embossed flower vine down the left and right edges of a page.
@@ -14,6 +20,17 @@ import type { ReactElement } from "react";
  * /create; see PageSlot).
  */
 export default function SideStrips(): ReactElement {
+  /*
+    AT LOW PRIORITY. The strips run the page's full height, so a browser
+    counted their picture as in view and fetched it at high priority, beside
+    what the page is waiting for (the first card's frame on /create). Asked
+    for here at low priority, the picture the stylesheet names a moment later
+    is this same download; each preload carries the widths its file is drawn
+    at, so a phone never fetches the wide one.
+  */
+  preload(VINE_PHONE, { as: "image", fetchPriority: "low", media: `not all and ${WIDE}` });
+  preload(VINE, { as: "image", fetchPriority: "low", media: WIDE });
+
   return (
     <>
       <span aria-hidden="true" className="lifafa-strip" data-side="left" />
