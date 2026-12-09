@@ -13,11 +13,14 @@
  * never ships to /reviews.
  */
 
+import { REVIEW_RATING_MAX } from "@/lib/reviews/public";
+
 export const REVIEW_NAME_MAX = 40;
 export const REVIEW_WORDS_MAX = 100;
 /** A ceiling on characters, so one endless "word" cannot pass the word count. */
 export const REVIEW_BODY_MAX_CHARS = 1200;
-export const REVIEW_RATING_MAX = 5;
+/* Kept in the public reviews' small module, which the one-line reviews on the ad pages import without this one. */
+export { REVIEW_RATING_MAX };
 
 /** What the form sends. Every field is unknown until readReviewForm says otherwise. */
 export interface ReviewFormInput {

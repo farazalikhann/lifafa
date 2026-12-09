@@ -865,3 +865,62 @@ a[data-nav-pending] .lifafa-pending-spin {
     animation: none;
   }
 }
+
+/* --- The reviews ticker over /create's gallery (components/reviews/ReviewTicker.tsx). --- */
+
+/*
+  The track holds the reviews twice over, so moving it left by half its own
+  width brings the second half exactly where the first began: the loop has
+  no seam. Transform only, on the compositor. The speed is set by the
+  component as --lifafa-ticker-duration (half the track's width at 40px a
+  second), and the track moves only once it has set it (data-running):
+  drawn by the server, it stands still.
+
+  Held still while a finger is on it (data-paused, with the bar off the
+  screen or the tab hidden), under a mouse, and while it holds the keyboard's
+  focus; never moving under reduced motion.
+*/
+/*
+  The light pages' text face, but Hindi in the phone's own Devanagari face:
+  --paper-sans ends in the self-hosted Noto Sans Devanagari, and one Hindi
+  review in the ticker fetched its 120 kB at the highest priority on the page
+  the ads land on, beside the gallery's first pictures. Android's own
+  Devanagari face is Noto Sans Devanagari; Apple's is Kohinoor, Windows'
+  Nirmala UI. Never "Noto Sans Devanagari" by name: that is the webfont's.
+*/
+.lifafa-ticker {
+  font-family: var(--font-paper-sans), "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Nirmala UI", "Kohinoor Devanagari", "Devanagari Sangam MN", Mangal, sans-serif;
+}
+
+@keyframes lifafa-ticker {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.lifafa-ticker-track[data-running] {
+  animation: lifafa-ticker var(--lifafa-ticker-duration, 60s) linear infinite;
+  will-change: transform;
+}
+
+.lifafa-ticker-track[data-running][data-paused],
+.lifafa-ticker:focus-visible .lifafa-ticker-track[data-running] {
+  animation-play-state: paused;
+}
+
+@media (hover: hover) {
+  .lifafa-ticker:hover .lifafa-ticker-track[data-running] {
+    animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lifafa-ticker-track[data-running] {
+    animation: none;
+    will-change: auto;
+  }
+}

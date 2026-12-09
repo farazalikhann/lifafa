@@ -6,8 +6,10 @@ import LegalFooter from "@/components/legal/LegalFooter";
 import {
   EYEBROW,
   PRIMARY_BUTTON,
+  SECONDARY_BUTTON,
   SECTION_LEAD,
 } from "@/components/landing/styles";
+import ChooseDesignLink from "@/components/reviews/ChooseDesignLink";
 import ReviewForm from "@/components/reviews/ReviewForm";
 import ReviewList from "@/components/reviews/ReviewList";
 import WriteReviewLink from "@/components/reviews/WriteReviewLink";
@@ -35,6 +37,11 @@ export const metadata: Metadata = {
  * is built or refreshed (lib/reviews/read.ts), and a new review or an admin
  * change refreshes it. A failed read shows a line in place of the list and
  * leaves the form working.
+ *
+ * "Choose your design" is the main button, at the top and again under the
+ * list: many readers come from the reviews' ticker on /create's gallery
+ * (components/reviews/ReviewTicker.tsx) and are on their way back to it.
+ * "Write a review" is the second button beside it.
  *
  * In the light theme (DESIGN.md), laid out like the policy pages: the
  * wordmark home, a centred heading, then the content in one column on a phone.
@@ -76,8 +83,9 @@ export default async function ReviewsPage(): Promise<ReactElement> {
             <p className={`mx-auto mt-4 max-w-[30rem] ${SECTION_LEAD}`}>
               Read what others say about their invitations, or write your own.
             </p>
-            <div className="mt-7">
-              <WriteReviewLink href="#write" className={PRIMARY_BUTTON}>
+            <div className="mx-auto mt-7 flex max-w-[20rem] flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
+              <ChooseDesignLink className={PRIMARY_BUTTON} />
+              <WriteReviewLink href="#write" className={SECONDARY_BUTTON}>
                 Write a review
               </WriteReviewLink>
             </div>
@@ -96,6 +104,11 @@ export default async function ReviewsPage(): Promise<ReactElement> {
               <ReviewList initial={reviews} hasMore={hasMore} />
             )}
           </section>
+
+          {/* Under the list too, for a reader who has scrolled through it. */}
+          <div className="mt-12 flex justify-center sm:mt-14">
+            <ChooseDesignLink className={PRIMARY_BUTTON} />
+          </div>
 
           <div aria-hidden="true" className="mt-16 flex items-center sm:mt-20">
             <span className="h-px flex-1 bg-[var(--paper-gold)]/45" />

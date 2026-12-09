@@ -6,6 +6,7 @@ import DemoCreateBar, { DEMO_CREATE_BAR_SELECTOR } from "@/components/invite/Dem
 import CardFontsEarly from "@/components/invite/CardFontsEarly";
 import InviteExperience from "@/components/invite/InviteExperience";
 import SampleBanner from "@/components/invite/SampleBanner";
+import { demoBarReviews } from "@/lib/reviews/pinned";
 import { canonicalSiteOrigin } from "@/lib/siteUrl";
 import { sampleStripTone } from "@/lib/stripTone";
 import {
@@ -29,7 +30,10 @@ import { TEMPLATES, findTemplate } from "@/templates/registry";
  * pages of their own: the gallery is where a host meets them.
  *
  * On a phone, once the card is open, a bar at the foot of the screen gives
- * the price, "Make this card" and "Explore more designs" (DemoCreateBar).
+ * the price, "Make this card" and "Explore more designs" (DemoCreateBar),
+ * under a line of the pinned reviews. Those are read when the page is built,
+ * and it is built again after any admin change to a review
+ * (lib/reviews/pinned.ts), so it stays a static page.
  * Clarity records it (lib/clarity.ts), and the Meta pixel runs here: a
  * PageView, and a ViewContent for the template (lib/metaPixel.ts).
  */
@@ -42,9 +46,15 @@ export function generateStaticParams(): { templateId: string }[] {
 
 /*
   Every template has one, in the gallery yet or not: a template being built is
-  looked at here before it is offered. Any other id is a 404.
+  looked at here before it is offered. Any other id is a 404: the page's own
+  notFound() below.
+
+  NOT dynamicParams = false, which would say the same, because the pages are
+  built again after an admin change to a review (lib/reviews/pinned.ts). On
+  Next 15.5 a page of a route with dynamicParams = false whose copy that change
+  cleared is taken for an id that was never built: next start answered 404
+  for every demo, and kept the 404.
 */
-export const dynamicParams = false;
 
 export async function generateMetadata({
   params,
@@ -80,6 +90,8 @@ export default async function TemplateDemoPage({
   const startHref = template.listed ? templateStartHref(template.id) : NEW_CARD_HREF;
   /* The strip and the bar in the card's own colours. */
   const tone = sampleStripTone(event.config);
+  /* The bar's line of pinned reviews; null for none, and no line. */
+  const reviews = await demoBarReviews();
 
   return (
     <>
@@ -113,6 +125,7 @@ export default async function TemplateDemoPage({
         name={template.name}
         pricePaise={template.price}
         tone={tone}
+        reviews={reviews}
       />
     </>
   );

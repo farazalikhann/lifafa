@@ -305,7 +305,12 @@ export type ClarityEventName =
     and a review posted and live (components/reviews/ReviewForm.tsx).
   */
   | "review_write_click"
-  | "review_submit";
+  | "review_submit"
+  /*
+    The pinned reviews' ticker under /create's progress bar tapped, which
+    opens /reviews (components/reviews/ReviewTicker.tsx).
+  */
+  | "review_ticker_tap";
 
 /** Set for a few minutes by a successful sign in; holds "1" and nothing else. */
 export const SIGNED_IN_COOKIE = "lifafa_signed_in";

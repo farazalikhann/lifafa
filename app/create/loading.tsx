@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import EditorSkeleton from "@/components/create/EditorSkeleton";
 import GalleryFirstScreen from "@/components/wizard/GalleryFirstScreen";
 import { galleryArrangement } from "@/lib/cards/gallery";
+import { tickerReviews } from "@/lib/reviews/pinned";
 import { CREATE_QUERY_HEADER, opensOnGallery } from "@/lib/opensOnGallery";
 import { AFTER_SIGN_IN_PARAM, WIZARD_STEPS, WIZARD_STEP_PARAM, wizardStepId } from "@/lib/wizardSteps";
 
@@ -15,7 +16,8 @@ import { AFTER_SIGN_IN_PARAM, WIZARD_STEPS, WIZARD_STEP_PARAM, wizardStepId } fr
  *
  * THE GALLERY ITSELF, NOT A DRAWING OF IT, for an address that opens on the
  * gallery (lib/opensOnGallery.ts): GalleryFirstScreen, the real cards, whose
- * first row's pictures are the page's largest paint, preloaded here. The page
+ * first row's pictures are the page's largest paint, preloaded here, under
+ * the pinned reviews' ticker where there are any. The page
  * that replaces it draws the same screen, and the wizard after it the same
  * again, so nothing moves. Any other address (a step named, a template
  * chosen, a saved card, a card being handed over) shows the editor's
@@ -35,10 +37,16 @@ export default async function CreateLoading(): Promise<ReactElement> {
   const query = new URLSearchParams(search);
 
   if (opensOnGallery(query)) {
-    /* The same arrangement the page draws a moment later (one read per request, kept between them). */
+    /*
+      The same arrangement and the same reviews' ticker the page draws a
+      moment later (one read of each per request, kept between them).
+    */
+    const [arrangement, reviews] = await Promise.all([galleryArrangement(), tickerReviews()]);
+
     return (
       <GalleryFirstScreen
-        arrangement={await galleryArrangement()}
+        arrangement={arrangement}
+        reviews={reviews}
         welcome={query.has(AFTER_SIGN_IN_PARAM)}
       />
     );

@@ -34,6 +34,7 @@ import { HANDOFF_PARAM, handoffFromSearch, pathWithHandoff } from "@/lib/handoff
 import { forgetHandoff, rememberHandoff, seenHandoff } from "@/lib/handoff/seen";
 import LegalFooter from "@/components/legal/LegalFooter";
 import CreateIntro, { INTRO_TEMPLATE_ID, TRUST_LINE } from "@/components/wizard/CreateIntro";
+import ReviewTicker, { useTickerReviews } from "@/components/reviews/ReviewTicker";
 import TemplateGallery, { looked } from "@/components/wizard/TemplateGallery";
 import { useAdParamsHref } from "@/hooks/useAdParamsHref";
 import { templateDemoPath } from "@/lib/templateSamples";
@@ -1610,6 +1611,8 @@ function WizardSteps({
   const template = getTemplate(templateId);
   /* The intro and the trust line: a new card's gallery, never a saved one's. */
   const showIntro = step === "template" && !editing;
+  /* The ticker's pinned reviews, from the page (app/create/page.tsx); null for none. */
+  const tickerReviews = useTickerReviews();
   const adHref = useAdParamsHref();
   /*
     On a paid invitation, what it was paid on: the price of the template the
@@ -1712,6 +1715,12 @@ function WizardSteps({
           />
         </div>
       </header>
+
+      {/*
+        The pinned reviews, moving, over a new card's gallery only: where
+        GalleryFirstScreen drew them still, so the line starts from there.
+      */}
+      {showIntro && tickerReviews !== null ? <ReviewTicker reviews={tickerReviews} live /> : null}
 
       {/*
         Two columns at lg, as in the editor: the step on the left, the card on

@@ -5,6 +5,9 @@
  * component that adds pages to what the server rendered.
  */
 
+/** The most stars a review can have; lib/reviews/form.ts passes it on to the form. */
+export const REVIEW_RATING_MAX = 5;
+
 /** How many reviews the home page's Reviews section shows. */
 export const HOME_REVIEWS_COUNT = 6;
 
@@ -29,6 +32,22 @@ export interface PublicReview {
    * source is not shown is never sent it.
    */
   tag: string | null;
+}
+
+/**
+ * A pinned review as the ad landing pages show it in one line: the ticker on
+ * /create's gallery (components/reviews/ReviewTicker.tsx) and the line in a
+ * live demo's bar (components/invite/DemoReviewLine.tsx). The quote is
+ * already cut on the server (lib/reviews/quote.ts), so a page is sent only
+ * the words it shows.
+ */
+export interface ShortReview {
+  id: string;
+  name: string;
+  /** 0 to 5; 0 draws no stars. */
+  rating: number;
+  /** The review in one line, cut with "…" where it was longer. */
+  quote: string;
 }
 
 /** What the stars say to a screen reader. */

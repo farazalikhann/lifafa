@@ -4,10 +4,12 @@ import type { ReactElement } from "react";
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import LegalFooter from "@/components/legal/LegalFooter";
+import ReviewTicker from "@/components/reviews/ReviewTicker";
 import SignedInWelcome from "@/components/create/SignedInWelcome";
 import { TemplateGalleryView } from "@/components/wizard/TemplateGalleryView";
 import WizardProgress from "@/components/wizard/WizardProgress";
 import type { GalleryArrangement } from "@/lib/cards/arrange";
+import type { ShortReview } from "@/lib/reviews/public";
 import CreateIntro, { INTRO_TEMPLATE_ID, TRUST_LINE } from "@/components/wizard/CreateIntro";
 import {
   CHOOSE_DESIGN_HINT,
@@ -49,13 +51,19 @@ import { WIZARD_STEPS } from "@/lib/wizardSteps";
  * Inert until the wizard takes over; "See live demo", each picture and the
  * intro's card (CreateIntro) are links, so they work from the first moment.
  * The intro asks for nothing here: its poster and clip are the wizard's.
+ *
+ * The pinned reviews' ticker under the progress bar, where there are any,
+ * standing still: the wizard's starts moving from exactly here (ReviewTicker).
  */
 export default function GalleryFirstScreen({
   arrangement,
+  reviews = null,
   welcome = false,
 }: {
   /** The gallery's order and tags (lib/cards/gallery.ts), as the wizard's gallery will have them. */
   arrangement: GalleryArrangement;
+  /** The ticker's pinned reviews (lib/reviews/pinned.ts), as the wizard will have them; null for no ticker. */
+  reviews?: ShortReview[] | null;
   /** Straight from a sign in with nothing to save: "Start your card", as the wizard draws it. */
   welcome?: boolean;
 }): ReactElement {
@@ -78,6 +86,8 @@ export default function GalleryFirstScreen({
           />
         </div>
       </header>
+
+      {reviews !== null ? <ReviewTicker reviews={reviews} /> : null}
 
       <main className="mx-auto grid max-w-6xl gap-8 px-4 pt-6 pb-12 sm:px-12 lg:grid-cols-[58fr_42fr] lg:items-start lg:gap-10 lg:px-[5.5rem] lg:pt-10 xl:px-8">
         {welcome ? <SignedInWelcome /> : null}

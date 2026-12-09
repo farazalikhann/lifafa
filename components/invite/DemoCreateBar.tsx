@@ -7,6 +7,8 @@ import { clarityEvent } from "@/lib/clarity";
 import { withAdParamsPath } from "@/lib/inAppBrowser";
 import { formatPrice } from "@/lib/pricing";
 import Rupees from "@/components/type/Rupees";
+import DemoReviewLine from "@/components/invite/DemoReviewLine";
+import type { ShortReview } from "@/lib/reviews/public";
 import type { StripTone } from "@/lib/stripTone";
 
 /** For the scroll cue to stand clear of (InvitedCue's `clearOf`). */
@@ -131,6 +133,11 @@ function usePastCover(): boolean {
  * (app/demo/[templateId]/page.tsx), so the reply form can be scrolled clear
  * of it. Its foot leaves the iPhone's home indicator its safe-area inset.
  * Under the cover (z-50) and the language switch (z-60).
+ *
+ * THE PINNED REVIEWS, one line at a time, over the name and the price
+ * (DemoReviewLine), where the admin has pinned any: drawn with the page, so
+ * the height it publishes already counts them; changing every 5 seconds once
+ * the bar is up. With none, or a failed read, no line and no gap.
  */
 export default function DemoCreateBar({
   makeHref,
@@ -138,6 +145,7 @@ export default function DemoCreateBar({
   name,
   pricePaise,
   tone,
+  reviews = null,
 }: {
   /** The card's own colours, as the strip at the top takes them; null keeps ink and marigold. */
   tone?: StripTone | null;
@@ -149,6 +157,8 @@ export default function DemoCreateBar({
   name: string;
   /** What an invitation on it costs. A label: the charge is the server's to work out. */
   pricePaise: number;
+  /** The pinned reviews (lib/reviews/pinned.ts), read as the page was built; null for no line. */
+  reviews?: ShortReview[] | null;
 }): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
   const shown = usePastCover();
@@ -213,6 +223,9 @@ export default function DemoCreateBar({
           shown ? "translate-y-0" : "translate-y-2"
         }`}
       >
+        {reviews !== null && reviews.length > 0 ? (
+          <DemoReviewLine reviews={reviews} running={shown} tone={toned ? tone : null} />
+        ) : null}
         <p
           className="flex min-w-0 items-baseline justify-center gap-1.5 text-xs leading-tight text-[var(--lifafa-cream)]"
           style={toned ? { color: tone.text } : undefined}

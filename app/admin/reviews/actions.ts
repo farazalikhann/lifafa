@@ -10,6 +10,7 @@ import {
   type AdminReviewField,
   type AdminReviewInput,
 } from "@/lib/reviews/adminReview";
+import { refreshPinnedReviews } from "@/lib/reviews/pinned";
 import { refreshReviewPages } from "@/lib/reviews/read";
 import { isAdminSource } from "@/lib/reviews/sources";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -25,7 +26,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
   does. Arguments are whatever crossed the wire and are checked here.
 
   Each change marks the home page and /reviews to be built again
-  (refreshReviewPages), as well as this list.
+  (refreshReviewPages), as well as this list, and refreshes the pinned
+  reviews on the ad landing pages: /create's ticker and every demo's bar
+  (refreshPinnedReviews), since any change can add, alter or remove one.
 
   An admin-added review is checked as a written one is
   (lib/reviews/adminReview.ts: 100 words, no links, a rating from 0 to 5)
@@ -106,6 +109,7 @@ function saved(form: AdminReview): SavedAdminReview {
 
 function refreshAll(): void {
   refreshReviewPages();
+  refreshPinnedReviews();
   revalidatePath("/admin/reviews");
 }
 

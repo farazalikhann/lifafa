@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { redirect } from "next/navigation";
 import RememberAdParams from "@/components/browser/RememberAdParams";
 import EventNotFound from "@/components/dashboard/EventNotFound";
+import { ReviewTickerProvider } from "@/components/reviews/ReviewTicker";
 import { GalleryArrangementProvider } from "@/components/wizard/GalleryArrangement";
 import GalleryFirstScreen from "@/components/wizard/GalleryFirstScreen";
 import Wizard from "@/components/wizard/Wizard";
@@ -12,6 +13,7 @@ import { getEventById } from "@/lib/db/events";
 import { isUnderReview } from "@/lib/db/paymentReview";
 import { liveOffer } from "@/lib/coupons/offer";
 import { razorpayKeyId } from "@/lib/razorpay/keys";
+import { tickerReviews } from "@/lib/reviews/pinned";
 import { opensOnGallery } from "@/lib/opensOnGallery";
 import { AFTER_SIGN_IN_PARAM, NEW_CARD_HREF } from "@/lib/wizardSteps";
 import { findTemplate } from "@/templates/registry";
@@ -95,8 +97,13 @@ export default async function CreatePage({
       templateId = template.id;
     }
 
-    /* The gallery's order and tags, from the admin's settings (lib/cards/gallery.ts). */
-    const arrangement = await galleryArrangement();
+    /*
+      The gallery's order and tags, from the admin's settings
+      (lib/cards/gallery.ts), and the pinned reviews for the ticker over it
+      (lib/reviews/pinned.ts): both kept on the server, read at once, and
+      shared with loading.tsx's screen in this request.
+    */
+    const [arrangement, reviews] = await Promise.all([galleryArrangement(), tickerReviews()]);
 
     return (
       <>
@@ -112,21 +119,24 @@ export default async function CreatePage({
           half of the loads on a slow phone.
         */}
         <GalleryArrangementProvider value={arrangement}>
-          <Wizard
-            templateId={templateId}
-            /*
-              The gallery itself on the server, where the address opens on it
-              and nothing this browser holds can change that (lib/opensOnGallery.ts).
-            */
-            firstScreen={
-              opensOnGallery(queryGetter(query)) ? (
-                <GalleryFirstScreen
-                  arrangement={arrangement}
-                  welcome={query[AFTER_SIGN_IN_PARAM] !== undefined}
-                />
-              ) : undefined
-            }
-          />
+          <ReviewTickerProvider value={reviews}>
+            <Wizard
+              templateId={templateId}
+              /*
+                The gallery itself on the server, where the address opens on it
+                and nothing this browser holds can change that (lib/opensOnGallery.ts).
+              */
+              firstScreen={
+                opensOnGallery(queryGetter(query)) ? (
+                  <GalleryFirstScreen
+                    arrangement={arrangement}
+                    reviews={reviews}
+                    welcome={query[AFTER_SIGN_IN_PARAM] !== undefined}
+                  />
+                ) : undefined
+              }
+            />
+          </ReviewTickerProvider>
         </GalleryArrangementProvider>
         {/* Keeps the ad's tags in Instagram's and Facebook's browsers; renders nothing. */}
         <RememberAdParams />
