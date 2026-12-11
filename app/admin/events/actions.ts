@@ -515,3 +515,43 @@ async function sweepOldMusic(eventId: string, keep: string | null): Promise<void
     console.error(`[admin] could not sweep old music for ${eventId}:`, cause);
   }
 }
+
+/**
+ * Turns invite links per function on or off for one invitation
+ * (lib/inviteLinks.ts). Off, its dashboard has no Invite links panel and its
+ * extra links do not open; the links themselves are kept, so turning it back
+ * on brings them back as they were. The card's own link is never affected.
+ *
+ * Written through the service role: the events_guard_invite_links trigger
+ * (0023) puts back any value a host sends.
+ */
+export async function setInviteLinksEnabled(formData: FormData): Promise<void> {
+  const session = await adminSession();
+
+  if (session === null) {
+    console.warn("[admin] setInviteLinksEnabled called without a session.");
+    return;
+  }
+
+  const id = eventIdFrom(formData);
+  const value = formData.get("enabled");
+
+  if (id === null || (value !== "on" && value !== "off")) {
+    console.warn("[admin] setInviteLinksEnabled called with a malformed form.");
+    return;
+  }
+
+  const { error } = await createAdminClient()
+    .from("events")
+    .update({ invite_links_enabled: value === "on" })
+    .eq("id", id);
+
+  if (error !== null) {
+    console.error(`[admin] could not set invite links for event ${id}:`, error);
+    return;
+  }
+
+  console.info(`[admin] ${session.username} turned invite links ${value} for event ${id}`);
+  revalidatePath(`/admin/events/${id}`);
+  revalidatePath(`/dashboard/${id}`);
+}

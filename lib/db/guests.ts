@@ -3,7 +3,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { isCheckinToken } from "@/lib/checkinPass";
-import { readEventByInviteCode } from "@/lib/db/inviteEvent";
+import { readInvite } from "@/lib/db/inviteEvent";
 import { hasEnded } from "@/lib/eventLock";
 import { dbFailure, dbSuccess, type DbResult } from "@/lib/db/result";
 import { toGuest } from "@/types/database";
@@ -84,8 +84,16 @@ export async function addOrUpdateReply(
     card_config JSON, and a caller going round the app straight to PostgREST
     with the anon key can still reply. That is no more than such a caller could
     already do, and the reply lands in the host's list like any other.
+
+    The code may be one of the card's extra links (lib/inviteLinks.ts), whose
+    reply goes through submit_link_reply below and records the link. Its read
+    is the card as that link shows it, so "ended" is asked of its functions.
   */
-  const event = await readEventByInviteCode(inviteCode);
+  const invite = await readInvite(inviteCode);
+  const event = invite.ok
+    ? { ok: true as const, data: invite.data?.event ?? null }
+    : invite;
+  const viaLink = invite.ok && invite.data !== null && invite.data.linkId !== null;
 
   /*
     AN UNPAID INVITATION TAKES NO REPLIES, the host's own test reply included.
@@ -107,8 +115,7 @@ export async function addOrUpdateReply(
 
   const supabase = await createClient();
 
-  const { data, error } = await supabase.rpc("submit_reply", {
-    p_invite_code: inviteCode,
+  const answer = {
     p_name: reply.name.trim(),
     p_phone: reply.phone,
     p_rsvp: reply.status,
@@ -119,7 +126,11 @@ export async function addOrUpdateReply(
     */
     p_accompanying_count: Math.min(9, Math.max(0, reply.partySize - 1)),
     p_message: reply.message.trim(),
-  });
+  };
+
+  const { data, error } = viaLink
+    ? await supabase.rpc("submit_link_reply", { p_link_code: inviteCode, ...answer })
+    : await supabase.rpc("submit_reply", { p_invite_code: inviteCode, ...answer });
 
   /*
     The database's own refusal of an unpaid card (0012). Reached when the read

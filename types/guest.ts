@@ -17,6 +17,11 @@ export interface Guest {
   checkedIn: boolean;
   /** ISO timestamp of arrival at the door, or null if not checked in. */
   checkedInAt: string | null;
+  /**
+   * The extra link the reply came through (lib/inviteLinks.ts), or null for
+   * the card's own link. Optional: the admin's guest list does not read it.
+   */
+  inviteLinkId?: string | null;
 }
 
 /** Everything a guest sends back with their reply. */

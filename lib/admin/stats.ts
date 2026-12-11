@@ -731,6 +731,11 @@ export interface AdminEventDetail {
   coverAnimation: string | null;
   /** card_config.musicUrl: null for no music. See lib/admin/cardMusic.ts. */
   musicUrl: string | null;
+  /**
+   * The switch for invite links per function (lib/inviteLinks.ts): true or
+   * false, or null before 0023 has run, when there is no switch to turn.
+   */
+  inviteLinksEnabled: boolean | null;
   createdAt: string;
   updatedAt: string;
   /**
@@ -903,6 +908,8 @@ export async function getAdminEventDetail(
       coverAnimation: event.cover_animation,
       musicUrl:
         typeof event.card_config.musicUrl === "string" ? event.card_config.musicUrl : null,
+      inviteLinksEnabled:
+        "invite_links_enabled" in event ? event.invite_links_enabled === true : null,
       createdAt: event.created_at,
       updatedAt: event.updated_at,
       lock: {

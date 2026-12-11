@@ -93,6 +93,13 @@ export type EventRow = {
   name_change_count?: number;
   /** Until when an admin has lifted the lock on an ended invitation. */
   edit_unlocked_until?: string | null;
+  /**
+   * The admin's switch for invite links per function (0023; lib/inviteLinks.ts).
+   * Optional because a row read before 0023 is applied has no such key, which
+   * reads as off. Only the server changes it: a host's value is put back by
+   * the events_guard_invite_links trigger.
+   */
+  invite_links_enabled?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -142,6 +149,8 @@ export type EventUpdate = Partial<
     | "edit_unlocked_until"
     | "date_change_count"
     | "name_change_count"
+    /* The admin's switch (0023), through the service role only. */
+    | "invite_links_enabled"
   >
 >;
 
@@ -167,6 +176,12 @@ export type GuestRow = {
    * GuestUpdate: no caller mints or edits one.
    */
   checkin_token: string | null;
+  /**
+   * The extra link this reply came through (0023), null for the card's own
+   * link. Absent before 0023 is applied, which reads the same. Written only by
+   * submit_link_reply and submit_reply.
+   */
+  invite_link_id?: string | null;
   created_at: string;
 }
 
@@ -192,6 +207,29 @@ type GuestInsert = {
 type GuestUpdate = Partial<
   Pick<GuestRow, "rsvp" | "accompanying_count" | "message" | "checked_in" | "checked_in_at">
 >;
+
+/** One extra link of an invitation (0023; lib/inviteLinks.ts). */
+export type InviteLinkRow = {
+  id: string;
+  event_id: string;
+  /** In the invite code's alphabet and length; minted by lib/inviteCode.ts. */
+  code: string;
+  label: string;
+  /** "primary" for the card's main event, "sub-N" for the others. Never empty. */
+  sub_event_ids: string[];
+  created_at: string;
+}
+
+type InviteLinkInsert = {
+  id?: string;
+  event_id: string;
+  code: string;
+  label: string;
+  sub_event_ids: string[];
+}
+
+/** What a host may change: the name and the functions. The trigger keeps the rest. */
+type InviteLinkUpdate = Partial<Pick<InviteLinkRow, "label" | "sub_event_ids">>;
 
 /**
  * The shape event_by_invite_code() returns.
@@ -627,6 +665,12 @@ export type Database = {
         Update: TemplateSettingsUpdate;
         Relationships: [];
       };
+      invite_links: {
+        Row: InviteLinkRow;
+        Insert: InviteLinkInsert;
+        Update: InviteLinkUpdate;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -664,6 +708,30 @@ export type Database = {
           p_message: string;
         };
         Returns: string | null;
+      };
+      /*
+        A reply through an extra link (0023): submit_reply's checks, and the
+        row carries the link's id. The same one value back.
+      */
+      submit_link_reply: {
+        Args: {
+          p_link_code: string;
+          p_name: string;
+          p_phone: string;
+          p_rsvp: string;
+          p_accompanying_count: number;
+          p_message: string;
+        };
+        Returns: string | null;
+      };
+      /*
+        The stored card behind an extra link, with the link's code in place of
+        the card's own, while the admin's switch is on (0023). Service role
+        only: the hidden functions are taken out on the server.
+      */
+      event_by_link_code: {
+        Args: { p_code: string };
+        Returns: (EventByInviteCodeRow & { link_id: string; sub_event_ids: string[] })[];
       };
       /*
         Counts one use of a coupon, atomically, and answers whether it actually
@@ -991,6 +1059,8 @@ export function toGuest(row: GuestRow): Guest {
     respondedAt: row.responded_at,
     checkedIn: row.checked_in,
     checkedInAt: row.checked_in_at,
+    /* Null before 0023 is applied too: every reply then came through the card's own link. */
+    inviteLinkId: row.invite_link_id ?? null,
   };
 }
 

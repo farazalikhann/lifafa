@@ -5,6 +5,7 @@ import { isEventHost } from "@/lib/db/events";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dbFailure, dbSuccess, type DbResult } from "@/lib/db/result";
 import { isValidInviteCode } from "@/lib/inviteCode";
+import { eventForLink } from "@/lib/inviteLinks";
 import { createClient } from "@/lib/supabase/server";
 import { toStoredEvent, type StoredEvent } from "@/types/database";
 
@@ -68,6 +69,90 @@ export async function readEventByInviteCode(
 }
 
 /**
+ * An invitation read by a code that may be one of its extra links.
+ *
+ * `linkId` is the extra link's id, or null for the card's own code. Through an
+ * extra link the event is already cut down to that link's functions and
+ * carries the link's code as its own (eventForLink in lib/inviteLinks.ts).
+ */
+export interface InviteRead {
+  event: StoredEvent;
+  linkId: string | null;
+}
+
+/** PostgREST and Postgres for a function that does not exist: 0023 has not run. */
+const NO_SUCH_FUNCTION = new Set(["PGRST202", "42883"]);
+
+/**
+ * The card behind an extra link, paid or not, cut down to the link's
+ * functions; null for anything else, including every failure.
+ *
+ * Through the service role, because event_by_link_code() returns the whole
+ * stored card and is granted to nobody else: a guest holding the Walima link
+ * must not be able to ask PostgREST for the Barat. The hidden functions are
+ * taken out here, before anything is rendered. Who may see an unpaid card is
+ * decided by the callers, exactly as for the card's own code.
+ *
+ * Null while the admin's switch is off for the invitation (the function finds
+ * no row), before 0023 has run (no function), and without a service key.
+ */
+async function readLinkEvent(code: string): Promise<InviteRead | null> {
+  let admin: ReturnType<typeof createAdminClient>;
+
+  try {
+    admin = createAdminClient();
+  } catch {
+    return null;
+  }
+
+  const { data, error } = await admin.rpc("event_by_link_code", { p_code: code });
+
+  if (error !== null) {
+    if (!NO_SUCH_FUNCTION.has(error.code)) {
+      console.error("[db] readLinkEvent:", error);
+    }
+    return null;
+  }
+
+  const row = data?.[0];
+
+  if (row === undefined) {
+    return null;
+  }
+
+  const { link_id: linkId, sub_event_ids: functionIds, ...eventRow } = row;
+  const stored = toStoredEvent(eventRow);
+  /* The host's WhatsApp wording stays theirs, as in readEventByInviteCode. */
+  const { shareMessages: _hostOnly, ...config } = stored.config;
+  const event = eventForLink({ ...stored, config }, functionIds, code);
+
+  return event === null ? null : { event, linkId };
+}
+
+/**
+ * The invitation behind a code, the card's own or one of its extra links.
+ *
+ * The card's own code is read exactly as readEventByInviteCode reads it, and
+ * only a code that finds nothing there is tried as a link. A link to an unpaid
+ * card comes back too, whoever asks: the callers apply the payment rule.
+ */
+export async function readInvite(
+  code: string,
+): Promise<DbResult<InviteRead | null>> {
+  const own = await readEventByInviteCode(code);
+
+  if (!own.ok) {
+    return own;
+  }
+
+  if (own.data !== null) {
+    return dbSuccess({ event: own.data, linkId: null });
+  }
+
+  return dbSuccess(isValidInviteCode(code) ? await readLinkEvent(code) : null);
+}
+
+/**
  * What a visitor to /i/[inviteCode] may see, decided on the server.
  *
  *   active    Paid. The card, for everyone.
@@ -108,11 +193,19 @@ async function resolveGuestEvent(code: string): Promise<GuestEvent> {
       may still mean an unpaid card; this asks, and learns nothing else. Before
       0012 the function does not exist and the error reads as not found, which
       is right: then an unpaid card still comes back as a row, below.
+
+      Beside it, whether the code is one of a card's extra links (0023), asked
+      at the same time so the card's own codes wait for nothing new.
     */
     const supabase = await createClient();
-    const { data: pending } = await supabase.rpc("invite_is_pending", {
-      p_invite_code: code,
-    });
+    const [{ data: pending }, link] = await Promise.all([
+      supabase.rpc("invite_is_pending", { p_invite_code: code }),
+      readLinkEvent(code),
+    ]);
+
+    if (link !== null) {
+      return linkGuestEvent(link.event);
+    }
 
     if (pending !== true) {
       return { kind: "missing" };
@@ -133,16 +226,38 @@ async function resolveGuestEvent(code: string): Promise<GuestEvent> {
 }
 
 /**
+ * An extra link's card (already cut down to its functions), by the same rule
+ * as the card's own link: paid opens for everyone, unpaid for its host as a
+ * preview and for a signed-in Lifafa admin, and for nobody else.
+ */
+async function linkGuestEvent(event: StoredEvent): Promise<GuestEvent> {
+  if (event.isPaid) {
+    return { kind: "active", event };
+  }
+
+  if (await isEventHost(event.id)) {
+    return { kind: "preview", event };
+  }
+
+  return (await isAdminOnInvite()) ? { kind: "adminPreview", event } : { kind: "inactive" };
+}
+
+/** Whether the visitor carries a valid admin token on /i (see ADMIN_PREVIEW_COOKIE_NAME). */
+async function isAdminOnInvite(): Promise<boolean> {
+  const store = await cookies();
+  const session = await verifyAdminToken(store.get(ADMIN_PREVIEW_COOKIE_NAME)?.value);
+
+  return session !== null;
+}
+
+/**
  * An unpaid card, for a signed-in Lifafa admin and nobody else: the row read
  * with the service client, since the database hands an unpaid card only to
  * its host. Null for everyone without a valid admin token on /i (see
  * ADMIN_PREVIEW_COOKIE_NAME), which is every guest.
  */
 async function adminPreviewOf(code: string): Promise<GuestEvent | null> {
-  const store = await cookies();
-  const session = await verifyAdminToken(store.get(ADMIN_PREVIEW_COOKIE_NAME)?.value);
-
-  if (session === null) {
+  if (!(await isAdminOnInvite())) {
     return null;
   }
 

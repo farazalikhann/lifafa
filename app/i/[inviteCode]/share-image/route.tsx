@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import type { CSSProperties, ReactElement } from "react";
 import { formatWhen, resolveCoverNames } from "@/lib/cardFormat";
 import { cardInLanguage, requestedLanguage } from "@/lib/cardTranslation";
-import { readEventByInviteCode } from "@/lib/db/inviteEvent";
+import { readInvite } from "@/lib/db/inviteEvent";
 import { cardPalette } from "@/lib/textColors";
 
 /**
@@ -70,7 +70,9 @@ export async function GET(
   { params }: { params: Promise<{ inviteCode: string }> },
 ): Promise<Response> {
   const { inviteCode } = await params;
-  const result = await readEventByInviteCode(inviteCode);
+  /* The card's own code, or one of its extra links: then the card as that link shows it. */
+  const read = await readInvite(inviteCode);
+  const result = read.ok ? { ok: true as const, data: read.data?.event ?? null } : read;
 
   /*
     An unknown code still gets an image: a scraper asks for this before anyone

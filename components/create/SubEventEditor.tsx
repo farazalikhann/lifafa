@@ -98,13 +98,18 @@ export default function SubEventEditor({
 }): ReactElement {
 
   /*
-    Ids come from a counter, never Math.random and never Date.now.
+    Ids are minted here, on a tap, and never while rendering.
 
-    This list renders on the server and again in the browser, and a key that
-    differs between the two is a hydration mismatch. The counter is also stepped
-    past anything already in the list, so a draft restored from the sign-in
-    stash — which arrives carrying sub-1 and sub-2 while this ref is back at
-    zero — cannot mint a duplicate.
+    This list renders on the server and again in the browser, and a key made
+    during a render would differ between the two, which is a hydration
+    mismatch. One made in this handler is made once and saved with the draft.
+    The counter is stepped past anything already in the list, so a draft
+    restored from the sign-in stash cannot mint a duplicate.
+
+    The time is in it too, so an id is never used twice on one card: an extra
+    invite link names the functions it shows by id (lib/inviteLinks.ts), and a
+    function removed and another added later must not take its id and appear
+    on a link made for the first.
   */
   const counter = useRef(0);
 
@@ -119,7 +124,7 @@ export default function SubEventEditor({
 
     do {
       counter.current += 1;
-      id = `sub-${counter.current}`;
+      id = `sub-${Date.now().toString(36)}${counter.current}`;
     } while (subEvents.some((entry) => entry.id === id));
 
     const added: SubEvent = {

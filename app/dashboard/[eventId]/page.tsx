@@ -4,7 +4,9 @@ import { hostCardTitle } from "@/lib/cardTopImage";
 import EventNotFound from "@/components/dashboard/EventNotFound";
 import ExportCsvButton from "@/components/dashboard/ExportCsvButton";
 import GuestTable from "@/components/dashboard/GuestTable";
+import GuestsByLink from "@/components/dashboard/GuestsByLink";
 import HeadcountSummary from "@/components/dashboard/HeadcountSummary";
+import InviteLinksPanel from "@/components/dashboard/InviteLinksPanel";
 import MetaPurchase from "@/components/dashboard/MetaPurchase";
 import PaymentBanner from "@/components/dashboard/PaymentBanner";
 import ReminderPanel from "@/components/dashboard/ReminderPanel";
@@ -23,8 +25,10 @@ import { recentRazorpayPayment } from "@/lib/db/confirmedPayment";
 import { getEventById } from "@/lib/db/events";
 import { isUnderReview } from "@/lib/db/paymentReview";
 import { getGuestsForEvent } from "@/lib/db/guests";
+import { getInviteLinks } from "@/lib/db/inviteLinks";
+import { panelFunctions, panelLink } from "@/lib/inviteLinkView";
 import { serverSiteOrigin } from "@/lib/serverSiteOrigin";
-import { buildShareMessage } from "@/lib/shareMessage";
+import { buildShareMessage, whatsappShareUrl } from "@/lib/shareMessage";
 import { metaPixelEnabled } from "@/lib/metaPixel";
 import { inviteUrl } from "@/lib/siteUrl";
 import { geocodeVenue, getEventWeather } from "@/lib/weather";
@@ -35,6 +39,9 @@ import HelpWidget from "@/components/help/HelpWidget";
 import CardChecklist from "@/components/create/CardChecklist";
 import { cardChecklist, checklistAnchor } from "@/lib/cardChecklist";
 import { isEditLocked } from "@/lib/eventLock";
+import type { StoredEvent } from "@/types/database";
+import type { Guest } from "@/types/guest";
+import type { InviteLink } from "@/lib/inviteLinks";
 
 /** An event id as the database writes them; anything else is not read early. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -54,6 +61,44 @@ function withinMs<T>(work: Promise<T | null>, ms: number): Promise<T | null> {
       setTimeout(() => resolve(null), ms);
     }),
   ]);
+}
+
+/** A reply, not a seeded row still waiting for one. */
+function replied(guest: Guest): boolean {
+  return guest.rsvp !== "pending";
+}
+
+/**
+ * Everything the Invite links panel shows, worked out here on the server: each
+ * link's address, the functions it shows, its replies, and its WhatsApp
+ * message, which is built from the card as that link shows it, so a message
+ * for the Walima guests says nothing of the Barat.
+ */
+function inviteLinksView(
+  event: StoredEvent,
+  links: readonly InviteLink[],
+  guests: readonly Guest[],
+  mainUrl: string,
+  origin: string,
+) {
+  const { draft, config } = event;
+  const language = config.language;
+  const mainMessage =
+    config.shareMessages?.[language]?.text ??
+    buildShareMessage(draft, config, mainUrl, language);
+
+  return {
+    main: {
+      url: mainUrl,
+      replies: guests.filter((guest) => replied(guest) && guest.inviteLinkId == null).length,
+      whatsappHref: whatsappShareUrl(mainMessage),
+    },
+    links: links.map((link) => ({
+      ...panelLink(event, link, origin),
+      replies: guests.filter((guest) => replied(guest) && guest.inviteLinkId === link.id).length,
+    })),
+    functions: panelFunctions(event),
+  };
 }
 
 /**
@@ -85,11 +130,13 @@ export default async function DashboardPage({
     the event this host's (the guest list is the host's own through RLS too).
   */
   const lookUp = UUID.test(eventId);
-  const [eventResult, guestsEarly, reviewEarly, origin] = await Promise.all([
+  const [eventResult, guestsEarly, reviewEarly, origin, linksEarly] = await Promise.all([
     getEventById(eventId),
     lookUp ? getGuestsForEvent(eventId) : null,
     lookUp ? isUnderReview(eventId) : false,
     serverSiteOrigin(),
+    /* Invite links per function: off, with nothing to show, unless an admin turned them on. */
+    lookUp ? getInviteLinks(eventId) : null,
   ]);
 
   if (!eventResult.ok) {
@@ -183,6 +230,18 @@ export default async function DashboardPage({
     editUnlockedUntil: event.changes.editUnlockedUntil,
   });
   const guests = guestsResult.ok ? guestsResult.data : [];
+  /*
+    The Invite links panel and the guest list's filter, only for an invitation
+    an admin turned the feature on for. Everything else is the page as it was.
+  */
+  const linksState = linksEarly ?? (await getInviteLinks(event.id));
+  const inviteLinks =
+    linksState.ok && linksState.data.enabled
+      ? inviteLinksView(event, linksState.data.links, guests, url, origin)
+      : null;
+  const filterByLink =
+    inviteLinks !== null &&
+    (inviteLinks.links.length > 0 || guests.some((guest) => guest.inviteLinkId != null));
 
   return (
     <div className="min-h-screen">
@@ -385,6 +444,25 @@ export default async function DashboardPage({
           </div>
         </div>
 
+        {/* Turned on, and the links could not be read: said, like a failed guest read. */}
+        {!linksState.ok ? (
+          <p
+            role="alert"
+            className="rounded-2xl border border-[var(--lifafa-rose)]/40 bg-[var(--lifafa-rose)]/10 px-5 py-4 text-sm text-[var(--lifafa-cream)]"
+          >
+            {linksState.error}
+          </p>
+        ) : null}
+
+        {inviteLinks === null ? null : (
+          <InviteLinksPanel
+            eventId={event.id}
+            main={inviteLinks.main}
+            links={inviteLinks.links}
+            functions={inviteLinks.functions}
+          />
+        )}
+
         {/*
           Above the headcount, with the event's own details rather than with the
           guest list. It is a fact about the day, not a fact about who is coming.
@@ -402,8 +480,18 @@ export default async function DashboardPage({
           editHref={`/dashboard/${event.id}/edit`}
         />
 
-        <HeadcountSummary guests={guests} />
-        <GuestTable guests={guests} />
+        {filterByLink && inviteLinks !== null ? (
+          /* The same two, for every link or for one; see GuestsByLink. */
+          <GuestsByLink
+            guests={guests}
+            links={inviteLinks.links.map((link) => ({ id: link.id, label: link.label }))}
+          />
+        ) : (
+          <>
+            <HeadcountSummary guests={guests} />
+            <GuestTable guests={guests} />
+          </>
+        )}
 
         {/*
           Under the table rather than over it. The host comes to this page for

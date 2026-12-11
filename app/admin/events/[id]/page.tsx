@@ -9,6 +9,7 @@ import GuestTable from "@/components/admin/GuestTable";
 import { Stat, StatSection } from "@/components/admin/StatGrid";
 import {
   resetEventChangeCounts,
+  setInviteLinksEnabled,
   unlockEventEditing,
 } from "@/app/admin/events/actions";
 import { requireAdminSession } from "@/lib/admin/auth";
@@ -151,6 +152,44 @@ function EditingPanel({ event }: { event: AdminEventDetail }): ReactElement {
   );
 }
 
+/**
+ * The switch for invite links per function (lib/inviteLinks.ts): off for every
+ * invitation until it is turned on here. Posts to setInviteLinksEnabled.
+ */
+function InviteLinksSwitch({ event }: { event: AdminEventDetail }): ReactElement {
+  const on = event.inviteLinksEnabled === true;
+  const button =
+    "min-h-10 rounded-md border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-900 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900";
+
+  return (
+    <section className="mt-8">
+      <h2 className="text-sm font-semibold tracking-wide text-zinc-500 uppercase">
+        Invite links per function
+      </h2>
+      {event.inviteLinksEnabled === null ? (
+        <p className="mt-2 text-sm text-zinc-600">
+          Not available yet: run migration 0023_invite_links.sql in Supabase first.
+        </p>
+      ) : (
+        <>
+          <p className="mt-2 text-sm text-zinc-600">
+            {on
+              ? "On. The host has an Invite links panel on their dashboard and can make up to 3 extra links, each showing only the functions they choose."
+              : "Off. The dashboard and the card are exactly as for every other invitation. Any extra links already made do not open."}
+          </p>
+          <form action={setInviteLinksEnabled} className="mt-3">
+            <input type="hidden" name="eventId" value={event.id} />
+            <input type="hidden" name="enabled" value={on ? "off" : "on"} />
+            <button type="submit" className={button}>
+              {on ? "Turn off invite links" : "Turn on invite links"}
+            </button>
+          </form>
+        </>
+      )}
+    </section>
+  );
+}
+
 export default async function AdminEventPage({
   params,
 }: {
@@ -217,6 +256,8 @@ export default async function AdminEventPage({
       <EditingPanel event={event} />
 
       <CustomMusicPanel eventId={event.id} musicUrl={event.musicUrl} />
+
+      <InviteLinksSwitch event={event} />
 
       <StatSection title="Replies">
         {/*
