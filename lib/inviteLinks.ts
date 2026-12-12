@@ -122,7 +122,8 @@ export function linkFunctions(
 /**
  * The main event's words in each language, replaced by those of the function
  * standing in for it. Everything else the host translated (the names, the
- * parents, the note) is the card's, and stays.
+ * parents, the message) is the card's, and stays. Its note's words go with
+ * eventNote: see noteTranslations.
  */
 function promotedTranslations(
   draft: EventDraft,
@@ -157,6 +158,19 @@ function promotedTranslations(
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
+/** A function's note in each other language it was written in, or undefined for none. */
+function noteTranslations(anchor: SubEvent): Translations<string> | undefined {
+  const out: Translations<string> = {};
+
+  for (const [language, words] of Object.entries(anchor.translations ?? {})) {
+    if (words?.note !== undefined && words.note.trim().length > 0) {
+      out[language as CardLanguage] = words.note;
+    }
+  }
+
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 /**
  * The draft as a guest on an extra link reads it: only the link's functions.
  *
@@ -166,9 +180,9 @@ function promotedTranslations(
  * Without it, the link's earliest function takes the main event's place: its
  * name, day, time, venue and map become the card's own, so the date banner,
  * the countdown and the venue section all speak of it, and the main event's
- * words (in every language) and its map are gone. Its one-line note has no
- * place to go there: the main event has none, so a function standing in for
- * it is shown without its note. The rest follow in the list of functions.
+ * words (in every language) and its map are gone. Its one-line note goes
+ * with it as the card's eventNote (the main event has no note of its own), in
+ * every language it was written in. The rest follow in the list of functions.
  *
  * Null when none of the link's functions is on the card any more: such a link
  * opens nothing, rather than a card with no function on it.
@@ -198,6 +212,7 @@ export function draftForLink(
     ...rest
   } = card;
   const translations = promotedTranslations(draft, anchor);
+  const noteWords = noteTranslations(anchor);
 
   return {
     ...rest,
@@ -207,6 +222,8 @@ export function draftForLink(
     venueName: anchor.venueName,
     venueAddress: anchor.venueAddress,
     ...(anchor.mapsLink === undefined ? {} : { venueMapsLink: anchor.mapsLink }),
+    ...(anchor.note === undefined ? {} : { eventNote: anchor.note }),
+    ...(noteWords === undefined ? {} : { eventNoteTranslations: noteWords }),
     ...(translations === undefined ? {} : { translations }),
     subEvents: subEvents.filter((entry) => entry.id !== anchor.id),
   };

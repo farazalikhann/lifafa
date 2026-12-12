@@ -39,6 +39,62 @@ export function telHref(phone: string): string | null {
 }
 
 /**
+ * A phone number written in a line of the host's own words: an Indian mobile
+ * (ten digits from 6 to 9) with or without +91, 91 or 0 in front, or a
+ * landline with its 0 and STD code, a space or a hyphen allowed between the
+ * digits ("98765 43210", "+91-98765-43210", "0522 2345678").
+ *
+ * No lookbehind: Safari before 16.4 refuses the whole script that holds one.
+ * A match that follows a digit or a plus is part of something longer, and is
+ * skipped by phoneNumbersIn instead.
+ */
+const NUMBER_IN_TEXT =
+  /(?:(?:\+91|91|0)[ -]?)?[6-9](?:[ -]?\d){9}(?!\d)|0\d{2,4}[ -]?\d{6,8}(?!\d)/g;
+
+/** Whether a run of digits is a whole number a phone in India can dial. */
+function isDialable(digits: string): boolean {
+  return (
+    (digits.length === 10 && /^[6-9]/.test(digits)) ||
+    (digits.length === 11 && digits.startsWith("0")) ||
+    (digits.length === 12 && digits.startsWith("91"))
+  );
+}
+
+/**
+ * A line of the host's words cut into its text and the phone numbers in it,
+ * in order, each number with its tel: link (telHref). A line with no number
+ * comes back whole, as one piece with no link.
+ */
+export function phoneNumbersIn(line: string): { text: string; tel: string | null }[] {
+  const pieces: { text: string; tel: string | null }[] = [];
+  let from = 0;
+
+  for (const match of line.matchAll(NUMBER_IN_TEXT)) {
+    const at = match.index;
+    const before = at > 0 ? line[at - 1] : "";
+    const number = match[0];
+    const tel = telHref(number);
+
+    if (/[\d+]/.test(before) || tel === null || !isDialable(number.replace(/\D/g, ""))) {
+      continue;
+    }
+
+    if (at > from) {
+      pieces.push({ text: line.slice(from, at), tel: null });
+    }
+
+    pieces.push({ text: number, tel });
+    from = at + number.length;
+  }
+
+  if (from < line.length || pieces.length === 0) {
+    pieces.push({ text: line.slice(from), tel: null });
+  }
+
+  return pieces;
+}
+
+/**
  * The contacts a card shows: the ones with a number that can be dialled, in
  * the host's order, trimmed, and never more than MAX_CONTACTS.
  */

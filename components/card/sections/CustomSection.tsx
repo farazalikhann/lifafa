@@ -10,6 +10,7 @@ import {
   revealClass,
 } from "@/lib/cardFormat";
 import { cardPx } from "@/lib/cardScale";
+import { phoneNumbersIn } from "@/lib/contacts";
 import { textRoles, type Theme } from "@/lib/themes";
 import type { CustomSection as CustomSectionData } from "@/types/customSection";
 
@@ -26,12 +27,18 @@ export default function CustomSection({
   theme,
   minHeight,
   pad,
+  dialNumbers = false,
 }: {
   section: CustomSectionData;
   theme: Theme;
   minHeight: string;
   /** Content inset, top and bottom, in px — see CoverSection for what it is for. */
   pad: number;
+  /**
+   * Phone numbers in the body as tel: links (phoneNumbersIn, lib/contacts.ts),
+   * for a template that asks; every other card draws the body as plain text.
+   */
+  dialNumbers?: boolean;
 }): ReactElement | null {
   const { ref, isInView } = useInView<HTMLElement>(SECTION_REVEAL_OPTIONS);
 
@@ -86,7 +93,7 @@ export default function CustomSection({
             */}
             {body.split("\n").map((line, index, lines) => (
               <Fragment key={index}>
-                <span data-line={index}>{line}</span>
+                <span data-line={index}>{dialNumbers ? <Dialable line={line} /> : line}</span>
                 {index < lines.length - 1 ? "\n" : null}
               </Fragment>
             ))}
@@ -94,5 +101,31 @@ export default function CustomSection({
         </div>
       ) : null}
     </section>
+  );
+}
+
+/**
+ * One line of the body with each phone number in it a tel: link: the same
+ * words, the number underlined and kept on one line, so a guest taps it to
+ * ring. Only the digits and a leading plus reach the link (telHref).
+ */
+function Dialable({ line }: { line: string }): ReactElement {
+  return (
+    <>
+      {phoneNumbersIn(line).map((piece, index) =>
+        piece.tel === null ? (
+          <Fragment key={index}>{piece.text}</Fragment>
+        ) : (
+          <a
+            key={index}
+            href={piece.tel}
+            className="whitespace-nowrap underline decoration-1 underline-offset-[0.2em]"
+            style={{ color: "inherit" }}
+          >
+            {piece.text}
+          </a>
+        ),
+      )}
+    </>
   );
 }

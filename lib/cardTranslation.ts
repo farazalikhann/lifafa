@@ -164,10 +164,13 @@ export function cardInLanguage(
   }
 
   const joiner = draft.translations?.[language]?.joinerWord;
+  /* Only on an extra link's card: see EventDraft.eventNoteTranslations. */
+  const note = draft.eventNoteTranslations?.[language];
 
   return {
     draft: {
       ...inLanguage(draft, DRAFT_WORD_FIELDS, language),
+      ...(isWritten(note) ? { eventNote: note } : {}),
       joinerWord: isWritten(joiner)
         ? joiner
         : swapJoinerWord(draft.joinerWord, config.language, language),

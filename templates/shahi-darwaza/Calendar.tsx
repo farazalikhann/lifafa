@@ -5,9 +5,10 @@ import AddToCalendar from "@/components/card/AddToCalendar";
 import type { CalendarInvite } from "@/lib/calendar";
 import { calendarPageText, hasEventTime } from "@/lib/cardFormat";
 import { cardCopy } from "@/lib/cardLanguage";
+import { hasTimeline } from "@/lib/cardSections";
 import type { Theme } from "@/lib/themes";
 import styles from "@/templates/shahi-darwaza/darwaza.module.css";
-import { darwazaCopy, type DarwazaFonts } from "@/templates/shahi-darwaza/shared";
+import { darwazaCopy, scriptLeading, type DarwazaFonts } from "@/templates/shahi-darwaza/shared";
 import { useEnter } from "@/templates/shahi-darwaza/useEnter";
 import type { CardLanguage } from "@/types/card";
 import type { EventDraft } from "@/types/event";
@@ -17,7 +18,8 @@ import type { OccasionId } from "@/types/occasion";
  * The wedding's month, as a page of a calendar: the weekdays, the days in
  * their weeks, and the day itself circled in a thin gold ring with a small
  * rose on it. Under it the weekday and the time, and the card's own "Add to
- * calendar" with its sheet, its links and its file.
+ * calendar" with its sheet, its links and its file. On a card that shows one
+ * function, that function's name over the time and its note under it.
  *
  * The month is read off the date as the host wrote it (YYYY-MM-DD), which is
  * the day in India: no clock and no time zone, so the server and the browser
@@ -58,6 +60,14 @@ export default function ShahiDarwazaCalendar({
     ...Array.from({ length }, (_, index) => index + 1),
   ];
   const copy = darwazaCopy(language);
+  /*
+    The one function a card, or an extra link, shows: its name over the time
+    and its note under it, as each function has them in the list of
+    functions, which a card with one function does not draw.
+  */
+  const single = !hasTimeline(draft);
+  const title = single ? draft.eventTitle.trim() : "";
+  const note = single ? (draft.eventNote ?? "").trim() : "";
 
   return (
     <section ref={ref} className={`${styles.section} ${entered ? styles.revealIn : ""}`}>
@@ -100,13 +110,31 @@ export default function ShahiDarwazaCalendar({
           )}
         </div>
 
+        {title.length > 0 ? (
+          <h3
+            className="mt-4 max-w-full text-[1.6rem] wrap-anywhere text-balance"
+            style={{ ...fonts.names, lineHeight: scriptLeading(language), color: "#4a0f1a" }}
+          >
+            {title}
+          </h3>
+        ) : null}
+
         <p
-          className={`mt-4 text-[0.82rem] ${language === "hi" ? "" : "tracking-[0.18em] uppercase"}`}
+          className={`${title.length > 0 ? "mt-1" : "mt-4"} text-[0.82rem] ${language === "hi" ? "" : "tracking-[0.18em] uppercase"}`}
           style={{ ...fonts.heading, color: "#8a5a1a" } as CSSProperties}
         >
           {page.weekday}
           {page.time !== null && hasEventTime(draft.eventTime) ? ` · ${page.time}` : ""}
         </p>
+
+        {note.length > 0 ? (
+          <p
+            className="mt-1 max-w-full text-[0.9rem] leading-snug italic wrap-anywhere text-pretty"
+            style={{ ...fonts.body, color: "#6e3a3a" }}
+          >
+            {note}
+          </p>
+        ) : null}
       </div>
 
       <div className={styles.reveal} style={{ transitionDelay: "260ms" }}>

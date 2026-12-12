@@ -127,7 +127,7 @@ export default function ShahiDarwazaCard(props: TemplateCardProps): ReactElement
   const section = (block: CardBlock): ReactElement | null => {
     if (block.kind === "custom") {
       return hasCustomContent(block.section) ? (
-        <CustomSection section={block.section} theme={cardTheme} minHeight="0px" pad={PAD} />
+        <CustomSection section={block.section} theme={cardTheme} minHeight="0px" pad={PAD} dialNumbers />
       ) : null;
     }
 

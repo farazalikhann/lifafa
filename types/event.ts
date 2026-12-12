@@ -162,6 +162,23 @@ export interface EventDraft {
    * never turned into a link, whatever reached the stored draft.
    */
   venueMapsLink?: string;
+  /**
+   * The main function's one-line note, as another function has its own
+   * (SubEvent.note).
+   *
+   * Never written by the editor, which has no note for the main event. Set
+   * only on the draft an extra link's guest is sent, when one of the link's
+   * functions stands in for the main event (draftForLink in
+   * lib/inviteLinks.ts), so that function's note goes with it. Absent on
+   * every stored draft.
+   */
+  eventNote?: string;
+  /**
+   * eventNote in the card's other languages, from that function's own
+   * translations of its note. Set with eventNote and nowhere else; read by
+   * cardInLanguage (lib/cardTranslation.ts).
+   */
+  eventNoteTranslations?: Translations<string>;
   /** Optional short note from the host — empty string when unused. */
   message: string;
   themeId: ThemeId;

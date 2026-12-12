@@ -1,23 +1,37 @@
 "use client";
 
 import type { ReactElement } from "react";
-import { calendarPageText, hasEventTime } from "@/lib/cardFormat";
+import { calendarPageText, directionsUrl, hasEventTime } from "@/lib/cardFormat";
 import { cardCopy } from "@/lib/cardLanguage";
 import { hasTimeline, timelineEntries, type TimelineEntry } from "@/lib/cardSections";
 import styles from "@/templates/shahi-darwaza/darwaza.module.css";
-import { functionIcon, scriptLeading, type DarwazaFonts } from "@/templates/shahi-darwaza/shared";
+import {
+  darwazaCopy,
+  functionIcon,
+  scriptLeading,
+  type DarwazaFonts,
+} from "@/templates/shahi-darwaza/shared";
 import { useEnter } from "@/templates/shahi-darwaza/useEnter";
 import { useNear } from "@/templates/shahi-darwaza/useNear";
 import type { CardLanguage } from "@/types/card";
 import type { EventDraft } from "@/types/event";
 
-/** One function: its gold icon by the thread, then its name, its day and time, and where. */
+/**
+ * One function: its gold icon by the thread, then its name, its day and time,
+ * its note, where, and "Open in Maps" when it is somewhere of its own.
+ */
 function EventCard({
   entry,
+  note,
+  maps,
   language,
   fonts,
 }: {
   entry: TimelineEntry;
+  /** Its one-line note, trimmed; empty for none. */
+  note: string;
+  /** Directions to its own venue, or null when it has none of its own. */
+  maps: string | null;
   language: CardLanguage;
   fonts: DarwazaFonts;
 }): ReactElement {
@@ -58,6 +72,15 @@ function EventCard({
           </p>
         ) : null}
 
+        {note.length > 0 ? (
+          <p
+            className="text-[0.88rem] leading-snug italic wrap-anywhere text-pretty"
+            style={{ ...fonts.body, color: "#6e3a3a" }}
+          >
+            {note}
+          </p>
+        ) : null}
+
         {venue.length > 0 || address.length > 0 ? (
           <p className="mt-1 text-[0.88rem] leading-snug wrap-anywhere text-pretty" style={fonts.body}>
             {venue}
@@ -65,9 +88,48 @@ function EventCard({
             {address.length > 0 ? <span style={{ color: "#6e3a3a" }}>{address}</span> : null}
           </p>
         ) : null}
+
+        {maps !== null ? (
+          <a
+            href={maps}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${styles.mapsButton} self-start`}
+            style={fonts.heading}
+            aria-label={`${darwazaCopy(language).openInMaps}: ${venue.length > 0 ? venue : entry.label.trim()}`}
+          >
+            {darwazaCopy(language).openInMaps}
+          </a>
+        ) : null}
       </article>
     </li>
   );
+}
+
+/** The same words, whatever their case or the spaces round them. */
+function sameWords(a: string | undefined, b: string | undefined): boolean {
+  return (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
+}
+
+/**
+ * Directions to a function's own venue, or null.
+ *
+ * The main event's venue has its button in the venue section, so its row has
+ * none; nor does a function held where the main event is (the same name and
+ * address, and no pin of its own that differs). Any other function with a
+ * venue, an address or a pin gets one, to where the card's directions go
+ * (directionsUrl: its own Maps link or pin first, then the words).
+ */
+function ownVenueMaps(entry: TimelineEntry, draft: EventDraft): string | null {
+  if (entry.id === "primary") {
+    return null;
+  }
+
+  const ownPin = (entry.mapsLink ?? "").trim().length > 0 && !sameWords(entry.mapsLink, draft.venueMapsLink);
+  const elsewhere =
+    !sameWords(entry.venueName, draft.venueName) || !sameWords(entry.venueAddress, draft.venueAddress);
+
+  return ownPin || elsewhere ? directionsUrl(entry.venueName, entry.venueAddress, entry.mapsLink) : null;
 }
 
 /**
@@ -122,7 +184,14 @@ export default function ShahiDarwazaTimeline({
         <span aria-hidden="true" className={`${styles.thread} ${near.near ? styles.threadArt : ""}`} />
         <ol className="flex flex-col gap-5">
           {entries.map((entry) => (
-            <EventCard key={entry.id} entry={entry} language={language} fonts={fonts} />
+            <EventCard
+              key={entry.id}
+              entry={entry}
+              note={(entry.id === "primary" ? draft.eventNote : entry.note)?.trim() ?? ""}
+              maps={ownVenueMaps(entry, draft)}
+              language={language}
+              fonts={fonts}
+            />
           ))}
         </ol>
       </div>
