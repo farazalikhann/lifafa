@@ -3,7 +3,7 @@ import Image from "next/image";
 import { preload } from "react-dom";
 import PendingLabel, { PendingOverlay } from "@/components/network/PendingLabel";
 import GalleryPhone from "@/components/wizard/GalleryPhone";
-import { inArrangedOrder, type GalleryArrangement } from "@/lib/cards/arrange";
+import { inArrangedOrder, type GalleryShown } from "@/lib/cards/arrange";
 import { getPalette } from "@/lib/palettes";
 import { formatPrice } from "@/lib/pricing";
 import { templateDemoPath } from "@/lib/templateSamples";
@@ -252,7 +252,7 @@ export function TemplateGalleryView({
    * them (lib/cards/arrange.ts), worked out on the server: the same on the
    * server's first screen and in the wizard, so nothing moves.
    */
-  arrangement: GalleryArrangement;
+  arrangement: GalleryShown;
   /** The design chosen, or null while none is: nothing is chosen for a new card. */
   selectedId: string | null;
   /** On a paid invitation, the price of the template it was paid on; null before payment. */

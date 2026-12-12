@@ -1,3 +1,4 @@
+import { designTrackOf } from "@/lib/bgm";
 import { byRank, type CardSettings } from "@/lib/cards/order";
 import {
   BESTSELLER,
@@ -10,6 +11,7 @@ import {
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
+  TEMPLATES,
   getTemplate,
   listedTemplates,
 } from "@/templates/registry";
@@ -176,6 +178,38 @@ export interface GalleryArrangement {
   order: readonly string[];
   /** The tags on each design's card, at most two, in the order shown. A design with none is absent. */
   badges: Readonly<Record<string, readonly string[]>>;
+  /**
+   * Each design's music, by id (lib/bgm.ts's designTrackOf), for step 3 and
+   * the editor's preview. A design with none is absent. File or no file: the
+   * wizard checks that itself.
+   */
+  music: Readonly<Record<string, string>>;
+}
+
+/**
+ * What the gallery itself shows: the order and the tags, without the music.
+ * What the server's first screen is handed, so the page carries the music
+ * once, in the wizard's own copy.
+ */
+export type GalleryShown = Pick<GalleryArrangement, "order" | "badges">;
+
+export function galleryShown(arrangement: GalleryArrangement): GalleryShown {
+  return { order: arrangement.order, badges: arrangement.badges };
+}
+
+/** Every design's music, listed or not, from the admin's settings (null: none could be read). */
+function designMusic(settings: CardSettings | null): Record<string, string> {
+  const music: Record<string, string> = {};
+
+  for (const template of TEMPLATES) {
+    const track = designTrackOf(template.id, settings?.get(template.id)?.music);
+
+    if (track !== null) {
+      music[template.id] = track;
+    }
+  }
+
+  return music;
 }
 
 /**
@@ -210,7 +244,7 @@ export function arrangeGallery(
     }
   }
 
-  return { order, badges };
+  return { order, badges, music: designMusic(settings) };
 }
 
 /** The gallery as it was before 0022: the code's order, and "New" where the code had it. */
@@ -229,13 +263,14 @@ export function arrangementBefore0022(): GalleryArrangement {
     }
   }
 
-  return { order, badges };
+  /* And every design's starting music: before 0022 there is no 0024 either. */
+  return { order, badges, music: designMusic(null) };
 }
 
 /** Designs in an arrangement's order; any it does not name (none should) after, in the order they came. */
 export function inArrangedOrder(
   templates: readonly TemplateConfig[],
-  arrangement: GalleryArrangement,
+  arrangement: Pick<GalleryArrangement, "order">,
 ): TemplateConfig[] {
   const place = new Map(arrangement.order.map((id, index) => [id, index]));
 

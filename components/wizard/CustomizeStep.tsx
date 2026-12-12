@@ -9,6 +9,8 @@ import CollapsibleSection, {
   type Accordion,
 } from "@/components/editor/CollapsibleSection";
 import ToggleSwitch from "@/components/editor/ToggleSwitch";
+import MusicPicker from "@/components/wizard/MusicPicker";
+import { availableBgmTracks, type BgmChoice } from "@/lib/bgm";
 import { CARD_SECTIONS } from "@/lib/cardSections";
 import { getFontPair, pairRoleVar } from "@/lib/fontPairs";
 import { getPalette } from "@/lib/palettes";
@@ -62,8 +64,8 @@ function Group({
 /**
  * Step 3: the little that can be changed about a template.
  *
- * Its two or three colourways, its two or three type pairs, the music, and
- * which sections the card shows. Everything else about the look is the
+ * Its two or three colourways, its two or three type pairs, which sections
+ * the card shows, and its background music (MusicPicker). Everything else about the look is the
  * template's and is not offered: that is what choosing a template means.
  *
  * Under those, folded away, the things that are not about the look at all and
@@ -86,7 +88,9 @@ export default function CustomizeStep({
   countdownScratched,
   onCountdownScratchedChange,
   musicUrl,
-  onMusicUrlChange,
+  bgm,
+  onBgmChange,
+  designTrackId,
   coverAnimation,
   onCoverAnimationChange,
   showWeather,
@@ -112,8 +116,13 @@ export default function CustomizeStep({
   /** Whether guests scratch to see the countdown. Offered only by a template that draws it. */
   countdownScratched: boolean;
   onCountdownScratchedChange: (scratched: boolean) => void;
+  /** The card's own song, which the host no longer sets here (the admin does); it outranks the library. */
   musicUrl: string | null;
-  onMusicUrlChange: (musicUrl: string | null) => void;
+  /** card_config.bgm: undefined on a card made before there was a choice. */
+  bgm: string | undefined;
+  onBgmChange: (bgm: BgmChoice) => void;
+  /** The design's music, as the admin set it; null for none. */
+  designTrackId: string | null;
   coverAnimation: CoverAnimationId;
   onCoverAnimationChange: (coverAnimation: CoverAnimationId) => void;
   showWeather: boolean;
@@ -280,6 +289,23 @@ export default function CustomizeStep({
           ) : null}
         </ul>
       </Group>
+
+      {/* Only where there is music to choose, or a song of the card's own to turn off. */}
+      {availableBgmTracks().length > 0 || musicUrl !== null ? (
+        <Group
+          id="customize-music"
+          title="Background music"
+          hint="Plays softly after a guest taps the cover. Guests can pause it with the music button."
+        >
+          <MusicPicker
+            labelledBy="customize-music"
+            bgm={bgm}
+            onBgmChange={onBgmChange}
+            designTrackId={designTrackId}
+            ownSong={musicUrl !== null}
+          />
+        </Group>
+      ) : null}
 
       <div className="flex min-w-0 flex-col gap-3">
         <CollapsibleSection

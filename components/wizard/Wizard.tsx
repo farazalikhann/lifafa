@@ -36,6 +36,8 @@ import LegalFooter from "@/components/legal/LegalFooter";
 import CreateIntro, { INTRO_TEMPLATE_ID, TRUST_LINE } from "@/components/wizard/CreateIntro";
 import ReviewTicker, { useTickerReviews } from "@/components/reviews/ReviewTicker";
 import TemplateGallery, { looked } from "@/components/wizard/TemplateGallery";
+import { useGalleryArrangement } from "@/components/wizard/GalleryArrangement";
+import { cardMusicUrl } from "@/lib/bgm";
 import { useAdParamsHref } from "@/hooks/useAdParamsHref";
 import { templateDemoPath } from "@/lib/templateSamples";
 import WizardProgress from "@/components/wizard/WizardProgress";
@@ -1363,7 +1365,8 @@ function WizardSteps({
     scratchTarget,
     setScratchTarget,
     musicUrl,
-    setMusicUrl,
+    bgm,
+    setBgm,
     setCoverAnimation,
     showWeather,
     setShowWeather,
@@ -1394,7 +1397,7 @@ function WizardSteps({
     error,
     handleSave,
     motifs,
-    preview,
+    preview: previewCard,
   } = useCardEditor({
     start,
     /*
@@ -1406,6 +1409,19 @@ function WizardSteps({
     onSave: save,
     paidLimits: edit?.paidLimits,
   });
+
+  /*
+    The design's music, as the admin set it (the gallery arrangement, from the
+    server), and the card in the previews playing what a guest's will after
+    the cover's tap (lib/bgm.ts): its config's musicUrl is that address. Only
+    the previews: what is saved is the host's choice, never the address.
+  */
+  const designTrackId = useGalleryArrangement().music[templateId] ?? null;
+  const previewMusic = cardMusicUrl(previewCard.config, designTrackId);
+  const preview =
+    previewMusic === (previewCard.config.musicUrl ?? null)
+      ? previewCard
+      : { ...previewCard, config: { ...previewCard.config, musicUrl: previewMusic } };
 
   /*
     A signed-in host on the editor of a new card: the function that saves it,
@@ -1919,7 +1935,9 @@ function WizardSteps({
                 setScratchTarget(scratched ? "countdown" : "none")
               }
               musicUrl={musicUrl}
-              onMusicUrlChange={setMusicUrl}
+              bgm={bgm}
+              onBgmChange={setBgm}
+              designTrackId={designTrackId}
               coverAnimation={coverAnimation}
               onCoverAnimationChange={setCoverAnimation}
               showWeather={showWeather}

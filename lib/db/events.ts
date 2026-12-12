@@ -68,6 +68,7 @@ const CARD_CONFIG_KEYS = {
   editor: true,
   themeId: true,
   musicUrl: true,
+  bgm: true,
   blocks: true,
   decorMotion: true,
   decorIntensity: true,

@@ -61,6 +61,8 @@ export const EMPTY_SNAPSHOT: EditorSnapshot = {
     style: DEFAULT_DESIGN.style,
     ornamentConfig: DEFAULT_DESIGN.ornamentConfig,
     musicUrl: null,
+    /* Its design's music after the cover's tap (lib/bgm.ts); the host can pick another, or Off, in step 3. */
+    bgm: "design",
     /* Nothing that has never been saved has been paid for. */
     isPaid: false,
   },

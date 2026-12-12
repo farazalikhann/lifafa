@@ -177,6 +177,8 @@ interface EditorState {
   borderStyle: CardBorderStyle;
   style: CardStyle;
   musicUrl: string | null;
+  /** The background music chosen in step 3; undefined on a card made before there was a choice. See CardConfig.bgm. */
+  bgm: string | undefined;
   look: CardLook;
   isPaid: boolean;
   /** The card's template, changed only by choosing another in the gallery. */
@@ -220,6 +222,8 @@ function toState(snapshot: EditorSnapshot): EditorState {
     style: config.style,
     /* Null on every card saved before this field existed. */
     musicUrl: config.musicUrl ?? null,
+    /* Kept as stored, absent included, so opening an older card is not an edit to it. */
+    bgm: typeof config.bgm === "string" ? config.bgm : undefined,
     look: {
       decorIntensity: config.decorIntensity,
       /* A key that may be missing, a boolean, or the colour — see butterflyStyle. */
@@ -343,6 +347,8 @@ function toSnapshot(state: EditorState): EditorSnapshot {
       style: state.style,
       ornamentConfig: look.ornamentConfig,
       musicUrl: state.musicUrl,
+      /* Left off the card until it is chosen, so an older card keeps its own song or its silence. */
+      ...(state.bgm !== undefined ? { bgm: state.bgm } : null),
       isPaid: state.isPaid,
     },
     coverAnimation: state.coverAnimation,
@@ -459,6 +465,8 @@ export function useCardEditor({
   const [look, setLook] = useState<CardLook>(initial.look);
   /* A link the host pastes. Null is "no music", and nothing ever autoplays. */
   const [musicUrl, setMusicUrl] = useState<string | null>(initial.musicUrl);
+  /* The design's music, a library track, or off; see lib/bgm.ts. */
+  const [bgm, setBgm] = useState<string | undefined>(initial.bgm);
   /*
     Not part of CardConfig: the cover wraps the card rather than being on it,
     and it is stored in its own column. See supabase/migrations/0003.
@@ -522,6 +530,7 @@ export function useCardEditor({
     setPdfDownload(state.pdfDownload);
     setLook(state.look);
     setMusicUrl(state.musicUrl);
+    setBgm(state.bgm);
     setCoverAnimation(state.coverAnimation);
     setShowWeather(state.showWeather);
     setWeatherTheme(state.weatherTheme);
@@ -697,6 +706,7 @@ export function useCardEditor({
     borderStyle,
     style,
     musicUrl,
+    bgm,
     look,
     isPaid: initial.isPaid,
     templateId,
@@ -857,6 +867,8 @@ export function useCardEditor({
     setPdfDownload,
     musicUrl,
     setMusicUrl,
+    bgm,
+    setBgm,
     coverAnimation,
     setCoverAnimation,
     showWeather,

@@ -1,3 +1,5 @@
+import { readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import type { NextConfig } from "next";
 
@@ -94,6 +96,28 @@ function isSiteAddress(value: string): boolean {
   }
 }
 
+/**
+ * The background music tracks this build can play: every
+ * public/music/bgm/<id>.m4a that is there and not empty, by id, comma
+ * separated, for lib/bgm.ts. Passed on through `env` below, so the server and
+ * the browser agree on it, and decided here at build time: a track whose file
+ * is missing is never offered or asked for, and its cards are silent.
+ */
+function bgmFiles(): string {
+  const folder = join(process.cwd(), "public", "music", "bgm");
+
+  try {
+    return readdirSync(folder)
+      .filter((name) => /^[a-z0-9][a-z0-9-]*\.m4a$/.test(name) && statSync(join(folder, name)).size > 0)
+      .map((name) => name.slice(0, -".m4a".length))
+      .sort()
+      .join(",");
+  } catch {
+    /* No folder: no tracks yet. */
+    return "";
+  }
+}
+
 /** Seven days fresh, then thirty more shown while the browser checks for a newer copy. */
 const PUBLIC_IMAGE_CACHE = "public, max-age=604800, stale-while-revalidate=2592000";
 
@@ -163,12 +187,17 @@ export default function nextConfig(phase: string): NextConfig {
     console.log(
       `[lifafa] Meta Pixel: ${metaPixelId().length > 0 ? metaPixelId() : "off (no id for this build)"}`,
     );
+
+    console.log(
+      `[lifafa] Background music: ${bgmFiles().length > 0 ? bgmFiles() : "no tracks in public/music/bgm, so every card is silent"}`,
+    );
   }
 
   return {
     env: {
       LIFAFA_VERCEL_HOST: vercelHost(),
       NEXT_PUBLIC_META_PIXEL_ID: metaPixelId(),
+      LIFAFA_BGM_FILES: bgmFiles(),
     },
     images: {
       /*

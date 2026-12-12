@@ -6,6 +6,7 @@ import DemoCreateBar, { DEMO_CREATE_BAR_SELECTOR } from "@/components/invite/Dem
 import CardFontsEarly from "@/components/invite/CardFontsEarly";
 import InviteExperience from "@/components/invite/InviteExperience";
 import SampleBanner from "@/components/invite/SampleBanner";
+import { demoCardMusic } from "@/lib/cards/music";
 import { demoBarReviews } from "@/lib/reviews/pinned";
 import { canonicalSiteOrigin } from "@/lib/siteUrl";
 import { sampleStripTone } from "@/lib/stripTone";
@@ -84,7 +85,9 @@ export default async function TemplateDemoPage({
     notFound();
   }
 
-  const event = templateDemoEvent(template);
+  const sample = templateDemoEvent(template);
+  /* Its design's music after the cover's tap, as a new card on it has (lib/cards/music.ts). */
+  const event = { ...sample, config: await demoCardMusic(sample.config) };
   const ground = cardPalette(event.config.style).background;
   /* A template the gallery does not offer yet cannot be started on: its buttons open the gallery. */
   const startHref = template.listed ? templateStartHref(template.id) : NEW_CARD_HREF;

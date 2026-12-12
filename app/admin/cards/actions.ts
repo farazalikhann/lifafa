@@ -2,6 +2,7 @@
 
 import { adminSession } from "@/lib/admin/auth";
 import { adminCardsFrom, type AdminCards } from "@/lib/admin/cards";
+import { isBgmTrackId } from "@/lib/bgm";
 import { cardGroups } from "@/lib/cards/arrange";
 import { refreshAfterCardsSaved } from "@/lib/cards/gallery";
 import { readTemplateSales } from "@/lib/cards/settings";
@@ -12,7 +13,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 /*
   ────────────────────────────────────────────────────────────────────────────
   Saving /admin/cards: the gallery's order within each group, and each
-  design's tags, into template_settings (0022).
+  design's tags, into template_settings (0022), and each design's background
+  music (bgm_track_id, 0024), once 0024 has run.
 
   The one export of this file is a public endpoint with a stable id, so it
   checks the admin session first and does nothing without one, and checks
@@ -23,6 +25,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
   (its place in its group, 1 first), its tags and its switch. A group's order
   must name exactly the designs in that group, each once, so a stale page
   (a design added or taken away since it loaded) is refused, not half-saved.
+  The music is sent for every design or for none (the page sends none while
+  0024 has not run), each a library track's id (lib/bgm.ts) or null for none.
 
   What comes back is what was stored, read back from the save, with the paid
   orders counted again: the editor shows that, not what it sent.
@@ -41,12 +45,18 @@ const NEEDS_0022: SaveCardsResult = {
   ok: false,
   error: "Migration 0022 has not been run in Supabase yet, so there is nowhere to save this. Run it, then save again.",
 };
+const NEEDS_0024: SaveCardsResult = {
+  ok: false,
+  error: "Migration 0024 has not been run in Supabase yet, so the background music has nowhere to be saved. Run it, reload this page, then save again.",
+};
 
 interface Row {
   template_id: string;
   rank: number;
   tags: ManualTag[];
   hide_auto_tag: boolean;
+  /** Only once 0024 has run: the page sends no music before. */
+  bgm_track_id?: string | null;
   updated_at: string;
 }
 
@@ -68,15 +78,26 @@ export async function saveCardSettingsAction(input: unknown): Promise<SaveCardsR
     return INVALID;
   }
 
-  /* Each design's tags and switch, by id: known tags only, each design once. */
-  const chosen = new Map<string, { tags: ManualTag[]; hideAutoTag: boolean }>();
+  /* Each design's tags, switch and music, by id: known tags and tracks only, each design once. */
+  const chosen = new Map<string, { tags: ManualTag[]; hideAutoTag: boolean; music: string | null }>();
+  /* The music comes for every design or for none. */
+  const withMusic = cards.some((card) => typeof card === "object" && card !== null && "music" in card);
 
   for (const card of cards) {
     if (typeof card !== "object" || card === null) {
       return INVALID;
     }
 
-    const { id, tags, hideAutoTag } = card as { id?: unknown; tags?: unknown; hideAutoTag?: unknown };
+    const { id, tags, hideAutoTag, music } = card as {
+      id?: unknown;
+      tags?: unknown;
+      hideAutoTag?: unknown;
+      music?: unknown;
+    };
+
+    if (withMusic && !(music === null || isBgmTrackId(music))) {
+      return INVALID;
+    }
 
     if (
       typeof id !== "string" ||
@@ -90,7 +111,11 @@ export async function saveCardSettingsAction(input: unknown): Promise<SaveCardsR
       return INVALID;
     }
 
-    chosen.set(id, { tags: MANUAL_TAGS.filter((tag) => tags.includes(tag)), hideAutoTag });
+    chosen.set(id, {
+      tags: MANUAL_TAGS.filter((tag) => tags.includes(tag)),
+      hideAutoTag,
+      music: withMusic ? (music as string | null) : null,
+    });
   }
 
   /* Every group's order: exactly the listed designs in it, each once. */
@@ -125,7 +150,14 @@ export async function saveCardSettingsAction(input: unknown): Promise<SaveCardsR
         return STALE;
       }
 
-      rows.push({ template_id: id, rank: index + 1, tags: card.tags, hide_auto_tag: card.hideAutoTag, updated_at: now });
+      rows.push({
+        template_id: id,
+        rank: index + 1,
+        tags: card.tags,
+        hide_auto_tag: card.hideAutoTag,
+        ...(withMusic ? { bgm_track_id: card.music } : null),
+        updated_at: now,
+      });
     }
   }
 
@@ -141,6 +173,11 @@ export async function saveCardSettingsAction(input: unknown): Promise<SaveCardsR
       return NEEDS_0022;
     }
 
+    /* The table is there and its music column is not. */
+    if (withMusic && pg !== null && (pg.code === "PGRST204" || pg.code === "42703")) {
+      return NEEDS_0024;
+    }
+
     console.error("[admin] could not save the card settings:", error);
     return { ok: false, error: "Could not save. Please try again." };
   }
@@ -149,13 +186,15 @@ export async function saveCardSettingsAction(input: unknown): Promise<SaveCardsR
     `[admin] ${session.username} saved the card settings: ${rows
       .filter((row) => row.tags.length > 0 || row.hide_auto_tag)
       .map((row) => `${row.template_id} [${[...row.tags, ...(row.hide_auto_tag ? ["no auto tag"] : [])].join(", ")}]`)
-      .join("; ") || "no tags"}`,
+      .join("; ") || "no tags"}${
+      withMusic ? `; music: ${rows.map((row) => `${row.template_id} ${row.bgm_track_id ?? "none"}`).join(", ")}` : ""
+    }`,
   );
   refreshAfterCardsSaved();
 
   return {
     ok: true,
-    cards: adminCardsFrom({ ok: true, data: data ?? [] }, await readTemplateSales()),
+    cards: adminCardsFrom({ ok: true, data: data ?? [] }, await readTemplateSales(), withMusic),
     savedAt: now,
   };
 }

@@ -90,6 +90,8 @@ const DRAFT: EventDraft = {
 const CONFIG: CardConfig = {
   themeId: DRAFT.themeId,
   musicUrl: null,
+  /* Its design's music after the cover's tap, as a new card has (lib/bgm.ts). */
+  bgm: "design",
   blocks: DEFAULT_SECTION_ORDER.map((id) => ({
     kind: "builtin" as const,
     id,

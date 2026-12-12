@@ -8,6 +8,7 @@ import { ReviewTickerProvider } from "@/components/reviews/ReviewTicker";
 import { GalleryArrangementProvider } from "@/components/wizard/GalleryArrangement";
 import GalleryFirstScreen from "@/components/wizard/GalleryFirstScreen";
 import Wizard from "@/components/wizard/Wizard";
+import { galleryShown } from "@/lib/cards/arrange";
 import { galleryArrangement } from "@/lib/cards/gallery";
 import { getEventById } from "@/lib/db/events";
 import { isUnderReview } from "@/lib/db/paymentReview";
@@ -129,7 +130,7 @@ export default async function CreatePage({
               firstScreen={
                 opensOnGallery(queryGetter(query)) ? (
                   <GalleryFirstScreen
-                    arrangement={arrangement}
+                    arrangement={galleryShown(arrangement)}
                     reviews={reviews}
                     welcome={query[AFTER_SIGN_IN_PARAM] !== undefined}
                   />

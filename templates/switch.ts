@@ -16,6 +16,8 @@ import type { TemplateConfig } from "@/templates/types";
  *   occasionId      what is being celebrated
  *   rsvpEnabled     whether guests can reply
  *   musicUrl        the host's own link
+ *   bgm             the background music they chose (the design's, a
+ *                   library track, or off), where they chose any
  *   pdfDownload     whether guests may keep a copy
  *   shareMessages   the host's wording of the WhatsApp message
  *   editor          which editor the card is changed in
@@ -56,6 +58,8 @@ export function switchTemplate(
       occasionId: config.occasionId,
       rsvpEnabled: config.rsvpEnabled,
       musicUrl: config.musicUrl ?? null,
+      /* "design" follows the card onto the new design's music. */
+      ...(config.bgm !== undefined ? { bgm: config.bgm } : null),
       ...(config.pdfDownload === false ? { pdfDownload: false } : null),
       ...(config.shareMessages !== undefined
         ? { shareMessages: config.shareMessages }

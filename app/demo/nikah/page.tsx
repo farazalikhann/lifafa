@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import CardFontsEarly from "@/components/invite/CardFontsEarly";
 import InviteExperience from "@/components/invite/InviteExperience";
 import SampleBanner from "@/components/invite/SampleBanner";
+import { demoCardMusic } from "@/lib/cards/music";
 import {
   DEMO_CHECKIN_TOKEN,
   DEMO_NIKAH,
@@ -18,8 +19,10 @@ import { sampleStripTone } from "@/lib/stripTone";
  * Exactly what a guest's link shows, drawn by the same component from the
  * same shape of event: the curtain, its film and its light, then the card
  * with everything on it moving, and the reply form under it. The event is the
- * one in lib/demoCards.ts and no other: nothing here reads the database, so
- * the page is built once and served to everyone.
+ * one in lib/demoCards.ts and no other, so the page is built once and served
+ * to everyone. The one thing read for it is its design's music (Classic's,
+ * lib/cards/music.ts), as it is built, and it is built again after each save
+ * of /admin/cards.
  *
  * A reply is answered as a real one is, pass and all, and goes nowhere: see
  * `sample` on InviteExperience.
@@ -44,8 +47,10 @@ export const metadata: Metadata = {
   },
 };
 
-export default function DemoNikahPage(): ReactElement {
+export default async function DemoNikahPage(): Promise<ReactElement> {
   const { language } = DEMO_NIKAH.config;
+  /* Its design's music after the cover's tap, as a guest's card has. */
+  const event = { ...DEMO_NIKAH, config: await demoCardMusic(DEMO_NIKAH.config) };
 
   return (
     <>
@@ -55,7 +60,7 @@ export default function DemoNikahPage(): ReactElement {
       <style>{`html,body{background-color:${DEMO_NIKAH_GROUND}}`}</style>
       <SampleBanner tone={sampleStripTone(DEMO_NIKAH.config)} />
       <InviteExperience
-        event={DEMO_NIKAH}
+        event={event}
         initialLanguage={language}
         linkLanguage={null}
         /* A sample has no day to be over after: its replies never close. */

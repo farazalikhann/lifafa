@@ -3,7 +3,9 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { saveCardSettingsAction } from "@/app/admin/cards/actions";
+import { PREVIEW_SECONDS, useTrackPreview } from "@/hooks/useTrackPreview";
 import type { AdminCard, AdminCardGroup, AdminCards } from "@/lib/admin/cards";
+import { BGM_TRACKS, bgmAvailable, bgmTrack } from "@/lib/bgm";
 import type { CardGroupId } from "@/lib/cards/arrange";
 import {
   BESTSELLER_DAYS,
@@ -19,8 +21,8 @@ import {
 /**
  * /admin/cards: every listed design, grouped as the gallery shows them, with
  * Up and Down for its place in its group, switches for its tags and for
- * hiding its automatic tag, what its card will show, and one Save for the
- * lot.
+ * hiding its automatic tag, what its card will show, its background music
+ * (with ten seconds of it to hear), and one Save for the lot.
  *
  * Changes stay on this page until Save. What Save stores comes back from the
  * action (saveCardSettingsAction), and the page then shows that: the order
@@ -38,9 +40,11 @@ const MOVE_BUTTON = `inline-flex h-11 w-11 items-center justify-center rounded-m
 /* The tags as the gallery draws them, in the admin's colours. */
 const TAG_PILL = "rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[0.6875rem] leading-tight font-bold tracking-[0.04em] text-amber-800";
 
-/** What Save would change: every group's order and every design's tags and switch. */
+/** What Save would change: every group's order and every design's tags, switch and music. */
 function snapshot(groups: readonly AdminCardGroup[]): string {
-  return JSON.stringify(groups.map((group) => [group.id, group.cards.map((card) => [card.id, card.tags, card.hideAutoTag])]));
+  return JSON.stringify(
+    groups.map((group) => [group.id, group.cards.map((card) => [card.id, card.tags, card.hideAutoTag, card.music])]),
+  );
 }
 
 function ordersLabel(orders: number): string {
@@ -59,6 +63,11 @@ export default function CardSettingsEditor({ initial }: { initial: AdminCards })
 
   const dirty = snapshot(groups) !== snapshot(saved.groups);
   const canSave = saved.settings === "ok";
+  /* The music can be changed once 0024 has run; until then each design shows its starting music. */
+  const musicReady = saved.settings === "ok" && saved.music === "ok";
+  const preview = useTrackPreview();
+  /* The design whose Play started the preview: two designs can have the same track, and only the one pressed shows Stop. */
+  const [previewCard, setPreviewCard] = useState<string | null>(null);
 
   useEffect(() => {
     if (moved === null) {
@@ -109,7 +118,11 @@ export default function CardSettingsEditor({ initial }: { initial: AdminCards })
     setMoved({ id: card.id, direction });
   }
 
-  function update(groupId: CardGroupId, cardId: string, next: Partial<Pick<AdminCard, "tags" | "hideAutoTag">>): void {
+  function update(
+    groupId: CardGroupId,
+    cardId: string,
+    next: Partial<Pick<AdminCard, "tags" | "hideAutoTag" | "music">>,
+  ): void {
     change(
       groups.map((group) =>
         group.id === groupId
@@ -136,7 +149,13 @@ export default function CardSettingsEditor({ initial }: { initial: AdminCards })
       const response = await saveCardSettingsAction({
         groups: groups.map((group) => ({ id: group.id, order: group.cards.map((card) => card.id) })),
         cards: groups.flatMap((group) =>
-          group.cards.map((card) => ({ id: card.id, tags: card.tags, hideAutoTag: card.hideAutoTag })),
+          group.cards.map((card) => ({
+            id: card.id,
+            tags: card.tags,
+            hideAutoTag: card.hideAutoTag,
+            /* Only once there is a column to save it to. */
+            ...(musicReady ? { music: card.music } : null),
+          })),
         ),
       });
 
@@ -169,6 +188,12 @@ export default function CardSettingsEditor({ initial }: { initial: AdminCards })
           Reload to try again.
         </p>
       ) : null}
+      {saved.settings === "ok" && saved.music !== "ok" ? (
+        <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Migration 0024 has not been run in Supabase yet, so each design plays the starting music shown here. Run it,
+          then reload this page to change a design&apos;s music.
+        </p>
+      ) : null}
       {saved.sales !== "ok" && saved.settings === "ok" ? (
         <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           Paid orders could not be counted just now, so no card has an automatic tag. Reload to try again.
@@ -184,6 +209,16 @@ export default function CardSettingsEditor({ initial }: { initial: AdminCards })
           <li>Only real paid orders count: test accounts and payments under ₹100 are left out.</li>
           <li>{`A card shows at most ${MAX_BADGES} tags: Bestseller first, then Our pick, then the rest.`}</li>
           <li>Hide automatic tag keeps Bestseller off that card; no other design gets it instead.</li>
+        </ul>
+      </details>
+
+      <details className="mb-5 rounded-lg border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-600">
+        <summary className={`cursor-pointer rounded font-medium text-zinc-900 ${FOCUS}`}>How the background music works</summary>
+        <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-xs leading-relaxed">
+          <li>A new card plays its design&apos;s music softly after the guest taps the cover. So do the demos.</li>
+          <li>The host can pick another track from the library or turn it off. A song of the card&apos;s own plays in place of either.</li>
+          <li>Cards made before the library keep what they had: their own song, or silence.</li>
+          <li>A track marked &quot;no file yet&quot; plays nowhere until its file is added to the site.</li>
         </ul>
       </details>
 
@@ -209,6 +244,27 @@ export default function CardSettingsEditor({ initial }: { initial: AdminCards })
                   onMove={(direction) => move(group.id, index, direction)}
                   onToggleTag={(tag) => toggleTag(group.id, card, tag)}
                   onToggleHide={(hide) => update(group.id, card.id, { hideAutoTag: hide })}
+                  musicReady={musicReady}
+                  onMusic={(music) => {
+                    preview.stop();
+                    update(group.id, card.id, { music });
+                  }}
+                  previewPlaying={card.music !== null && preview.playing === card.music && previewCard === card.id}
+                  onPreview={() => {
+                    const track = bgmTrack(card.music);
+
+                    if (track === null) {
+                      return;
+                    }
+
+                    /* The same track playing for another design: stopped, so this press starts it here rather than only stopping it. */
+                    if (previewCard !== card.id) {
+                      preview.stop();
+                    }
+
+                    setPreviewCard(card.id);
+                    preview.toggle(track);
+                  }}
                 />
               ))}
             </ol>
@@ -252,6 +308,10 @@ function CardRow({
   onMove,
   onToggleTag,
   onToggleHide,
+  musicReady,
+  onMusic,
+  previewPlaying,
+  onPreview,
 }: {
   card: AdminCard;
   position: number;
@@ -260,8 +320,16 @@ function CardRow({
   onMove: (direction: "up" | "down") => void;
   onToggleTag: (tag: ManualTag) => void;
   onToggleHide: (hide: boolean) => void;
+  /** 0024 has run, so the music can be changed. */
+  musicReady: boolean;
+  onMusic: (music: string | null) => void;
+  /** Its track is the one being heard. */
+  previewPlaying: boolean;
+  onPreview: () => void;
 }): ReactElement {
   const shown = cardBadges(card.auto, card.tags, card.hideAutoTag);
+  const track = bgmTrack(card.music);
+  const hasFile = track !== null && bgmAvailable(track.id);
 
   return (
     <li className="rounded-lg border border-zinc-200 bg-white p-3 sm:p-4">
@@ -367,6 +435,55 @@ function CardRow({
           />
         </span>
       </label>
+
+      <div className="mt-3">
+        <label htmlFor={`music-${card.id}`} className="text-xs font-medium text-zinc-700">
+          Background music<span className="sr-only">{` for ${card.name}`}</span>
+        </label>
+        <div className="mt-1.5 flex gap-2">
+          <select
+            id={`music-${card.id}`}
+            value={card.music ?? ""}
+            disabled={!musicReady}
+            onChange={(event) => onMusic(event.target.value === "" ? null : event.target.value)}
+            className={`min-h-11 min-w-0 flex-1 rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-500 ${FOCUS}`}
+          >
+            <option value="">No music</option>
+            {BGM_TRACKS.map((entry) => (
+              <option key={entry.id} value={entry.id}>
+                {`${entry.title}${bgmAvailable(entry.id) ? "" : " (no file yet)"}`}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            disabled={!hasFile}
+            onClick={onPreview}
+            aria-label={
+              track === null
+                ? `No music to play for ${card.name}`
+                : previewPlaying
+                  ? `Stop ${track.title}`
+                  : `Play ${PREVIEW_SECONDS} seconds of ${track.title}`
+            }
+            className={`inline-flex min-h-11 min-w-[4.75rem] shrink-0 items-center justify-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS} ${
+              previewPlaying ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100"
+            }`}
+          >
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true">
+              {previewPlaying ? (
+                <rect x="3.5" y="3.5" width="9" height="9" rx="1.5" />
+              ) : (
+                <path d="M5 3.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L5.9 2.7a.6.6 0 0 0-.9.5Z" />
+              )}
+            </svg>
+            {previewPlaying ? "Stop" : "Play"}
+          </button>
+        </div>
+        {track !== null && !hasFile ? (
+          <p className="mt-1 text-xs text-amber-800">No file for this track yet, so cards on this design are silent until it is added.</p>
+        ) : null}
+      </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-zinc-100 pt-2.5 text-xs text-zinc-500">
         <span>On the card:</span>

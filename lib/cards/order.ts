@@ -13,6 +13,12 @@ export interface CardSetting {
   rank: number | null;
   tags: ManualTag[];
   hideAutoTag: boolean;
+  /**
+   * Its background music (bgm_track_id, 0024): a track's id, or null for none.
+   * Undefined where nothing is stored, before 0024 has run: the design then
+   * plays its starting default (designTrackOf in lib/bgm.ts).
+   */
+  music: string | null | undefined;
 }
 
 /** Every design's setting by id. Null where there are none to read: the table is missing, or the read failed. */
@@ -27,7 +33,8 @@ export function cardSettingsFrom(rows: readonly unknown[]): Map<string, CardSett
       continue;
     }
 
-    const { template_id: id, rank, tags, hide_auto_tag: hide } = row as Record<string, unknown>;
+    const record = row as Record<string, unknown>;
+    const { template_id: id, rank, tags, hide_auto_tag: hide } = record;
 
     if (typeof id !== "string") {
       continue;
@@ -37,6 +44,12 @@ export function cardSettingsFrom(rows: readonly unknown[]): Map<string, CardSett
       rank: typeof rank === "number" && Number.isInteger(rank) && rank >= 1 && rank <= 999 ? rank : null,
       tags: readManualTags(tags),
       hideAutoTag: hide === true,
+      /* A row read before 0024 has no such column at all. */
+      music: !("bgm_track_id" in record)
+        ? undefined
+        : typeof record.bgm_track_id === "string"
+          ? record.bgm_track_id
+          : null,
     });
   }
 

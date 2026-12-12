@@ -7,6 +7,7 @@ import {
   type GalleryArrangement,
   type SaleRow,
 } from "@/lib/cards/arrange";
+import { fillMusicCache } from "@/lib/cards/music";
 import { cardSettingsFrom } from "@/lib/cards/order";
 import { CARDS_CACHE_TAG, readSettingsRows, readTemplateSales } from "@/lib/cards/settings";
 
@@ -72,13 +73,14 @@ export const galleryArrangement = cache(async (): Promise<GalleryArrangement> =>
  * visitor, perhaps) finds it ready instead of waiting for the two reads. In
  * this request the emptied tag makes the read skip the old copy; the copy
  * it stores is the new one. Should the fill fail, the next visit reads, as
- * it would have anyway.
+ * it would have anyway. The guests' copy of the designs' music
+ * (lib/cards/music.ts) is under the same tag, and is filled again with it.
  */
 function refreshGallery(): void {
   revalidateTag(CARDS_CACHE_TAG);
   after(async () => {
     try {
-      await cachedRows();
+      await Promise.all([cachedRows(), fillMusicCache()]);
     } catch (cause: unknown) {
       console.error("[cards] could not fill the gallery's cache again:", cause);
     }
@@ -87,11 +89,14 @@ function refreshGallery(): void {
 
 /**
  * After the admin saves /admin/cards: /create's copy refreshed, and the home
- * page (its Premium carousel's order) built again on its next visit.
+ * page (its Premium carousel's order) and every demo (its design's music)
+ * built again on their next visit.
  */
 export function refreshAfterCardsSaved(): void {
   refreshGallery();
   revalidatePath("/");
+  revalidatePath("/demo/[templateId]", "page");
+  revalidatePath("/demo/nikah");
   revalidatePath("/admin/cards");
 }
 

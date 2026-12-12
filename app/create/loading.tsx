@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { headers } from "next/headers";
 import EditorSkeleton from "@/components/create/EditorSkeleton";
 import GalleryFirstScreen from "@/components/wizard/GalleryFirstScreen";
+import { galleryShown } from "@/lib/cards/arrange";
 import { galleryArrangement } from "@/lib/cards/gallery";
 import { tickerReviews } from "@/lib/reviews/pinned";
 import { CREATE_QUERY_HEADER, opensOnGallery } from "@/lib/opensOnGallery";
@@ -45,7 +46,7 @@ export default async function CreateLoading(): Promise<ReactElement> {
 
     return (
       <GalleryFirstScreen
-        arrangement={arrangement}
+        arrangement={galleryShown(arrangement)}
         reviews={reviews}
         welcome={query.has(AFTER_SIGN_IN_PARAM)}
       />

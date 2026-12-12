@@ -8,7 +8,7 @@ import ReviewTicker from "@/components/reviews/ReviewTicker";
 import SignedInWelcome from "@/components/create/SignedInWelcome";
 import { TemplateGalleryView } from "@/components/wizard/TemplateGalleryView";
 import WizardProgress from "@/components/wizard/WizardProgress";
-import type { GalleryArrangement } from "@/lib/cards/arrange";
+import type { GalleryShown } from "@/lib/cards/arrange";
 import type { ShortReview } from "@/lib/reviews/public";
 import CreateIntro, { INTRO_TEMPLATE_ID, TRUST_LINE } from "@/components/wizard/CreateIntro";
 import {
@@ -61,7 +61,7 @@ export default function GalleryFirstScreen({
   welcome = false,
 }: {
   /** The gallery's order and tags (lib/cards/gallery.ts), as the wizard's gallery will have them. */
-  arrangement: GalleryArrangement;
+  arrangement: GalleryShown;
   /** The ticker's pinned reviews (lib/reviews/pinned.ts), as the wizard will have them; null for no ticker. */
   reviews?: ShortReview[] | null;
   /** Straight from a sign in with nothing to save: "Start your card", as the wizard draws it. */

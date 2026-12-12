@@ -6,8 +6,9 @@ import { postgresError } from "@/lib/db/result";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
- * Reading what /admin/cards saves (template_settings, 0022) and the paid
- * orders the Bestseller tags are counted from (template_sales(), 0022).
+ * Reading what /admin/cards saves (template_settings, 0022, with each
+ * design's music from 0024) and the paid orders the Bestseller tags are
+ * counted from (template_sales(), 0022).
  *
  * SERVER ONLY: both go through the service role. The table has no RLS
  * policies and the function reads host emails.
@@ -76,6 +77,24 @@ export async function readSettingsRows(): Promise<Read<unknown[]>> {
     return { ok: true, data: data ?? [] };
   } catch (cause: unknown) {
     return failed("template_settings", cause);
+  }
+}
+
+/**
+ * Whether template_settings has 0024's bgm_track_id, for /admin/cards when
+ * there are no rows to tell from. False for a missing column or table and a
+ * failed read.
+ */
+export async function readMusicColumn(): Promise<boolean> {
+  try {
+    const { error } = await createAdminClient({ fetch: uncachedFetch() })
+      .from("template_settings")
+      .select("template_id, bgm_track_id")
+      .limit(1);
+
+    return error === null;
+  } catch {
+    return false;
   }
 }
 

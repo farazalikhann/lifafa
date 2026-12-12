@@ -260,6 +260,18 @@ export interface CardConfig {
    * plays without a tap; see components/card/MusicToggle.tsx.
    */
   musicUrl: string | null;
+  /**
+   * The card's background music, chosen in step 3: "design" (its design's
+   * music, which every new card starts on), "off", or a library track's id
+   * (lib/bgm.ts). "off" silences the host's own song too; otherwise that song
+   * wins.
+   *
+   * Absent on every card made before there was a library, and those keep
+   * exactly what they had: their own song, or silence. Written only when it is
+   * chosen, so opening an older card is not an edit to it. Read it through
+   * cardMusicUrl in lib/bgm.ts, never directly.
+   */
+  bgm?: string;
   /** Ordered — the canvas renders blocks in exactly this sequence. */
   blocks: readonly CardBlock[];
   decorMotion: DecorMotion;

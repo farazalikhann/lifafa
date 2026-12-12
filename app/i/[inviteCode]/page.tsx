@@ -12,6 +12,7 @@ import {
   cardInLanguage,
   requestedLanguage,
 } from "@/lib/cardTranslation";
+import { cardWithMusic } from "@/lib/cards/music";
 import { getGuestEvent } from "@/lib/db/inviteEvent";
 import { hasEnded } from "@/lib/eventLock";
 import { cardPalette } from "@/lib/textColors";
@@ -243,6 +244,13 @@ export default async function InvitePage({
     the card's own language when it names none or one Lifafa does not have.
   */
   const { event } = guest;
+  /*
+    Its music, decided here and alongside the weather below
+    (lib/cards/music.ts): the config the card is drawn from carries in
+    musicUrl the address it plays after the cover's tap, or null for none.
+    Nothing is fetched until that tap. Never throws.
+  */
+  const playing = cardWithMusic(event.config);
   const language = requestedLanguage(lang, event.config.language);
   const linkLanguage = typeof lang === "string" && lang === language ? language : null;
 
@@ -275,6 +283,7 @@ export default async function InvitePage({
     from the fixed palette table, never text a host typed.
   */
   const ground = cardPalette(event.config.style).background;
+  const config = await playing;
 
   return (
     <>
@@ -305,8 +314,10 @@ export default async function InvitePage({
         event={
           guest.kind === "adminPreview"
             ? /* Drawn as it will be once paid: no watermark. Nothing here is written back. */
-              { ...event, isPaid: true, config: { ...event.config, isPaid: true } }
-            : event
+              { ...event, isPaid: true, config: { ...config, isPaid: true } }
+            : config === event.config
+              ? event
+              : { ...event, config }
         }
         initialLanguage={language}
         linkLanguage={linkLanguage}

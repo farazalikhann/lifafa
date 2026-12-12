@@ -2582,3 +2582,25 @@ body:has([data-cover-loading="dot"][aria-hidden="false"]) [data-language-switch]
     box-shadow: none;
   }
 }
+
+/* -------------------------------------------------------------------------
+   The music button, clear of what is pinned over the top of the page.
+   ------------------------------------------------------------------------- */
+
+/*
+  The music button (components/card/MusicToggle.tsx) is held at the card's top
+  right as the card scrolls. Two things can be over that corner: the strip
+  pinned across a sample or a host's preview of an unpaid card (PinnedStrip,
+  which publishes its height as --lifafa-preview-h), and the language switch
+  of a card in two languages (LanguageSwitch, in the same corner). The button
+  goes that much lower, under the switch where there is one: a margin in its
+  row of no height, so nothing else on the card moves, and a page with
+  neither draws it exactly where it always was.
+*/
+[data-music-toggle] {
+  margin-top: var(--lifafa-preview-h, 0px);
+}
+
+html:has([data-language-switch]) [data-music-toggle] {
+  margin-top: calc(var(--lifafa-preview-h, 0px) + 60px);
+}

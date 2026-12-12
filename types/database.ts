@@ -568,8 +568,8 @@ type ReviewUpdate = {
 };
 
 /**
- * One design's place and tags in the /create gallery, as the admin set them in
- * /admin/cards (0022). Service role only: RLS has no policies. See
+ * One design's place and tags in the /create gallery, and its background
+ * music, as the admin set them in /admin/cards (0022, 0024). Service role only: RLS has no policies. See
  * lib/cards/read.ts and app/admin/cards/actions.ts.
  */
 type TemplateSettingsRow = {
@@ -581,6 +581,11 @@ type TemplateSettingsRow = {
   tags: string[];
   /** Hides the automatic Bestseller tag on this design. */
   hide_auto_tag: boolean;
+  /**
+   * Its background music, a track's id in lib/bgm.ts, or null for none (0024).
+   * Not in a row read before 0024 has run: read it through cardSettingsFrom.
+   */
+  bgm_track_id?: string | null;
   updated_at: string;
 };
 
@@ -589,6 +594,7 @@ type TemplateSettingsInsert = {
   rank?: number | null;
   tags?: string[];
   hide_auto_tag?: boolean;
+  bgm_track_id?: string | null;
   updated_at?: string;
 };
 
