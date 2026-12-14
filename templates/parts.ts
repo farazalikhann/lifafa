@@ -59,6 +59,12 @@ const PARTS: Readonly<Record<string, TemplateParts>> = {
     RsvpFrame: dynamic(() => import("@/templates/mulmul/RsvpFrame")),
     Closing: dynamic(() => import("@/templates/mulmul/Closing")),
   },
+  "chandni-mahal": {
+    Card: dynamic(() => import("@/templates/chandni-mahal/Card")),
+    CoverVisual: dynamic(() => import("@/templates/chandni-mahal/Cover")),
+    RsvpFrame: dynamic(() => import("@/templates/chandni-mahal/RsvpFrame")),
+    Closing: dynamic(() => import("@/templates/chandni-mahal/Closing")),
+  },
 };
 
 const CLASSIC_PARTS: TemplateParts = { Card: ClassicCard };
@@ -114,6 +120,12 @@ const PRELOADS: Readonly<Record<string, () => Promise<unknown>[]>> = {
     import("@/templates/mulmul/Cover"),
     import("@/templates/mulmul/RsvpFrame"),
     import("@/templates/mulmul/Closing"),
+  ],
+  "chandni-mahal": () => [
+    import("@/templates/chandni-mahal/Card"),
+    import("@/templates/chandni-mahal/Cover"),
+    import("@/templates/chandni-mahal/RsvpFrame"),
+    import("@/templates/chandni-mahal/Closing"),
   ],
 };
 

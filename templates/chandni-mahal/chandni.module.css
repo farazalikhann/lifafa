@@ -1,0 +1,1706 @@
+/*
+  Chandni Mahal's own styles: the palace gates at night, the lanterns, the
+  arches and the night they all stand on. Colours are the artwork's and are
+  fixed; the template offers one colourway.
+
+  Everything that moves here moves by transform and opacity alone, and every
+  loop is paused off screen, in a hidden tab and under reduced motion. Every
+  picture below the first screen is an <img loading="lazy"> with no address
+  until the cover lets the card go (useLater), and the night tile is applied
+  only then (`.artLater`).
+
+  Sizes on a picture are shares of how wide it is drawn: a container's
+  width (cqw) where the browser has container units, the screen's otherwise.
+*/
+
+/* The card's inks, on the card and on what the page draws after it (the reply, the closing, the replay). */
+.root,
+.palette {
+  --cm-midnight: #141130;
+  --cm-indigo: #1f1a44;
+  --cm-plum: #3a2546;
+  --cm-plum-soft: #5a4766;
+  --cm-gold: #d8b26a;
+  --cm-gold-deep: #7a5a1e;
+  --cm-candle: #f3c27a;
+  --cm-blush: #e9b9b0;
+  --cm-ivory: #fbf3e6;
+  --cm-ivory-soft: #d9cdbe;
+
+  color: var(--cm-ivory);
+}
+
+.root {
+  overflow-x: clip;
+}
+
+/* ───────────────────────── The night ───────────────────────── */
+
+/*
+  Midnight velvet flecked with gold under the whole page: fixed under the
+  guest's page, or pinned to the top of a preview's own scroll box. A
+  seamless tile, 512px drawn at 256. Its colour alone until the cover lets
+  the card go (`.artLater`).
+*/
+.ground {
+  pointer-events: none;
+  background-color: var(--cm-midnight);
+  background-image: url("/decor/chandni-mahal/night-texture.webp");
+  background-repeat: repeat;
+  background-size: 256px 256px;
+}
+
+.artLater > .ground {
+  background-image: none;
+}
+
+.groundFixed {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+}
+
+.groundPinned {
+  position: sticky;
+  top: 0;
+  z-index: -10;
+  height: var(--cm-band);
+  margin-bottom: calc(-1 * var(--cm-band));
+}
+
+/* ───────────────────────── The gates (cover) ───────────────────────── */
+
+/* Either side of the gateway on a wide screen: the night, a shade lighter round the middle. */
+.coverGround {
+  background-color: #141130;
+  background-image: radial-gradient(120% 80% at 50% 40%, #241e4f 0%, #181437 55%, #100d27 100%);
+}
+
+/* The gateway's frame: the screen's height, as wide as the hero's. */
+.stage {
+  /* Below a strip pinned over the top (--lifafa-preview-h), where the card's first screen starts: 0 on a guest's card. */
+  --cm-band: calc(100dvh - var(--lifafa-preview-h, 0px));
+  top: var(--lifafa-preview-h, 0px);
+  height: var(--cm-band);
+  max-width: 30rem;
+  transform: translateX(-50%);
+  container-type: size;
+}
+
+/*
+  The picture as it is drawn (object-fit: cover) in its frame, on the cover
+  and on the hero: --dw and --dh are how large, and the box is exactly where.
+  Anything laid on it is placed by shares of the picture.
+*/
+.paint {
+  --dw: max(100cqw, 56.25cqh);
+  --dh: calc(var(--dw) / 0.5625);
+  position: absolute;
+  left: calc((100cqw - var(--dw)) / 2);
+  top: calc((100cqh - var(--dh)) / 2);
+  width: var(--dw);
+  height: var(--dh);
+}
+
+/* A browser without container units: a phone's screen, which the picture fills by its height. */
+@supports not (width: 1cqw) {
+  .paint {
+    --dw: max(min(100vw, 30rem), calc(var(--cm-band) * 0.5625));
+    left: calc((min(100vw, 30rem) - var(--dw)) / 2);
+    top: calc((var(--cm-band) - var(--dh)) / 2);
+  }
+}
+
+.paintPicture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  user-select: none;
+  transition: opacity 1200ms ease-in-out;
+}
+
+/* The two wall lanterns' glass, breathing: a soft warm glow over each, opacity only. */
+.lanternGlow {
+  position: absolute;
+  width: 20%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background-image: radial-gradient(
+    circle,
+    rgb(255 226 160 / 0.62) 0%,
+    rgb(243 194 122 / 0.3) 32%,
+    rgb(243 194 122 / 0.08) 55%,
+    transparent 70%
+  );
+  opacity: 0.4;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: cm-breathe 3.4s ease-in-out infinite;
+}
+
+/* A star over the dome, twinkling. */
+.star {
+  position: absolute;
+  width: calc(var(--cm-star, 0.012) * var(--dw));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background-image: radial-gradient(circle, #fffdf4 0%, rgb(255 246 220 / 0.85) 30%, transparent 70%);
+  opacity: 0.3;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: cm-twinkle 3s ease-in-out infinite;
+}
+
+.idlePaused .lanternGlow,
+.idlePaused .star {
+  animation-play-state: paused;
+}
+
+/*
+  The two carved leaves, cut out of the cover along their arch (GATES in
+  art.ts) and laid exactly over it: --dw by --dh is the whole picture, so
+  each leaf's copy of it is placed back where it came from. Unseen until
+  the film cannot play; then each swings open on its hinge, the outer edge,
+  away into the palace.
+*/
+.gates {
+  position: absolute;
+  left: 25%;
+  width: 50%;
+  top: 32.97%;
+  height: 40.63%;
+  perspective: calc(var(--dw) * 1.4);
+}
+
+.leaf {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  overflow: hidden;
+  backface-visibility: hidden;
+  transition:
+    transform 1200ms cubic-bezier(0.55, 0, 0.25, 1),
+    opacity 420ms ease-in 780ms;
+}
+
+.leafLeft {
+  left: 0;
+  transform-origin: 0 50%;
+}
+
+.leafRight {
+  right: 0;
+  transform-origin: 100% 50%;
+}
+
+.leafPicture {
+  position: absolute;
+  top: -81.15%;
+  width: 400%;
+  height: 246.12%;
+  max-width: none;
+  user-select: none;
+}
+
+.leafLeft .leafPicture {
+  left: -100%;
+}
+
+.leafRight .leafPicture {
+  left: -200%;
+}
+
+/* The film cannot play: the leaves swing open as the rest of the closed gates fades onto the open ones under them. */
+.gatesSwing .leafLeft {
+  transform: rotateY(84deg);
+  opacity: 0;
+}
+
+.gatesSwing .leafRight {
+  transform: rotateY(-84deg);
+  opacity: 0;
+}
+
+.gatesSwing .paintPicture {
+  opacity: 0;
+}
+
+.gatesSwing .lanternGlow,
+.gatesSwing .star {
+  animation: none;
+  opacity: 0;
+  transition: opacity 400ms ease-out;
+}
+
+/* The couple's initials in a small gold-edged pill near the top, on a little of the night. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 1.15rem 0.4rem;
+  border: 1px solid rgb(216 178 106 / 0.85);
+  border-radius: 999px;
+  background-color: rgb(20 17 48 / 0.72);
+  box-shadow:
+    inset 0 0 0 3px rgb(20 17 48 / 0.6),
+    inset 0 0 0 4px rgb(216 178 106 / 0.28),
+    0 0 14px rgb(243 194 122 / 0.22);
+  color: #fbf3e6;
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.pillDot {
+  display: block;
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 50%;
+  background-color: #d8b26a;
+}
+
+/* Near the foot, over the candle-lit steps: ivory on a little midnight, edged in gold. */
+.prompt {
+  display: inline-block;
+  max-width: calc(100% - 3rem);
+  padding: 0.5rem 1.15rem;
+  border: 1px solid rgb(216 178 106 / 0.6);
+  border-radius: 999px;
+  background-color: rgb(20 17 48 / 0.74);
+  box-shadow: 0 0 16px rgb(243 194 122 / 0.18);
+  color: #fbf3e6;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* ───────────────────────── The hero ───────────────────────── */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+}
+
+/*
+  The open gates, in exactly the box the cover's gates and film are in, with
+  object-fit: cover. A size container, so `.paint` inside it knows how large
+  the picture is drawn and the words are set on the picture itself.
+*/
+.heroArt {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100%;
+  max-width: 30rem;
+  transform: translateX(-50%);
+  overflow: hidden;
+  container-type: size;
+}
+
+.heroPicture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  user-select: none;
+}
+
+/*
+  The plain lit wall inside the doorway, over the floral arch (DOORWAY in
+  art.ts): the line and the names, in plum, with a halo of the wall's own
+  light where a stroke crosses the carving.
+*/
+.doorway {
+  position: absolute;
+  z-index: 1;
+  left: 34.5%;
+  width: 31%;
+  top: 37.2%;
+  height: 15.8%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: calc(var(--dw) * 0.008 * var(--cm-fit, 1));
+  text-align: center;
+  color: var(--cm-plum);
+  text-shadow:
+    0 0 4px rgb(255 249 238 / 0.95),
+    0 0 12px rgb(255 247 232 / 0.75);
+}
+
+.doorwayLead {
+  max-width: 100%;
+  font-size: calc(var(--dw) * 0.026 * var(--cm-fit, 1));
+  line-height: 1.35;
+  color: var(--cm-gold-deep);
+}
+
+.doorwayTogether {
+  max-width: 100%;
+  font-size: calc(var(--dw) * 0.026 * var(--cm-fit, 1));
+  line-height: 1.35;
+  font-style: italic;
+  letter-spacing: 0.03em;
+  color: var(--cm-plum-soft);
+  text-wrap: balance;
+}
+
+.doorwayTogether:lang(hi) {
+  font-style: normal;
+  letter-spacing: normal;
+  font-size: calc(var(--dw) * 0.029 * var(--cm-fit, 1));
+}
+
+.doorwayNames {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  font-size: calc(var(--dw) * var(--cm-names, 0.074) * var(--cm-fit, 1));
+  color: var(--cm-plum);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.doorwayAnd {
+  font-size: 0.48em;
+  line-height: 1.1;
+  color: var(--cm-gold-deep);
+}
+
+/* The marble threshold at the doorway's foot: the date. */
+.threshold {
+  position: absolute;
+  z-index: 1;
+  left: 33%;
+  width: 34%;
+  top: 69%;
+  height: 7.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--dw) * 0.008);
+  text-align: center;
+  color: var(--cm-plum);
+  text-shadow:
+    0 0 4px rgb(255 249 238 / 0.95),
+    0 0 10px rgb(255 247 232 / 0.7);
+}
+
+.thresholdRule {
+  display: block;
+  width: 55%;
+  height: 1px;
+  background-image: linear-gradient(90deg, transparent, var(--cm-gold-deep), transparent);
+}
+
+.thresholdDate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: calc(var(--dw) * 0.031);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.thresholdWeekday {
+  font-size: 0.78em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cm-gold-deep);
+}
+
+.thresholdWeekday:lang(hi) {
+  font-size: 0.92em;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* A line that fades up in its turn, once, as the cover lets the card go. */
+.heroLine {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition:
+    opacity 800ms ease-out var(--cm-delay, 0ms),
+    transform 800ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--cm-delay, 0ms);
+}
+
+.heroIn .heroLine {
+  opacity: 1;
+  transform: none;
+}
+
+/* The point the sparkles burst from, over the dome; each spark is moved by the Web Animations API. */
+.burst {
+  --cm-spark: calc(var(--dw) * 0.02);
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 11.5%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.sparkGold,
+.sparkBlush,
+.sparkCandle {
+  position: absolute;
+  left: calc(var(--cm-spark, 0.5rem) / -2);
+  top: calc(var(--cm-spark, 0.5rem) / -2);
+  width: var(--cm-spark, 0.5rem);
+  height: var(--cm-spark, 0.5rem);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.sparkGold {
+  background-image: radial-gradient(circle, #fff8e4 0%, #f3d08a 35%, rgb(216 178 106 / 0.6) 55%, transparent 72%);
+}
+
+.sparkBlush {
+  background-image: radial-gradient(circle, #fff5f2 0%, #f2cdc5 35%, rgb(233 185 176 / 0.6) 55%, transparent 72%);
+}
+
+.sparkCandle {
+  background-image: radial-gradient(circle, #fffbe8 0%, #f8d48f 35%, rgb(243 194 122 / 0.6) 55%, transparent 72%);
+}
+
+/*
+  The three hanging lanterns at both top corners, hung from the top edge and
+  swaying very gently (a degree and a half either way, transform only), the
+  right ones mirrored. Faded in once they have arrived.
+*/
+.hangLanterns {
+  position: absolute;
+  top: -1.5%;
+  width: 21%;
+  height: auto;
+  max-width: none;
+  opacity: 0;
+  transform-origin: 50% 0;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 700ms ease-out;
+  filter: drop-shadow(0 0 10px rgb(243 194 122 / 0.25));
+}
+
+.hangLeft {
+  left: 0.5%;
+  animation: cm-hang-left 6.4s ease-in-out infinite alternate;
+}
+
+.hangRight {
+  right: 0.5%;
+  animation: cm-hang-right 7s ease-in-out -3s infinite alternate;
+}
+
+.hangIn {
+  opacity: 1;
+}
+
+.swayPaused .hangLanterns {
+  animation-play-state: paused;
+}
+
+/* ───────────────────────── The sections ───────────────────────── */
+
+@media (min-width: 48rem) {
+  .fluid {
+    font-size: 1.1rem;
+  }
+}
+
+.section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+  padding: 2.75rem 1.25rem;
+  text-align: center;
+  color: var(--cm-ivory);
+}
+
+/* A section the width of the card, its picture edge to edge. */
+.band {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+  padding: 2.5rem 0;
+  text-align: center;
+  color: var(--cm-ivory);
+}
+
+.bandHeading {
+  padding-inline: 1.25rem;
+}
+
+.bandPicture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  user-select: none;
+  /* Its top and foot melt into the night. */
+  mask-image: linear-gradient(transparent 0%, #000 7%, #000 93%, transparent 100%);
+}
+
+/* Small spaced capitals in gold over each section. Devanagari is never spaced out or set in capitals. */
+.heading {
+  font-size: 0.86rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--cm-gold);
+}
+
+.heading:lang(hi) {
+  font-size: 1.05rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* A thin gold hairline between one section and the next. */
+.block + .block::before {
+  content: "";
+  display: block;
+  width: min(60%, 16rem);
+  height: 1px;
+  margin: 0.5rem auto 0;
+  background-image: linear-gradient(90deg, transparent, rgb(216 178 106 / 0.75), transparent);
+}
+
+/*
+  Once, as a block comes on screen: up 20px as it fades in, over 0.6s, each
+  line after the one before by its own transition-delay. Under reduced
+  motion it only fades.
+*/
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0);
+  transition:
+    opacity 600ms ease-out,
+    transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.revealIn .reveal,
+.reveal.revealIn {
+  opacity: 1;
+  transform: none;
+}
+
+/* A button in the card's own hand: midnight on gold. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.4rem;
+  border: 1px solid rgb(243 194 122 / 0.9);
+  border-radius: 999px;
+  background-color: var(--cm-gold);
+  color: var(--cm-midnight);
+  font-size: 0.84rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: 0 0 18px rgb(243 194 122 / 0.25);
+  transition: transform 150ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button:active,
+.ghost:active,
+.archMaps:active {
+  transform: scale(0.97);
+}
+
+.button:lang(hi) {
+  font-size: 0.95rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.button:focus-visible,
+.ghost:focus-visible,
+.archMaps:focus-visible,
+.archRow:focus-visible {
+  outline: 2px solid var(--cm-candle);
+  outline-offset: 3px;
+}
+
+/* A quieter button: ivory on the night, a gold hairline round it. */
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0 1.1rem;
+  border: 1px solid rgb(216 178 106 / 0.6);
+  border-radius: 999px;
+  background-color: rgb(31 26 68 / 0.7);
+  color: var(--cm-ivory);
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  transition:
+    opacity 300ms ease-out,
+    transform 150ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ghost:disabled {
+  opacity: 0.4;
+}
+
+/* A spray of roses in a section's corner: on two sections only, never over words. */
+.corner {
+  position: absolute;
+  z-index: 0;
+  width: min(26vw, 6.5rem);
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The spray points into its own top left corner: mirrored for the others. */
+.cornerTopRight {
+  top: 0.25rem;
+  right: -0.5rem;
+  transform: scaleX(-1);
+}
+
+.cornerBottomLeft {
+  bottom: -0.25rem;
+  left: -0.5rem;
+  transform: scaleY(-1);
+}
+
+/* What is read sits over the corners. */
+.section > :not(.corner) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ───────────────────────── The sky lantern ───────────────────────── */
+
+/* The lantern's place, kept from the start so nothing below it moves as it rises. */
+.skyRoom {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 0.75rem 0 0.25rem;
+}
+
+/*
+  The paper lantern with the date on it: below its place and unseen until
+  the section comes on screen, then up into view with a slight sway either
+  way as it settles (transform and opacity, once). --sw is its width.
+*/
+.sky {
+  --sw: min(58vw, 13.5rem);
+  position: relative;
+  width: var(--sw);
+  aspect-ratio: 200 / 262;
+  opacity: 0;
+  transform: translate3d(0, 64px, 0);
+  transform-origin: 50% 40%;
+}
+
+.skyUp {
+  animation: cm-rise 1100ms cubic-bezier(0.22, 0.7, 0.3, 1) both;
+}
+
+/* The lantern's light on the night round it: still. */
+.skyHalo {
+  position: absolute;
+  inset: -16% -34%;
+  background-image: radial-gradient(
+    closest-side,
+    rgb(243 194 122 / 0.42) 0%,
+    rgb(243 194 122 / 0.14) 55%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.skyPaper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 14px rgb(243 194 122 / 0.45));
+}
+
+.skyWords {
+  position: absolute;
+  left: 19%;
+  right: 19%;
+  top: 11%;
+  height: 70%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--sw) * 0.012);
+  text-align: center;
+  color: var(--cm-plum);
+}
+
+.skyWeekday {
+  font-size: calc(var(--sw) * 0.058);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--cm-gold-deep);
+}
+
+.skyWeekday:lang(hi) {
+  font-size: calc(var(--sw) * 0.07);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.skyDay {
+  font-size: calc(var(--sw) * 0.27);
+  line-height: 1;
+  color: var(--cm-plum);
+}
+
+.skyMonth {
+  font-size: calc(var(--sw) * 0.072);
+  line-height: 1.3;
+  color: var(--cm-plum);
+}
+
+.skyRule {
+  display: block;
+  width: 48%;
+  height: 1px;
+  margin: 0.15rem 0;
+  background-image: linear-gradient(90deg, transparent, var(--cm-gold-deep), transparent);
+}
+
+.skyTime {
+  font-size: calc(var(--sw) * 0.062);
+  letter-spacing: 0.06em;
+  color: var(--cm-plum-soft);
+}
+
+.daysToGo {
+  font-size: 1.7rem;
+  color: var(--cm-candle);
+}
+
+/* ───────────────────────── The jharokha ───────────────────────── */
+
+/*
+  The carved balcony, the width of the card, its plain cream panel holding
+  the note (placed by Message.tsx from JHAROKHA.panel). --jw is its width.
+*/
+.jharokha {
+  --jw: min(100vw, 30rem);
+  position: relative;
+  width: 100%;
+  aspect-ratio: 860 / 1401;
+  container-type: inline-size;
+}
+
+@supports (width: 1cqw) {
+  .jharokha {
+    --jw: 100cqw;
+  }
+}
+
+.jharokhaWords {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: calc(var(--jw) * 0.022 * var(--cm-fit, 1));
+  text-align: center;
+  color: var(--cm-plum);
+  text-shadow: 0 0 6px rgb(244 232 212 / 0.9);
+}
+
+.jharokhaMessage {
+  max-width: 100%;
+  font-size: calc(var(--jw) * 0.037 * var(--cm-fit, 1));
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.jharokhaLove {
+  font-size: calc(var(--jw) * 0.034 * var(--cm-fit, 1));
+  font-style: italic;
+  color: var(--cm-plum-soft);
+}
+
+.jharokhaLove:lang(hi) {
+  font-style: normal;
+}
+
+.jharokhaNames {
+  max-width: 100%;
+  font-size: calc(var(--jw) * 0.06 * var(--cm-fit, 1));
+  color: var(--cm-plum);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* ───────────────────────── The families ───────────────────────── */
+
+.familyLine {
+  max-width: 22rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.familyAnd {
+  font-size: 1.1rem;
+  color: var(--cm-gold);
+}
+
+/* ───────────────────────── The lake palace ───────────────────────── */
+
+/* The palace and its reflection, the width of the card. --lw is its width. */
+.lake {
+  --lw: min(100vw, 30rem);
+  position: relative;
+  width: 100%;
+  aspect-ratio: 860 / 1068;
+  container-type: inline-size;
+}
+
+@supports (width: 1cqw) {
+  .lake {
+    --lw: 100cqw;
+  }
+}
+
+/* The night drawn over the dark water, under the words. */
+.lakeShade {
+  position: absolute;
+  inset: 42% 0 0;
+  background-image: linear-gradient(
+    rgb(20 17 48 / 0) 0%,
+    rgb(20 17 48 / 0.55) 35%,
+    rgb(20 17 48 / 0.82) 70%,
+    rgb(20 17 48 / 0.9) 100%
+  );
+  pointer-events: none;
+}
+
+.lakeWords {
+  position: absolute;
+  z-index: 1;
+  left: 7%;
+  right: 7%;
+  bottom: 8%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--lw) * 0.014);
+  text-align: center;
+  color: var(--cm-ivory);
+  text-shadow: 0 1px 10px rgb(20 17 48 / 0.85);
+}
+
+.lakeName {
+  max-width: 100%;
+  font-size: calc(var(--lw) * 0.062);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.lakeAddress {
+  max-width: 100%;
+  font-size: calc(var(--lw) * 0.037);
+  line-height: 1.45;
+  color: var(--cm-ivory-soft);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.lakeWhen {
+  font-size: calc(var(--lw) * 0.035);
+  line-height: 1.4;
+  letter-spacing: 0.05em;
+  color: var(--cm-candle);
+}
+
+.lakeWhen:lang(hi) {
+  letter-spacing: normal;
+  font-size: calc(var(--lw) * 0.039);
+}
+
+/* ───────────────────────── The arches ───────────────────────── */
+
+/*
+  The corridor of arches, edge to edge: the row is as wide as the section,
+  which is the container its arches are sized by. --aw is one arch's width.
+*/
+.archSection {
+  --aw: min(76vw, 20rem);
+  padding-inline: 0;
+  container-type: inline-size;
+}
+
+@supports (width: 1cqw) {
+  .archSection {
+    --aw: min(76cqw, 20rem);
+  }
+}
+
+.archSection > .heading {
+  padding-inline: 1.25rem;
+}
+
+/* One arch to a stop, each settling in the middle; the first and the last can reach it too. */
+.archRow {
+  display: flex;
+  width: 100%;
+  padding: 0.25rem calc((100% - var(--aw)) / 2) 0.5rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.archRow::-webkit-scrollbar {
+  display: none;
+}
+
+.archRowSingle {
+  justify-content: center;
+  overflow-x: hidden;
+  scroll-snap-type: none;
+}
+
+/* An arch to either side of the middle one, peeking in: a little smaller and dimmer. */
+.archItem {
+  position: relative;
+  flex: 0 0 var(--aw);
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  opacity: 0.5;
+  transform: scale(0.84);
+  transition:
+    opacity 450ms ease-out,
+    transform 450ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.archActive {
+  opacity: 1;
+  transform: none;
+}
+
+.archFrame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 600 / 704;
+}
+
+/* The night laid in the arch's open middle, a little larger than the opening, its edges under the carving. */
+.archFill {
+  position: absolute;
+  left: 28.5%;
+  right: 28.5%;
+  top: 24.5%;
+  bottom: 1.5%;
+  border-radius: 50% 50% 0 0 / 20% 20% 0 0;
+  background-image: radial-gradient(120% 70% at 50% 20%, #2c2560 0%, #1b1740 55%, #141130 100%);
+}
+
+.archPicture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  user-select: none;
+}
+
+.archLights {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* A fairy light, twinkling: opacity only. */
+.archLight {
+  position: absolute;
+  width: calc(var(--aw) * 0.045);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background-image: radial-gradient(circle, #fffbec 0%, rgb(255 236 190 / 0.8) 28%, rgb(243 194 122 / 0.3) 50%, transparent 70%);
+  opacity: 0.25;
+  transform: translate(-50%, -50%);
+  animation: cm-twinkle 2.6s ease-in-out infinite;
+}
+
+.lightsPaused .archLight {
+  animation-play-state: paused;
+}
+
+/* The function, in the arch's dark middle, below the pointed crown and clear of the rope moulding. */
+.archWords {
+  position: absolute;
+  z-index: 1;
+  left: 31.2%;
+  right: 31.2%;
+  top: 37%;
+  bottom: 4.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: calc(var(--aw) * 0.016 * var(--cm-fit, 1));
+  text-align: center;
+  color: var(--cm-ivory);
+}
+
+.archName {
+  max-width: 100%;
+  font-size: calc(var(--aw) * 0.088 * var(--cm-fit, 1));
+  color: var(--cm-candle);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.archDate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: calc(var(--aw) * 0.047 * var(--cm-fit, 1));
+  line-height: 1.3;
+}
+
+.archSmall {
+  font-size: 0.78em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cm-gold);
+}
+
+.archSmall:lang(hi) {
+  font-size: 0.9em;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.archNote {
+  max-width: 100%;
+  font-size: calc(var(--aw) * 0.041 * var(--cm-fit, 1));
+  line-height: 1.4;
+  font-style: italic;
+  color: var(--cm-ivory-soft);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.archNote:lang(hi) {
+  font-style: normal;
+}
+
+.archVenue {
+  max-width: 100%;
+  font-size: calc(var(--aw) * 0.043 * var(--cm-fit, 1));
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.archAddress {
+  font-size: 0.88em;
+  color: var(--cm-ivory-soft);
+}
+
+/*
+  A function whose note and address would not fit the arch's middle at a
+  size still easy to read (a long note on a narrow phone): those two under
+  the arch, in a small panel of the same night, at a size of their own.
+*/
+.archMore {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  width: 86%;
+  margin: 0.6rem auto 0;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid rgb(216 178 106 / 0.45);
+  border-radius: 0.75rem;
+  background-color: rgb(27 23 64 / 0.92);
+  text-align: center;
+  color: var(--cm-ivory);
+}
+
+.archMore .archNote {
+  font-size: 0.85rem;
+}
+
+.archMore .archAddress {
+  max-width: 100%;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* A function's own way there: a small gold-edged button, a full thumb tall. */
+.archMaps {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0 0.7rem;
+  border: 1px solid rgb(216 178 106 / 0.85);
+  border-radius: 999px;
+  background-color: rgb(216 178 106 / 0.16);
+  color: var(--cm-candle);
+  font-size: calc(var(--aw) * 0.04 * var(--cm-fit, 1));
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: transform 150ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.archNav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.archCount {
+  min-width: 4rem;
+  font-size: 0.8rem;
+  color: var(--cm-ivory-soft);
+}
+
+/* ───────────────────────── The dress code ───────────────────────── */
+
+.dress {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  width: min(88%, 22rem);
+  padding: 1.75rem 1.4rem 1.6rem;
+  border: 1px solid rgb(216 178 106 / 0.8);
+  border-radius: 0.75rem;
+  background-color: rgb(31 26 68 / 0.78);
+  box-shadow:
+    inset 0 0 0 4px rgb(20 17 48 / 0.7),
+    inset 0 0 0 5px rgb(216 178 106 / 0.3),
+    0 0 28px rgb(243 194 122 / 0.1);
+}
+
+/* The roses over its top right corner, outside the words. */
+.dressRoses {
+  position: absolute;
+  top: -1.75rem;
+  right: -1.6rem;
+  width: min(24vw, 5.75rem);
+  height: auto;
+  max-width: none;
+  transform: scaleX(-1);
+  pointer-events: none;
+  user-select: none;
+}
+
+.dressHeading {
+  position: relative;
+  font-size: 0.86rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--cm-gold);
+}
+
+.dressHeading:lang(hi) {
+  font-size: 1.05rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.dressText {
+  position: relative;
+  max-width: 100%;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+/* ───────────────────────── The reply ───────────────────────── */
+
+/* The ivory card standing on the candle-lit steps, their glow rising behind it. */
+.reply {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+  padding: 2.75rem 0.75rem min(36vw, 10.5rem);
+}
+
+.replyGlow {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 75%;
+  background-image: radial-gradient(70% 60% at 50% 78%, rgb(243 194 122 / 0.24), transparent 72%);
+  pointer-events: none;
+}
+
+.replySteps {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 900 / 502;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+  /* The foot of the steps melts into the night. */
+  mask-image: linear-gradient(#000 78%, transparent 100%);
+}
+
+.replyCard {
+  position: relative;
+  width: min(100%, 27rem);
+  padding: 0.75rem 0.25rem 0.5rem;
+  border: 1px solid rgb(216 178 106 / 0.85);
+  border-radius: 1rem;
+  background-color: var(--cm-ivory);
+  color: var(--cm-plum);
+  box-shadow:
+    inset 0 0 0 4px var(--cm-ivory),
+    inset 0 0 0 5px rgb(216 178 106 / 0.4),
+    0 18px 40px rgb(0 0 0 / 0.45),
+    0 0 60px rgb(243 194 122 / 0.16);
+}
+
+/* The firework once the reply is in, over the card. */
+.replyBurst {
+  --cm-spark: 0.55rem;
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 6.5rem;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* ───────────────────────── The closing ───────────────────────── */
+
+.closing {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+  padding-top: 3rem;
+  text-align: center;
+  color: var(--cm-ivory);
+}
+
+.closingWords {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0 1.25rem;
+}
+
+.closingLine {
+  font-size: 1.05rem;
+  line-height: 1.5;
+  font-style: italic;
+  color: var(--cm-ivory-soft);
+  text-wrap: balance;
+}
+
+.closingLine:lang(hi) {
+  font-style: normal;
+}
+
+.closingNames {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  font-size: 2.4rem;
+  color: var(--cm-candle);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.closingAnd {
+  font-size: 0.5em;
+  line-height: 1.1;
+  color: var(--cm-gold);
+}
+
+.closingDate {
+  font-size: 0.92rem;
+  letter-spacing: 0.08em;
+  color: var(--cm-gold);
+}
+
+.closingDate:lang(hi) {
+  letter-spacing: normal;
+  font-size: 1rem;
+}
+
+/* The palace with fireworks over it, under the words; its top melts into the night. */
+.closingArt {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 720 / 1290;
+  margin-top: -0.5rem;
+  mask-image: linear-gradient(transparent 0%, #000 12%, #000 90%, transparent 100%);
+}
+
+.closingPicture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  user-select: none;
+}
+
+/* One more firework, blooming once in the calm sky between the bursts: scale and opacity. */
+.closingBloom {
+  position: absolute;
+  height: auto;
+  max-width: none;
+  opacity: 0;
+  transform: scale(0.35);
+  transform-origin: 50% 42%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.revealIn .closingBloom {
+  animation: cm-bloom 1700ms cubic-bezier(0.2, 0.7, 0.3, 1) 500ms both;
+}
+
+/* The opening again, over everything: the same frame as the cover's. */
+.replay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background-color: #141130;
+  transition: opacity 450ms ease-in-out;
+}
+
+.replayStage {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100%;
+  max-width: 30rem;
+  height: 100%;
+  overflow: hidden;
+  transform: translateX(-50%);
+}
+
+.replayStage > img,
+.replayStage > video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+}
+
+.replaySkip {
+  position: absolute;
+  right: 1.5rem;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 1.5rem);
+  z-index: 1;
+  min-height: 2.75rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid rgb(216 178 106 / 0.6);
+  border-radius: 999px;
+  background-color: rgb(20 17 48 / 0.78);
+  color: #fbf3e6;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ───────────────────────── Drifting sparkles ───────────────────────── */
+
+/*
+  Behind the sections (a negative z-index, over the night), taking no taps.
+  Ten at most; six under 400px; none under reduced motion.
+*/
+.sparkles {
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -5;
+}
+
+.sparklesFixed {
+  position: fixed;
+  inset: 0;
+  --cm-rise: calc(100vh + 3rem);
+}
+
+.sparklesPinned {
+  position: sticky;
+  top: 0;
+  height: var(--cm-band);
+  margin-bottom: calc(-1 * var(--cm-band));
+  --cm-rise: calc(var(--cm-band) + 3rem);
+}
+
+.sparkleRise {
+  position: absolute;
+  bottom: -1.5rem;
+  animation-name: cm-drift-up;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.sparkle {
+  display: block;
+  border-radius: 50%;
+  background-image: radial-gradient(circle, #fff6dc 0%, #e9c983 45%, transparent 72%);
+  opacity: 0.2;
+  animation-name: cm-glint;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+.sparklesPaused .sparkleRise,
+.sparklesPaused .sparkle {
+  animation-play-state: paused;
+}
+
+@media (max-width: 399px) {
+  .sparkleRise:nth-child(n + 7) {
+    display: none;
+  }
+}
+
+/* ───────────────────────── Motion ───────────────────────── */
+
+@keyframes cm-breathe {
+  0%,
+  100% {
+    opacity: 0.32;
+  }
+
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes cm-twinkle {
+  0%,
+  100% {
+    opacity: 0.22;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes cm-glint {
+  from {
+    opacity: 0.12;
+  }
+
+  to {
+    opacity: 0.55;
+  }
+}
+
+@keyframes cm-hang-left {
+  from {
+    transform: rotate(-1.5deg);
+  }
+
+  to {
+    transform: rotate(1.5deg);
+  }
+}
+
+@keyframes cm-hang-right {
+  from {
+    transform: scaleX(-1) rotate(-1.5deg);
+  }
+
+  to {
+    transform: scaleX(-1) rotate(1.5deg);
+  }
+}
+
+@keyframes cm-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 64px, 0) rotate(-2.5deg);
+  }
+
+  35% {
+    opacity: 1;
+  }
+
+  62% {
+    transform: translate3d(0, -5px, 0) rotate(1.6deg);
+  }
+
+  84% {
+    transform: translate3d(0, 1px, 0) rotate(-0.6deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cm-drift-up {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(0, calc(-1 * var(--cm-rise)), 0);
+  }
+}
+
+@keyframes cm-bloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+
+  30% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0.9;
+    transform: none;
+  }
+}
+
+@keyframes cm-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* ───────────────────────── Reduced motion ───────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .sparkles {
+    display: none;
+  }
+
+  .reveal,
+  .heroLine {
+    transform: none;
+  }
+
+  .sky {
+    transform: none;
+  }
+
+  .skyUp {
+    animation: cm-fade-in 300ms ease-out both;
+  }
+
+  .hangLanterns,
+  .lanternGlow,
+  .star,
+  .archLight {
+    animation: none;
+  }
+
+  .archItem {
+    transition-duration: 200ms;
+  }
+
+  .closingBloom,
+  .revealIn .closingBloom {
+    animation: none;
+    opacity: 0.9;
+    transform: none;
+  }
+}
+
+/* ───────────────────────── On paper ───────────────────────── */
+
+@media print {
+  .ground,
+  .sparkles,
+  .hangLanterns {
+    display: none;
+  }
+
+  .heroLine,
+  .reveal,
+  .sky,
+  .archItem {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    animation: none;
+  }
+}

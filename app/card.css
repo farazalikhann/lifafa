@@ -1050,6 +1050,17 @@ body:has([data-cover-loading="dot"][aria-hidden="false"]) [data-language-switch]
   }
 }
 
+/* The "sway" picture loader: something hung from its top, swinging gently either way (transform only). */
+@keyframes lifafa-cover-loader-sway {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
 /* The prompt on a closed cover, breathing so it reads as the way in. */
 @keyframes lifafa-cover-breathe {
   0%,

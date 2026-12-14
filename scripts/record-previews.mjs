@@ -45,8 +45,10 @@ const TOTAL_MS = 7200;
 /*
   A longer take for an opening that runs past TOTAL_MS: Mulmul's film is 5.2s
   and its names then fade up on the arch, done about 7s after the tap.
+  Chandni Mahal's is 5.2s too, then its words come up in the doorway in three
+  steps and the sparkles burst over the dome, about 7.7s after the tap.
 */
-const TOTAL_MS_BY_ID = { mulmul: 8600 };
+const TOTAL_MS_BY_ID = { mulmul: 8600, "chandni-mahal": 9000 };
 const MAX_BYTES = 800 * 1024;
 
 const args = process.argv.slice(2);
@@ -70,11 +72,10 @@ function loadPlaywright() {
 }
 
 /**
- * The premium templates the gallery lists, read from templates/premium.ts as
- * text (it imports images, which Node cannot). An entry whose `listed` is not
- * `true` is skipped, exactly as listedPremium() does.
+ * Every premium template, in the gallery's order, read from templates/premium.ts
+ * as text (it imports images, which Node cannot), with whether it is listed.
  */
-function listedPremiumIds() {
+function premiumListings() {
   const source = readFileSync(join(ROOT, "templates", "premium.ts"), "utf8");
   const order = source.match(/PREMIUM_LISTINGS[^=]*=\s*\[([^\]]*)\]/);
   const blocks = [...source.matchAll(/export const (\w+_LISTING) = \{([\s\S]*?)\}/g)];
@@ -86,9 +87,13 @@ function listedPremiumIds() {
   );
   const names = order === null ? [...byName.keys()] : order[1].split(",").map((s) => s.trim()).filter(Boolean);
 
-  return names
-    .map((name) => byName.get(name))
-    .filter((entry) => entry !== undefined && entry.listed && entry.id !== undefined)
+  return names.map((name) => byName.get(name)).filter((entry) => entry !== undefined && entry.id !== undefined);
+}
+
+/** The premium templates the gallery lists: an entry whose `listed` is not `true` is skipped, exactly as listedPremium() does. */
+function listedPremiumIds() {
+  return premiumListings()
+    .filter((entry) => entry.listed)
     .map((entry) => entry.id);
 }
 
@@ -254,10 +259,20 @@ ${entries}
   );
 }
 
-const ids = listedPremiumIds().filter((id) => only === null || id === only);
+/*
+  --only may also name a premium template that is not listed yet, so its
+  recording is on disk, ready, the day it is listed. The manifest below still
+  holds listed templates only, so the carousel does not show it before then.
+*/
+const ids =
+  only === null
+    ? listedPremiumIds()
+    : premiumListings()
+        .filter((entry) => entry.id === only)
+        .map((entry) => entry.id);
 
 if (ids.length === 0) {
-  throw new Error(only === null ? "No listed premium templates found." : `${only} is not a listed premium template.`);
+  throw new Error(only === null ? "No listed premium templates found." : `${only} is not a premium template.`);
 }
 
 const { chromium } = loadPlaywright();

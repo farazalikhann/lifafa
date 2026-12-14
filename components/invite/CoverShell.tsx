@@ -279,7 +279,7 @@ function PreparingLoader({
   /** The dot loader's two lines, in the guest's language, for a cover that asks for it (CoverArt `loader`); null for the envelope. */
   dot: { slow: string; retry: string } | null;
   /** The cover's own picture in place of the envelope, its ground and its ink (CoverArt `loader`, "picture"); null for the envelope. */
-  picture: { src: string; ground?: string; ink?: string } | null;
+  picture: { src: string; ground?: string; ink?: string; motion?: "pulse" | "sway" } | null;
   ground: string;
   accent: string;
   muted: string;
@@ -324,7 +324,11 @@ function PreparingLoader({
             aria-hidden="true"
             draggable={false}
             fetchPriority="high"
-            className="h-14 w-14 animate-[lifafa-cover-loader-pulse_2.4s_ease-in-out_infinite] object-contain select-none motion-reduce:animate-none"
+            className={
+              picture.motion === "sway"
+                ? "h-28 w-12 origin-top animate-[lifafa-cover-loader-sway_3.2s_ease-in-out_infinite] object-contain select-none motion-reduce:animate-none"
+                : "h-14 w-14 animate-[lifafa-cover-loader-pulse_2.4s_ease-in-out_infinite] object-contain select-none motion-reduce:animate-none"
+            }
           />
         ) : (
           <svg
@@ -1502,7 +1506,7 @@ export default function CoverShell({
             dot={art?.loader?.kind === "dot" ? { slow: art.loader.slow[language], retry: art.loader.retry[language] } : null}
             picture={
               art?.loader?.kind === "picture"
-                ? { src: art.loader.src, ground: art.loader.ground, ink: art.loader.ink }
+                ? { src: art.loader.src, ground: art.loader.ground, ink: art.loader.ink, motion: art.loader.motion }
                 : null
             }
             ground={colors.ground}

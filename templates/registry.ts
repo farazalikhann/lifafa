@@ -1,4 +1,5 @@
 import { BODHI_IVORY } from "@/templates/bodhi-ivory/config";
+import { CHANDNI_MAHAL } from "@/templates/chandni-mahal/config";
 import {
   CLASSIC_TEMPLATE,
   CLASSIC_TEMPLATE_ID,
@@ -40,6 +41,7 @@ export const TEMPLATES: readonly TemplateConfig[] = [
   GULAB_MAHAL,
   SHEESH_MAHAL,
   SHAHI_DARWAZA,
+  CHANDNI_MAHAL,
   SHUBH_VIVAH_IVORY,
   MAROON_ROYAL,
   NIKAH_BLUSH,

@@ -55,7 +55,8 @@ export type CoverSoundId =
   | "sheesh-mahal"
   | "sheesh-mahal-rsvp"
   | "shahi-darwaza"
-  | "mulmul";
+  | "mulmul"
+  | "chandni-mahal";
 
 /**
  * Part of a sound made of more than one recording, each starting at its own
@@ -90,6 +91,11 @@ const RECORDINGS: Record<CoverSoundId, string | readonly RecordingPart[]> = {
     the veil is another length of fabric drawn aside.
   */
   mulmul: "/sounds/curtain-open.mp3",
+  /*
+    Chandni Mahal's palace gates swinging open: Sheesh Mahal's own chimes
+    and doors, another night palace's gates.
+  */
+  "chandni-mahal": "/sounds/sheesh-mahal-open.mp3",
 };
 
 /**

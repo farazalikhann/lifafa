@@ -74,6 +74,13 @@ export interface CoverArt {
         text: Readonly<Record<CardLanguage, string>>;
         ground?: string;
         ink?: string;
+        /*
+          How the picture moves while it waits: "pulse" (absent), as above;
+          "sway", hung from its top edge and swinging a few degrees either
+          way, for a picture of something that hangs (Chandni Mahal's brass
+          lantern). Drawn a little taller than the pulse's square.
+        */
+        motion?: "pulse" | "sway";
       };
   /**
    * Every picture the closed cover shows. They are on the first screen a guest

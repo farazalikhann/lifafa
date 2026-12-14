@@ -1,4 +1,5 @@
 import { PREMIUM_PRICE_PAISE, SHEESH_MAHAL_PRICE_PAISE } from "@/lib/pricing";
+import chandniMahalPreview from "@/templates/chandni-mahal/preview.webp";
 import dakGharPreview from "@/templates/dak-ghar/preview.webp";
 import emeraldShahiPreview from "@/templates/emerald-shahi/preview.webp";
 import gulabMahalPreview from "@/templates/gulab-mahal/preview.webp";
@@ -81,6 +82,16 @@ export const MULMUL_LISTING = {
   preview: mulmulPreview,
 } as const satisfies TemplateListing;
 
+/* Not in the gallery, nor the home page's carousel, until it is reviewed: seen at /demo/chandni-mahal. */
+export const CHANDNI_MAHAL_LISTING = {
+  id: "chandni-mahal",
+  name: "Chandni Mahal",
+  listed: false,
+  collection: "premium",
+  price: PREMIUM_PRICE_PAISE,
+  preview: chandniMahalPreview,
+} as const satisfies TemplateListing;
+
 /**
  * The Premium Collection, in the gallery's order (and the landing page's
  * carousel) until the admin orders it in /admin/cards; after the ones they
@@ -93,6 +104,7 @@ export const PREMIUM_LISTINGS: readonly TemplateListing[] = [
   GULAB_MAHAL_LISTING,
   SHEESH_MAHAL_LISTING,
   SHAHI_DARWAZA_LISTING,
+  CHANDNI_MAHAL_LISTING,
 ];
 
 /** The premium templates the gallery offers, with a preview to show: what the landing page lists. */

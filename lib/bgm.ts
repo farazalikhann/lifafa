@@ -119,6 +119,8 @@ export const BGM_STARTING_DEFAULTS: Readonly<Record<string, BgmTrackId>> = {
   "emerald-shahi": "royal-shehnai",
   "shahi-darwaza": "royal-shehnai",
   mulmul: "soft-sitar",
+  /* Not in 0024's seed, which came before it: with no row it plays this, until a row is stored for it. */
+  "chandni-mahal": "royal-shehnai",
   "gulab-mahal": "soft-sitar",
   "dak-ghar": "santoor-morning",
   "nikah-blush": "nikah-instrumental",

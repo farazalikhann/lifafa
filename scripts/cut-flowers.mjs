@@ -24,6 +24,7 @@
  *   node scripts/cut-flowers.mjs couple       just the couple's figures, their card's corner and the monogram frame
  *   node scripts/cut-flowers.mjs floating     just the floating elements: what flies, drifts and falls
  *   node scripts/cut-flowers.mjs mulmul       just Mulmul's embroidered pieces and its two cloth tiles
+ *   node scripts/cut-flowers.mjs chandni-mahal  just Chandni Mahal's cut-outs and its night tile
  *
  * Run by hand when a picture is added or replaced — the output is committed,
  * so nothing here runs at build time. Uses the sharp that ships inside Next.js
@@ -815,6 +816,65 @@ const MULMUL_TILES = [
   source: MULMUL_SOURCE,
   out: MULMUL_OUT,
 }));
+
+/**
+ * Chandni Mahal's cut-outs (templates/chandni-mahal), made on a pure black,
+ * each published at twice the size it is shown.
+ *
+ * The fireworks are light, not a surface: coverage follows brightness over
+ * the whole picture (`light`), so every trail and the finest sparkle keep
+ * their glow and fade into whatever they are laid on. The roses, the
+ * lanterns and the arch are surfaces with their own dark shading, which the
+ * black cannot reach without crossing gold or petal, and stay solid. The
+ * arch is open at its foot, so the flood runs in under it and its dark
+ * middle comes out clear: the card lays its own dark behind it, where the
+ * function's words are written. The candle steps are a surface below and
+ * light above, where the far candles are only a blur: the box over the top
+ * of the picture is read as light and blends into the steps.
+ *
+ * `lantern` is the loader's one lantern: the same picture as `lanterns`,
+ * with only the piece that reaches the point `keepFrom` kept (the big lantern
+ * at the left and the foot of its chain), the other two left out.
+ *
+ * The night tile is the velvet cross-blended at a period of 1024 and drawn
+ * at 512, which a card lays at 256.
+ */
+const CHANDNI_SOURCE = "D:/lifafa-ad/cards/chandni-mahal";
+const CHANDNI_OUT = join("public", "decor", "chandni-mahal");
+const CHANDNI_SOLID = { solidInside: true, softRim: true, floodBelow: 20, speckMax: 400 };
+
+const CHANDNI = [
+  { name: "fireworks", file: "02-fireworks.png", fit: { width: 520 }, light: { x0: 0, y0: 0, x1: 1536, y1: 2752, feather: 1, gamma: 0.7 }, quality: 64, alphaQuality: 40 },
+  { name: "roses", file: "03-roses.png", fit: { long: 320 }, ...CHANDNI_SOLID },
+  { name: "lanterns", file: "04-lanterns.png", fit: { width: 300 }, ...CHANDNI_SOLID, pocketMin: 80 },
+  /* The loader's: its chain cut short (`clearAbove`), so the lantern itself is most of what is drawn. */
+  { name: "lantern", file: "04-lanterns.png", fit: { height: 240 }, ...CHANDNI_SOLID, pocketMin: 80, clearAbove: 773, keepFrom: { x: 0.37, y: 0.75 } },
+  /* The lintel over the carving is in shadow, and only half of it would come away: off at the rope moulding. */
+  { name: "arch", file: "06-arch.png", fit: { width: 600 }, ...CHANDNI_SOLID, clearAbove: 122, quality: 80 },
+  {
+    name: "candle-steps",
+    file: "10-candle-steps.png",
+    fit: { width: 900 },
+    ...CHANDNI_SOLID,
+    floodBelow: 40,
+    light: { x0: 0, y0: 0, x1: 2752, y1: 520, feather: 120, gamma: 0.8 },
+    quality: 78,
+  },
+].map((entry) => ({ background: "black", source: CHANDNI_SOURCE, out: CHANDNI_OUT, ...entry }));
+
+const CHANDNI_TILES = [
+  {
+    name: "night-texture",
+    file: "09-night-texture.png",
+    background: "tile",
+    period: [1024, 1024],
+    blend: 128,
+    fit: { width: 512 },
+    quality: 70,
+    source: CHANDNI_SOURCE,
+    out: CHANDNI_OUT,
+  },
+];
 
 /* --- On black ---------------------------------------------------------- */
 
@@ -1624,6 +1684,40 @@ async function publish(entry) {
         : cutFromChecker(data, width, height);
   const report = entry.seam ? straightenSeam(rgba, width, height, entry.seam) : cutReport;
 
+  /* Every row above `clearAbove` (in the source's pixels) cleared, so the crop starts there. See CHANDNI. */
+  if (entry.clearAbove) {
+    rgba.fill(0, 0, Math.min(height, entry.clearAbove) * width * 4);
+  }
+
+  /* One piece of a picture of several: only what joins the point `keepFrom` (8-connected). See CHANDNI. */
+  if (entry.keepFrom) {
+    const keep = new Uint8Array(width * height);
+    const start = Math.round(entry.keepFrom.y * (height - 1)) * width + Math.round(entry.keepFrom.x * (width - 1));
+    const stack = rgba[start * 4 + 3] > 0 ? [start] : [];
+    if (stack.length === 0) throw new Error(`${entry.name}: keepFrom is not on the picture`);
+    keep[start] = 1;
+    while (stack.length > 0) {
+      const pixel = stack.pop();
+      const x = pixel % width;
+      const y = (pixel - x) / width;
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+          const near = ny * width + nx;
+          if (!keep[near] && rgba[near * 4 + 3] > 0) {
+            keep[near] = 1;
+            stack.push(near);
+          }
+        }
+      }
+    }
+    for (let pixel = 0; pixel < width * height; pixel += 1) {
+      if (!keep[pixel]) rgba[pixel * 4 + 3] = 0;
+    }
+  }
+
   /* Only the left half kept: everything from the centre line on is cleared, and the crop ends there. */
   if (entry.half === "left") {
     for (let y = 0; y < height; y += 1) {
@@ -1733,6 +1827,7 @@ const sets = [
   ...(which === "all" || which === "couple" ? COUPLE : []),
   ...(which === "all" || which === "floating" ? FLOATING : []),
   ...(which === "all" || which === "mulmul" ? [...MULMUL, ...MULMUL_TILES] : []),
+  ...(which === "all" || which === "chandni-mahal" ? [...CHANDNI, ...CHANDNI_TILES] : []),
 ].filter((entry) => only.length === 0 || only.includes(entry.alias ?? entry.name));
 
 for (const entry of sets) {
