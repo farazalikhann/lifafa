@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactElement } from "react";
+import WhatsAppLink, { WhatsAppIcon } from "@/components/legal/WhatsAppLink";
 import { PREVIEW_SECONDS, useTrackPreview } from "@/hooks/useTrackPreview";
 import {
   availableBgmTracks,
@@ -8,6 +9,7 @@ import {
   type BgmChoice,
   type BgmTrack,
 } from "@/lib/bgm";
+import { WHATSAPP_MUSIC_URL } from "@/lib/site";
 
 /* As CustomizeStep's options. */
 const OPTION =
@@ -17,6 +19,9 @@ const OPTION_OFF =
   "border-[var(--lifafa-hairline)] hover:border-[var(--lifafa-marigold)]/60";
 const PLAY =
   "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[var(--lifafa-hairline)] px-3.5 text-sm font-medium text-[var(--lifafa-cream)] transition-colors duration-150 hover:border-[var(--lifafa-marigold)]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lifafa-marigold)]";
+/* A secondary button, outlined like the options above it, WhatsApp's mark in its green as on the payment page's button (#1A9E4F; the mark is decorative, the words say WhatsApp). Wraps on a narrow phone. */
+const OWN_SONG =
+  "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-[var(--lifafa-hairline)] px-4 py-2 text-center text-[0.875rem] leading-snug font-medium text-[var(--lifafa-cream)] transition-colors duration-150 hover:border-[#1A9E4F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A9E4F]";
 
 type Shown = "design" | "library" | "off" | null;
 
@@ -62,6 +67,11 @@ function PreviewButton({
  * Only the tracks whose files this build has are offered (lib/bgm.ts).
  * CustomizeStep shows this only where there is any music to choose, or the
  * card has a song of its own.
+ *
+ * Under the choices, "Want your own song? Chat with us on WhatsApp": a chat
+ * with Lifafa, the message already typed, for a host who wants a song of
+ * their own on the card, which support adds from /admin (lib/admin/cardMusic.ts).
+ * Clarity's whatsapp_click, from "music".
  */
 export default function MusicPicker({
   labelledBy,
@@ -188,6 +198,11 @@ export default function MusicPicker({
       {shown === "off" ? (
         <p className="text-xs leading-relaxed text-[var(--lifafa-muted)]">No music on the card.</p>
       ) : null}
+
+      <WhatsAppLink source="music" href={WHATSAPP_MUSIC_URL} className={`${OWN_SONG} mt-1`}>
+        <WhatsAppIcon className="h-5 w-5 text-[#1A9E4F]" />
+        Want your own song? Chat with us on WhatsApp
+      </WhatsAppLink>
     </div>
   );
 }

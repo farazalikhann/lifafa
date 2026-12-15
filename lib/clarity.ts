@@ -279,8 +279,9 @@ export type ClarityEventName =
   | "pay_click"
   /*
     A WhatsApp help chat opened; the session's whatsapp_click_from tag says
-    which: "floating" (the round button), "pay_page" (the button under Pay) or
-    "link" (a "Chat on WhatsApp" in a line of text). components/legal/WhatsAppLink.tsx.
+    which: "floating" (the round button), "pay_page" (the button under Pay),
+    "music" (step 3's "Want your own song?", components/wizard/MusicPicker.tsx)
+    or "link" (a "Chat on WhatsApp" in a line of text). components/legal/WhatsAppLink.tsx.
   */
   | "whatsapp_click"
   /*

@@ -5,8 +5,10 @@
  *   node scripts/prepare-bgm.mjs <recording.mp3|.wav> <id> [--source <url>] [--from <s>] [--length <s>]
  *
  *   <id>         one of the library's ids in lib/bgm.ts, such as royal-shehnai
- *   --source     where the recording and its licence came from; written into
- *                lib/bgm.ts as the track's `source`
+ *   --source     where the recording and its licence came from, written into
+ *                lib/bgm.ts as the track's `source`: a web address, or a line
+ *                such as 'Pixabay, <artist>, "<title>", track <number>'
+ *                (one line, at most 200 characters)
  *   --from       where in the recording the loop starts, in seconds (default 0)
  *   --length     the loop's length, 60 to 120 seconds (default 90, or what
  *                the recording has, if less)
@@ -17,6 +19,14 @@
  *   A SEAMLESS LOOP: the recording's next 2 seconds after the loop are
  *   crossfaded (equal power) into its first 2, so the loop's end runs into its
  *   own start exactly where a card's <audio loop> goes back to it.
+ *   NO CLICK WHERE IT LOOPS: a browser's <audio loop> goes back to the start
+ *   by seeking. Chrome stops the sound where it stands, a few ms before the
+ *   file's end, plays nothing for 8 to 22 ms, and comes back about 10 ms into
+ *   the file (measured on 15 Dec 2026). A cut or a start mid-wave clicks. So
+ *   the loop's first 15 ms are silent and the next 20 ms fade in, and its
+ *   last 25 ms fade out, ending 8 ms before the file does (raised cosine,
+ *   both): Chrome stops and starts again on silence, and the loop dips for a
+ *   moment instead of clicking.
  *   LEVELLED to about -18 LUFS integrated (EBU R128, two passes of loudnorm,
  *   linear where it can be, true peak at most -1.5 dBTP), soft under a guest's
  *   own sounds and the same level from track to track.
@@ -37,6 +47,11 @@ const LIBRARY = join(ROOT, "lib", "bgm.ts");
 const OUT_DIR = join(ROOT, "public", "music", "bgm");
 
 const CROSSFADE_S = 2;
+/* The edges, against the browser's cut where it loops: see the header. */
+const EDGE_IN_SILENT_S = 0.015;
+const EDGE_IN_S = 0.02;
+const EDGE_OUT_S = 0.025;
+const EDGE_SILENT_S = 0.008;
 const MIN_LENGTH_S = 60;
 const MAX_LENGTH_S = 120;
 const DEFAULT_LENGTH_S = 90;
@@ -117,7 +132,8 @@ function withSource(source, id, url) {
     fail(`could not find the source line of ${id} in lib/bgm.ts.`);
   }
 
-  return source.slice(0, start) + block.replace(line, `$1source: ${JSON.stringify(url)},`) + source.slice(end);
+  /* A function, so a "$" in the line is written as it is. */
+  return source.slice(0, start) + block.replace(line, (_, indent) => `${indent}source: ${JSON.stringify(url)},`) + source.slice(end);
 }
 
 /** The filter that cuts the loop out of the recording: see the header. */
@@ -129,7 +145,8 @@ function loopFilter(from, length) {
     "[cut]asplit=2[a][b]",
     `[a]atrim=start=${fade},asetpts=PTS-STARTPTS[body]`,
     `[b]atrim=duration=${fade},asetpts=PTS-STARTPTS[head]`,
-    `[body][head]acrossfade=d=${fade}:c1=qsin:c2=qsin[loop]`,
+    `[body][head]acrossfade=d=${fade}:c1=qsin:c2=qsin[joined]`,
+    `[joined]afade=t=in:st=${EDGE_IN_SILENT_S}:d=${EDGE_IN_S}:curve=hsin,afade=t=out:st=${(length - EDGE_SILENT_S - EDGE_OUT_S).toFixed(3)}:d=${EDGE_OUT_S}:curve=hsin[loop]`,
   ].join(";");
 }
 
@@ -151,18 +168,10 @@ if (!ids.includes(id)) {
   fail(`"${id}" is not in the library. Its ids are: ${ids.join(", ")}. A new track is added to lib/bgm.ts first.`);
 }
 
-const sourceUrl = options.source;
+const sourceLine = options.source;
 
-if (sourceUrl !== undefined) {
-  try {
-    const { protocol } = new URL(sourceUrl);
-
-    if (protocol !== "https:" && protocol !== "http:") {
-      throw new Error();
-    }
-  } catch {
-    fail(`--source must be a web address, not "${sourceUrl}".`);
-  }
+if (sourceLine !== undefined && (sourceLine.trim() !== sourceLine || sourceLine.length === 0 || sourceLine.length > 200 || /[\r\n]/.test(sourceLine))) {
+  fail(`--source must be one line of 1 to 200 characters (a web address, or where the recording is from), not "${sourceLine}".`);
 }
 
 const probe = run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", input]);
@@ -268,17 +277,17 @@ const check = run("ffmpeg", ["-hide_banner", "-nostats", "-i", output, "-af", "e
 const integrated = check.stderr.match(/I:\s+(-?[\d.]+) LUFS/g)?.pop()?.match(/-?[\d.]+/)?.[0] ?? "?";
 const size = statSync(output).size;
 
-if (sourceUrl !== undefined) {
-  writeFileSync(LIBRARY, withSource(library, id, sourceUrl));
+if (sourceLine !== undefined) {
+  writeFileSync(LIBRARY, withSource(library, id, sourceLine));
 }
 
 console.log(
   [
     `Wrote ${output.slice(ROOT.length + 1).replaceAll("\\", "/")}`,
-    `  loop ${outDuration.toFixed(2)} s (from ${from} s of ${duration.toFixed(1)} s, ${CROSSFADE_S} s crossfade at the seam)`,
+    `  loop ${outDuration.toFixed(2)} s (from ${from} s of ${duration.toFixed(1)} s, ${CROSSFADE_S} s crossfade at the seam, ${EDGE_IN_SILENT_S * 1000} + ${EDGE_IN_S * 1000} ms in and ${EDGE_OUT_S * 1000} + ${EDGE_SILENT_S * 1000} ms out at its edges)`,
     `  ${(size / 1024 / 1024).toFixed(2)} MB, AAC ${kbps} kbps, 44.1 kHz stereo`,
     `  loudness ${integrated} LUFS integrated (target ${TARGET_LUFS}; levelled ${second.normalization_type ?? "?"})`,
-    sourceUrl !== undefined ? `  source written into lib/bgm.ts: ${sourceUrl}` : "  source in lib/bgm.ts unchanged (pass --source <url> to set it)",
+    sourceLine !== undefined ? `  source written into lib/bgm.ts: ${sourceLine}` : "  source in lib/bgm.ts unchanged (pass --source to set it)",
   ].join("\n"),
 );
 

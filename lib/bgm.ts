@@ -40,6 +40,11 @@ export interface BgmTrack {
 
 /*
   One field to a line, as scripts/prepare-bgm.mjs rewrites `source` here.
+
+  Every track with a source is from Pixabay, under the Pixabay Content
+  License (free for commercial use, no attribution required), downloaded on
+  15 Dec 2026; its loop is a stretch of the recording (prepare-bgm's --from
+  and --length), not the whole of it.
 */
 export const BGM_TRACKS = [
   {
@@ -56,7 +61,7 @@ export const BGM_TRACKS = [
     mood: "Gentle and warm",
     file: "/music/bgm/soft-sitar.m4a",
     startSeconds: 0,
-    source: null,
+    source: "Pixabay, alex-morgan, \"Sitar Indian Instrumental Music\", track 583288",
   },
   {
     id: "santoor-morning",
@@ -64,7 +69,7 @@ export const BGM_TRACKS = [
     mood: "Bright and calm",
     file: "/music/bgm/santoor-morning.m4a",
     startSeconds: 0,
-    source: null,
+    source: "Pixabay, turning_pages, \"Santoor Sunrise\", track 627837",
   },
   {
     id: "flute-calm",
@@ -72,7 +77,7 @@ export const BGM_TRACKS = [
     mood: "Peaceful",
     file: "/music/bgm/flute-calm.m4a",
     startSeconds: 0,
-    source: null,
+    source: "Pixabay, boopul, \"Indian Bansuri Flute Tarana Raga Music\", track 525950",
   },
   {
     id: "piano-romance",
@@ -80,7 +85,7 @@ export const BGM_TRACKS = [
     mood: "Romantic",
     file: "/music/bgm/piano-romance.m4a",
     startSeconds: 0,
-    source: null,
+    source: "Pixabay, atlasaudio, \"Wedding Romantic\", track 648371",
   },
   {
     id: "nikah-instrumental",
@@ -88,7 +93,7 @@ export const BGM_TRACKS = [
     mood: "Graceful and serene",
     file: "/music/bgm/nikah-instrumental.m4a",
     startSeconds: 0,
-    source: null,
+    source: "Pixabay, mohamed_hassan, \"Mystic Romance\", track 391697",
   },
   {
     id: "dhol-light",
@@ -104,7 +109,7 @@ export const BGM_TRACKS = [
     mood: "Celebratory",
     file: "/music/bgm/festive-shubh.m4a",
     startSeconds: 0,
-    source: null,
+    source: "Pixabay, nastelbom, \"Indian\", track 434482",
   },
 ] as const satisfies readonly BgmTrack[];
 

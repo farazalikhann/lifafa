@@ -23,9 +23,16 @@ export const HELP_MAILTO = `mailto:${HELP_EMAIL}`;
  * opening a chat with the first message already typed.
  */
 export const WHATSAPP_NUMBER = "916394175512";
-export const WHATSAPP_HELP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-  "Hi, I need help with my Lifafa card",
-)}`;
+
+/** A chat with that number, this message already typed. */
+export function whatsappChatUrl(message: string): string {
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}
+
+export const WHATSAPP_HELP_URL = whatsappChatUrl("Hi, I need help with my Lifafa card");
+
+/** Step 3's "Want your own song?" (components/wizard/MusicPicker.tsx): support adds a host's song to the card. */
+export const WHATSAPP_MUSIC_URL = whatsappChatUrl("Hi Lifafa, I would like personalised music for my wedding card.");
 
 /**
  * Where the "Made with Lifafa" credit at the end of an invitation leads: the

@@ -7,7 +7,7 @@ import { WHATSAPP_HELP_URL } from "@/lib/site";
 import { whatsappHelpUrlHere } from "@/lib/whatsappHelp";
 
 /** Where a WhatsApp chat was opened from, for Clarity's whatsapp_click_from tag. */
-export type WhatsAppSource = "floating" | "pay_page" | "link";
+export type WhatsAppSource = "floating" | "pay_page" | "link" | "music";
 
 /**
  * A chat with Lifafa's WhatsApp Business number, the first message already
@@ -24,11 +24,15 @@ export type WhatsAppSource = "floating" | "pay_page" | "link";
  *
  * The page in the message is read at the tap, from the address as it is then
  * (a step on /create changes without the page changing); the server's HTML
- * carries the plain message. Each tap is Clarity's whatsapp_click.
+ * carries the plain message. A link given its own `href` (a chat from
+ * lib/site.ts's whatsappChatUrl, such as step 3's "Want your own song?")
+ * keeps its own message, with no page added. Each tap is Clarity's
+ * whatsapp_click.
  */
 export default function WhatsAppLink({
   className = "",
   source = "link",
+  href,
   ariaLabel,
   style,
   inert,
@@ -36,6 +40,8 @@ export default function WhatsAppLink({
 }: {
   className?: string;
   source?: WhatsAppSource;
+  /** A chat with its own first message (lib/site.ts's whatsappChatUrl), in place of the help chat naming the page. */
+  href?: string;
   ariaLabel?: string;
   style?: CSSProperties;
   /** Out of reach (no tap, no focus, not read out) while it is out of sight. */
@@ -49,15 +55,18 @@ export default function WhatsAppLink({
   }, []);
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>): void => {
-    /* Before the browser follows it, so it goes with this page's name in the message. */
-    event.currentTarget.href = whatsappHelpUrlHere();
+    if (href === undefined) {
+      /* Before the browser follows it, so it goes with this page's name in the message. */
+      event.currentTarget.href = whatsappHelpUrlHere();
+    }
+
     claritySet("whatsapp_click_from", source);
     clarityEvent("whatsapp_click");
   };
 
   return (
     <a
-      href={WHATSAPP_HELP_URL}
+      href={href ?? WHATSAPP_HELP_URL}
       onClick={handleClick}
       aria-label={ariaLabel}
       style={style}
