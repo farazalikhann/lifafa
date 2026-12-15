@@ -8,6 +8,7 @@ import { darwazaCopy, type DarwazaFonts } from "@/templates/shahi-darwaza/shared
 import { useEnter } from "@/templates/shahi-darwaza/useEnter";
 import type { CardLanguage } from "@/types/card";
 import type { EventDraft } from "@/types/event";
+import { HeldImg } from "@/components/card/HeldArt";
 
 /**
  * The venue: a card with the lit palace on it, and under it the venue's
@@ -46,8 +47,7 @@ export default function ShahiDarwazaVenue({
 
       <article className={`${styles.reveal} ${styles.venueCard}`} style={{ transitionDelay: "120ms" }}>
         <span aria-hidden="true" className={`${styles.rose} ${styles.roseBottomLeft}`} />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <HeldImg
           src={ART.venuePalace}
           alt=""
           loading="lazy"

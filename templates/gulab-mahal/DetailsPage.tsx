@@ -8,6 +8,7 @@ import { gulabCopy, scriptLeading, type GulabFonts } from "@/templates/gulab-mah
 import type { CardLanguage } from "@/types/card";
 import type { EventContact } from "@/types/event";
 import type { CustomSection } from "@/types/customSection";
+import { HeldImg } from "@/components/card/HeldArt";
 
 /**
  * One card of letter paper: a script heading and what is under it.
@@ -37,8 +38,7 @@ function Paper({
       className={`${styles.paperCard} ${styles.rise}`}
       style={{ "--gm-delay": `${order * 140}ms`, "--paper-tilt": `${order % 2 === 0 ? -1.2 : 1.1}deg` } as CSSProperties}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={ART.shadow.letter} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} className={styles.paperShadow2} />
+      <HeldImg src={ART.shadow.letter} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} className={styles.paperShadow2} />
       <div className={styles.paperSheet}>
         <h2
           className={`${styles.script} ${styles.paperHeading}`}

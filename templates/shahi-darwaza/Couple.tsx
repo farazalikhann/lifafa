@@ -11,6 +11,7 @@ import { scriptLeading, type DarwazaFonts } from "@/templates/shahi-darwaza/shar
 import { useEnter } from "@/templates/shahi-darwaza/useEnter";
 import type { CardConfig, CardLanguage } from "@/types/card";
 import type { EventDraft } from "@/types/event";
+import { HeldImg } from "@/components/card/HeldArt";
 
 /**
  * The couple: a carved marble jharokha hung with roses, the couple's
@@ -60,8 +61,7 @@ export default function ShahiDarwazaCouple({
 
       <div className={`${styles.reveal} ${styles.arch}`} style={{ transitionDelay: "120ms" }}>
         <span aria-hidden="true" className={styles.archFill} />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <HeldImg
           src={ART.archFrame}
           alt=""
           loading="lazy"

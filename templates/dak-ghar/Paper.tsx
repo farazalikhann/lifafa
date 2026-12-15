@@ -16,6 +16,7 @@ import type { CardLanguage } from "@/types/card";
 import type { CustomSection } from "@/types/customSection";
 import type { EventDraft } from "@/types/event";
 import type { OccasionId } from "@/types/occasion";
+import { HeldImg } from "@/components/card/HeldArt";
 
 /** A page's heading: the serif, a short red rule under it. */
 export function PageHeading({ children }: { children: ReactNode }): ReactElement {
@@ -72,10 +73,8 @@ export function PaperCard({
 function CoupleFigures({ shown }: { shown: boolean }): ReactElement {
   return (
     <div aria-hidden="true" className={`${styles.coupleFigures} ${shown ? styles.shown : ""}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={ART.groom} alt="" width={142} height={520} loading="lazy" decoding="async" draggable={false} className={`${styles.figure} ${styles.groom}`} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={ART.bride} alt="" width={334} height={520} loading="lazy" decoding="async" draggable={false} className={`${styles.figure} ${styles.bride}`} />
+      <HeldImg src={ART.groom} alt="" width={142} height={520} loading="lazy" decoding="async" draggable={false} className={`${styles.figure} ${styles.groom}`} />
+      <HeldImg src={ART.bride} alt="" width={334} height={520} loading="lazy" decoding="async" draggable={false} className={`${styles.figure} ${styles.bride}`} />
     </div>
   );
 }
@@ -162,8 +161,7 @@ export function DakGharSaveDate({
           aria-label={copy.pageLabel(page.weekday, page.day, page.month, page.year)}
           className={`${styles.calendar} ${shown ? styles.calendarShown : ""}`}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={ART.calendar} alt="" width={560} height={519} loading="lazy" decoding="async" draggable={false} className="block h-auto w-full select-none" />
+          <HeldImg src={ART.calendar} alt="" width={560} height={519} loading="lazy" decoding="async" draggable={false} className="block h-auto w-full select-none" />
           <div className={styles.calendarPage}>
             <span className={styles.calendarMonth} style={{ ...DAK_FONTS.sans, ...caps(language), letterSpacing: language === "hi" ? undefined : "0.12em", fontWeight: 700, lineHeight: leading(language, 1.2) }}>
               {page.month}

@@ -9,6 +9,7 @@ import { mulmulCopy, scriptLeading, type MulmulFonts } from "@/templates/mulmul/
 import { useEnter } from "@/templates/mulmul/useEnter";
 import type { CardConfig, CardLanguage } from "@/types/card";
 import type { EventDraft } from "@/types/event";
+import { HeldImg } from "@/components/card/HeldArt";
 
 /** How long the folded rumaal waits on screen before it opens, so the fold is seen. */
 const OPEN_AFTER_MS = 350;
@@ -85,8 +86,7 @@ export default function MulmulNote({
 
   return (
     <section ref={ref} className={`${styles.section} ${entered ? styles.revealIn : ""}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <HeldImg
         src={ART.corner}
         alt=""
         aria-hidden="true"
@@ -98,12 +98,10 @@ export default function MulmulNote({
 
       <div className={`${styles.reveal} ${styles.rumaal} ${opened ? styles.rumaalOpen : ""}`}>
         <div aria-hidden="true" className={`${styles.rumaalHalf} ${styles.rumaalBase}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={ART.rumaal} alt="" loading="lazy" decoding="async" draggable={false} />
+          <HeldImg src={ART.rumaal} alt="" loading="lazy" decoding="async" draggable={false} />
         </div>
         <div aria-hidden="true" className={`${styles.rumaalHalf} ${styles.rumaalFold}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={ART.rumaal} alt="" loading="lazy" decoding="async" draggable={false} />
+          <HeldImg src={ART.rumaal} alt="" loading="lazy" decoding="async" draggable={false} />
         </div>
 
         <div className={styles.rumaalWords}>

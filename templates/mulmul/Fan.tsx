@@ -11,6 +11,7 @@ import { mulmulCopy, scriptLeading, type MulmulFonts } from "@/templates/mulmul/
 import { useEnter } from "@/templates/mulmul/useEnter";
 import type { CardLanguage } from "@/types/card";
 import type { EventDraft } from "@/types/event";
+import { HeldImg } from "@/components/card/HeldArt";
 
 /** The most blades the fan has; more functions than this are a plain list. */
 const MAX_BLADES = 6;
@@ -155,8 +156,7 @@ export default function MulmulFan({
 
   return (
     <section ref={ref} className={`${styles.section} ${entered ? styles.revealIn : ""}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <HeldImg
         src={ART.corner}
         alt=""
         aria-hidden="true"
@@ -191,8 +191,7 @@ export default function MulmulFan({
                 } as CSSProperties
               }
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={ART.blade} alt="" loading="lazy" decoding="async" draggable={false} />
+              <HeldImg src={ART.blade} alt="" loading="lazy" decoding="async" draggable={false} />
               <button
                 type="button"
                 className={styles.bladeHit}

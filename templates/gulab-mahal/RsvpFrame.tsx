@@ -7,6 +7,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { useHeldBelow } from "@/hooks/useCoverOpen";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { ART, SEAL_ASPECT } from "@/templates/gulab-mahal/art";
 import { Corners } from "@/templates/gulab-mahal/Decor";
@@ -14,6 +15,7 @@ import styles from "@/templates/gulab-mahal/gulab.module.css";
 import GulabPage from "@/templates/gulab-mahal/Page";
 import { gulabCopy } from "@/templates/gulab-mahal/shared";
 import type { CardLanguage } from "@/types/card";
+import { HeldImg } from "@/components/card/HeldArt";
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const SPRING = "cubic-bezier(0.34, 1.4, 0.64, 1)";
@@ -55,6 +57,8 @@ export default function GulabRsvpFrame({
   language?: CardLanguage;
 }): ReactElement {
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
+  /* On a guest's page, nothing here is fetched while the cover waits. See useHeldBelow. */
+  const held = useHeldBelow();
   const [seen, setSeen] = useState(stage);
   const [phase, setPhase] = useState<Phase>(stage === "confirmed" ? "done" : "form");
   /* The form as last shown: kept on the letter while it is sent. */
@@ -77,12 +81,16 @@ export default function GulabRsvpFrame({
 
   /* The envelope and the seal, ready before anything is sent. */
   useEffect(() => {
+    if (held) {
+      return;
+    }
+
     for (const src of [ART.envelope, ART.seal]) {
       const image = new Image();
       image.src = src;
       void image.decode().catch(() => undefined);
     }
-  }, []);
+  }, [held]);
 
   useEffect(() => {
     if (phase !== "sending") {
@@ -170,8 +178,7 @@ export default function GulabRsvpFrame({
         ref={letterRef}
         className={`${styles.replyLetter} ${styles.rise} ${phase === "done" && stage === "confirmed" ? styles.replyArrive : ""}`}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={ART.shadow.letter} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} className={styles.paperShadow2} />
+        <HeldImg src={ART.shadow.letter} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} className={styles.paperShadow2} />
         <div className={`${styles.paperSheet} ${styles.replySheet}`}>
           <Corners size={0.26} which="top" />
           <div className={styles.replyForm}>{sending ? lastForm.current : children}</div>

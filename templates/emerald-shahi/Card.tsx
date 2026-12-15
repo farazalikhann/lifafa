@@ -4,7 +4,7 @@ import type { CSSProperties, ReactElement } from "react";
 import MusicToggle from "@/components/card/MusicToggle";
 import { ScratchRevealProvider } from "@/components/card/ScratchReveal";
 import WeatherPanel from "@/components/card/WeatherPanel";
-import { useCoverReady } from "@/hooks/useCoverOpen";
+import { BelowFirstScreenContext, useCoverHold, useCoverReady } from "@/hooks/useCoverOpen";
 import { cardLanguage } from "@/lib/cardLanguage";
 import {
   hasCountdown,
@@ -84,8 +84,13 @@ export default function EmeraldShahiCard(
   } = props;
 
   const language = cardLanguage(config.language);
-  /* The pictures far down the card, and its ground, wait for the envelope to be drawn: `.artLater` in emerald.module.css. */
+  /*
+    The card's ground waits for the envelope to be drawn (`.artLater`), and
+    the pictures far down it for a guest's cover to let them go
+    (`.belowLater`, CoverHoldContext). See emerald.module.css.
+  */
   const coverReady = useCoverReady();
+  const coverHold = useCoverHold();
   const cardTheme = effectiveTheme(theme, config.style);
   const fonts = emeraldFonts(config.style.fontPairId);
   const { occasionId } = config;
@@ -180,6 +185,9 @@ export default function EmeraldShahiCard(
     }
   };
 
+  /* Whether the next section drawn is the card's first screen. */
+  let firstScreen = true;
+
   return (
     /*
       The card's scratch state, for anything on it that asks. The countdown's
@@ -233,9 +241,20 @@ export default function EmeraldShahiCard(
           {config.blocks.map((block) => {
             const drawn = section(block);
 
-            return drawn === null ? null : (
-              <div key={block.kind === "custom" ? block.section.id : block.id}>
-                {drawn}
+            if (drawn === null) {
+              return null;
+            }
+
+            /* Every section after the first screen's waits for a guest's cover. See CoverHoldContext. */
+            const below = !firstScreen;
+            firstScreen = false;
+
+            return (
+              <div
+                key={block.kind === "custom" ? block.section.id : block.id}
+                className={below && coverHold ? styles.belowLater : undefined}
+              >
+                <BelowFirstScreenContext value={below}>{drawn}</BelowFirstScreenContext>
               </div>
             );
           })}

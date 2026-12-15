@@ -38,6 +38,7 @@ import {
 import type { CardLanguage } from "@/types/card";
 import type { EventDraft } from "@/types/event";
 import type { OccasionId } from "@/types/occasion";
+import { HeldImg } from "@/components/card/HeldArt";
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const SPRING = "cubic-bezier(0.34, 1.4, 0.64, 1)";
@@ -473,7 +474,7 @@ export default function GulabScrollPage({
           that has come down (a scale, from the top). Outside the window,
           which would cut its soft edges off.
         */}
-        <img
+        <HeldImg
           ref={paperShadowRef}
           src={ART.shadow.paper}
           alt=""
@@ -493,8 +494,7 @@ export default function GulabScrollPage({
             style={shown ? { transform: "translate3d(0, var(--paper-h), 0)" } : undefined}
             onClick={onActivate}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={ART.scrollPaper} alt="" loading="lazy" decoding="async" draggable={false} className={styles.scrollPaperArt} />
+            <HeldImg src={ART.scrollPaper} alt="" loading="lazy" decoding="async" draggable={false} className={styles.scrollPaperArt} />
             <div
               ref={wordsRef}
               className={styles.scrollWords}
@@ -518,8 +518,7 @@ export default function GulabScrollPage({
 
         <div className={styles.rollTop} onClick={onActivate}>
           <Shadow src={ART.shadow.roll} aspect={ROLL_ASPECT} drop={0.012} />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={ART.scrollRoll} alt="" loading="lazy" decoding="async" draggable={false} className={styles.rollArt} />
+          <HeldImg src={ART.scrollRoll} alt="" loading="lazy" decoding="async" draggable={false} className={styles.rollArt} />
           <Corners size={0.24} which="top" className={styles.rollCorner} />
         </div>
 
@@ -543,8 +542,7 @@ export default function GulabScrollPage({
           }}
         >
           <Shadow src={ART.shadow.roll} aspect={ROLL_ASPECT} drop={0.012} />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={ART.scrollRoll} alt="" loading="lazy" decoding="async" draggable={false} className={styles.rollArt} />
+          <HeldImg src={ART.scrollRoll} alt="" loading="lazy" decoding="async" draggable={false} className={styles.rollArt} />
           <Corners size={0.24} which="foot" className={styles.rollCorner} />
           {shown ? null : (
             <p ref={hintRef} className={`${styles.scrollHint} ${styles.onVelvet}`} style={fonts.italic(language)}>

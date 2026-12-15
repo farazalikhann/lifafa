@@ -9,6 +9,7 @@ import {
 } from "react";
 import dynamic from "next/dynamic";
 import { useCardStill } from "@/hooks/useCardStill";
+import { BelowFirstScreenContext, useCoverHold } from "@/hooks/useCoverOpen";
 import { CORNER_CLEAR_VARIABLE, useClearOfCorners } from "@/hooks/useClearOfCorners";
 import { useFitLines } from "@/hooks/useFitLines";
 import { preload } from "react-dom";
@@ -1285,14 +1286,22 @@ export default function CardCanvas({
     mounted from the first paint, so its images already start then; this puts
     them at the front of the queue, so none is still arriving as the envelope
     opens. React deduplicates the hints, so it costs nothing per render.
+
+    Except the names' ornaments on a card that opens with a blessing or
+    calligraphy, while a guest's cover holds what is below the first screen:
+    the names are the second screen there, and theirs come once the hold is
+    let go, with a render that asks for them then. See CoverHoldContext.
   */
+  const firstIsCover = visible[0]?.kind === "builtin" && visible[0].id === "cover";
+  /* The first screen is the opening, and the names the screen after it. */
+  const opensWithHead = firstIsCover && (hasBlessing || calligraphy.length > 0);
+  const namesHeld = useCoverHold() && !(firstIsCover && !opensWithHead);
+
   for (const entry of [
     slots.top,
-    slots.aboveNames,
-    slots.corners?.left ?? null,
-    slots.corners?.right ?? null,
-    slots.frame,
-    slots.sides,
+    ...(namesHeld
+      ? []
+      : [slots.aboveNames, slots.corners?.left ?? null, slots.corners?.right ?? null, slots.frame, slots.sides]),
   ]) {
     if (entry?.src !== undefined) {
       preload(entry.src, { as: "image" });
@@ -2424,10 +2433,16 @@ hasHead ? (
                   rule across that would be the line it is there to avoid.
                 */}
                 {headIsFirstScreen && !sceneInHead ? divider("head", false) : null}
-                {section}
-                {blockKey(block) === calendarAnchor && !hasDateScreen && !still
-                  ? saveTheDate
-                  : null}
+                {/*
+                  Under an opening the names are the second screen: their
+                  pictures wait for a guest's cover. See CoverHoldContext.
+                */}
+                <BelowFirstScreenContext value={index > 0 || headIsFirstScreen}>
+                  {section}
+                  {blockKey(block) === calendarAnchor && !hasDateScreen && !still
+                    ? saveTheDate
+                    : null}
+                </BelowFirstScreenContext>
               </>
             );
 
@@ -2471,10 +2486,18 @@ hasHead ? (
 
             return (
               <Fragment key={blockKey(block)}>
-                {/* No rule under a scene: it fades out into the section after it. */}
-                {index > 0 && !(index === 1 && sceneAfterFirstSection)
-                  ? divider(String(index))
-                  : null}
+                {/*
+                  No rule under a scene: it fades out into the section after it.
+                  Held with what is below the first screen (CoverHoldContext),
+                  except the rule straight under a first screen that is a
+                  section, which shows above the cue.
+                */}
+                <BelowFirstScreenContext value={index > 1 || (index === 1 && opensWithHead)}>
+                  {index > 0 && !(index === 1 && sceneAfterFirstSection)
+                    ? divider(String(index))
+                    : null}
+                </BelowFirstScreenContext>
+                <BelowFirstScreenContext value={index > 0}>
 
                 {/*
                   Two ways a block can be drawn now that the scratch panel has
@@ -2546,6 +2569,7 @@ hasHead ? (
                     Guests will swipe a strip of paper off this.
                   </p>
                 ) : null}
+                </BelowFirstScreenContext>
               </Fragment>
             );
           })}

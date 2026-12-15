@@ -12,6 +12,7 @@ import { useEnter } from "@/templates/shahi-darwaza/useEnter";
 import { useNear } from "@/templates/shahi-darwaza/useNear";
 import type { CardConfig, CardLanguage } from "@/types/card";
 import type { EventDraft } from "@/types/event";
+import { HeldImg } from "@/components/card/HeldArt";
 
 /**
  * The letter: a cream envelope sealed in pink wax with the couple's
@@ -103,8 +104,7 @@ export default function ShahiDarwazaLetter({
 
         <div aria-hidden="true" className={styles.envelope}>
           <span className={styles.envelopeInside} />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <HeldImg
             src={ART.envelopePocket}
             alt=""
             loading="lazy"
@@ -113,8 +113,7 @@ export default function ShahiDarwazaLetter({
             className={styles.envelopePocket}
           />
           <div className={styles.envelopeFlap}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <HeldImg
               src={ART.envelopeFlap}
               alt=""
               loading="lazy"
@@ -124,8 +123,7 @@ export default function ShahiDarwazaLetter({
             />
             {/* The seal, over the one drawn on the flap, with the couple's letters pressed into it. */}
             <div className={styles.seal}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <HeldImg
                 src={ART.waxSeal}
                 alt=""
                 loading="lazy"

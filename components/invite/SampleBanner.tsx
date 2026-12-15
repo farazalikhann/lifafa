@@ -5,6 +5,7 @@ import Rupees from "@/components/type/Rupees";
 import LinkPending from "@/components/landing/LinkPending";
 import type { ReactElement } from "react";
 import { useAdParamsHref } from "@/hooks/useAdParamsHref";
+import { usePageHeld } from "@/lib/coverHold";
 import PinnedStrip, {
   PINNED_STRIP_ACTION,
   PINNED_STRIP_HIGHLIGHT,
@@ -41,6 +42,8 @@ export default function SampleBanner({
   tone?: StripTone | null;
 }): ReactElement {
   const adHref = useAdParamsHref();
+  /* Not prefetched while the card's cover holds the line for its own pictures. See lib/coverHold.ts. */
+  const held = usePageHeld();
 
   return (
     <PinnedStrip
@@ -50,6 +53,7 @@ export default function SampleBanner({
       action={
         <Link
           href={adHref(start?.href ?? NEW_CARD_HREF)}
+          prefetch={held ? false : undefined}
           className={PINNED_STRIP_ACTION}
         >
           <LinkPending>

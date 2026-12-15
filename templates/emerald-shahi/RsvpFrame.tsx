@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactElement, ReactNode } from "react";
-import { useCoverReady } from "@/hooks/useCoverOpen";
+import { useCoverReady, useHeldBelow } from "@/hooks/useCoverOpen";
 import styles from "@/templates/emerald-shahi/emerald.module.css";
 
 /**
@@ -25,11 +25,19 @@ export default function EmeraldShahiRsvpFrame({
 }: {
   children: ReactNode;
 }): ReactElement {
-  /* The corners wait for the envelope to be drawn: `.artLater` in emerald.module.css. */
+  /*
+    The corners wait for the envelope to be drawn, and on a guest's page for
+    the cover to let them go: `.artLater` and `.belowLater` in emerald.module.css.
+  */
   const coverReady = useCoverReady();
+  const held = useHeldBelow();
 
   return (
-    <div className={`mx-auto w-full max-w-[30rem] px-4 py-[2.5rem] ${coverReady ? "" : styles.artLater}`}>
+    <div
+      className={`mx-auto w-full max-w-[30rem] px-4 py-[2.5rem] ${coverReady ? "" : styles.artLater} ${
+        held ? styles.belowLater : ""
+      }`}
+    >
       <div className={styles.paper}>
         <span aria-hidden="true" className={styles.paperRule} />
         <span aria-hidden="true" className={`${styles.paperCorner} ${styles.paperCornerTL}`} />

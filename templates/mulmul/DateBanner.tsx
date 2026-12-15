@@ -14,6 +14,7 @@ import { useEnter } from "@/templates/mulmul/useEnter";
 import type { CardLanguage } from "@/types/card";
 import type { EventDraft } from "@/types/event";
 import type { OccasionId } from "@/types/occasion";
+import { HeldImg } from "@/components/card/HeldArt";
 
 /** Today, as a day in India (YYYY-MM-DD), which is the day the host's date is written in. */
 function todayInIndia(): string {
@@ -109,12 +110,10 @@ export default function MulmulDateBanner({
       <div className={`${styles.reveal} flex flex-col items-center gap-5`} style={{ transitionDelay: "120ms" }}>
         <div className={`${styles.banner} ${open ? styles.bannerOpen : ""}`}>
           <div aria-hidden="true" className={styles.bannerHead}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={ART.banner} alt="" loading="lazy" decoding="async" draggable={false} />
+            <HeldImg src={ART.banner} alt="" loading="lazy" decoding="async" draggable={false} />
           </div>
           <div aria-hidden="true" className={styles.bannerCloth}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={ART.banner} alt="" loading="lazy" decoding="async" draggable={false} />
+            <HeldImg src={ART.banner} alt="" loading="lazy" decoding="async" draggable={false} />
           </div>
           <span aria-hidden="true" className={styles.bannerRoll} />
 

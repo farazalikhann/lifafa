@@ -15,6 +15,7 @@ import { mulmulCopy, mulmulFonts, scriptLeading } from "@/templates/mulmul/share
 import { useEnter } from "@/templates/mulmul/useEnter";
 import type { CardConfig } from "@/types/card";
 import type { EventDraft } from "@/types/event";
+import { HeldImg } from "@/components/card/HeldArt";
 
 /* Under reduced motion: the veil held a moment, then the 300ms crossfade the cover itself would give. */
 const STILL_HOLD_MS = 700;
@@ -172,8 +173,7 @@ export default function MulmulClosing({ draft, config }: { draft: EventDraft; co
       className={`${styles.palette} ${styles.section} ${styles.closing} ${entered ? styles.revealIn : ""}`}
       style={{ color: "#5b3a33" }}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <HeldImg
         src={ART.corner}
         alt=""
         aria-hidden="true"
@@ -184,8 +184,7 @@ export default function MulmulClosing({ draft, config }: { draft: EventDraft; co
       />
 
       <div className={`${styles.reveal} ${styles.ring}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={ART.ring} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} />
+        <HeldImg src={ART.ring} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} />
         {initials.length === 0 ? (
           <GoldFlower hi="#f3d6c8" body="#c9826b" lo="#8f4f3c" className="relative w-[30%]" />
         ) : (
@@ -203,8 +202,7 @@ export default function MulmulClosing({ draft, config }: { draft: EventDraft; co
         )}
       </div>
 
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <HeldImg
         src={ART.garland}
         alt=""
         aria-hidden="true"

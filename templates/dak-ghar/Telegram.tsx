@@ -1,6 +1,7 @@
 "use client";
 
 import type { AnimationEvent, ReactElement } from "react";
+import { useHeldBelow } from "@/hooks/useCoverOpen";
 import { playEffectSound } from "@/lib/effectSound";
 import { ART } from "@/templates/dak-ghar/art";
 import { PageHeading } from "@/templates/dak-ghar/Paper";
@@ -27,6 +28,8 @@ import type { CardLanguage } from "@/types/card";
  */
 export default function DakGharTelegram({ message, language }: { message: string; language: CardLanguage }): ReactElement {
   const { ref, shown } = useReveal<HTMLElement>();
+  /* Its paper waits for a guest's cover. See useHeldBelow. */
+  const held = useHeldBelow();
   const slip = useReveal<HTMLDivElement>("-30%");
 
   const onThrown = (event: AnimationEvent<HTMLDivElement>): void => {
@@ -45,7 +48,7 @@ export default function DakGharTelegram({ message, language }: { message: string
         <div ref={slip.ref} className="flex w-full justify-center">
           <div
             className={`${styles.telegram} ${styles.thrown} ${slip.shown ? styles.shown : ""}`}
-            style={{ backgroundImage: `url(${ART.telegram})` }}
+            style={{ backgroundImage: held ? undefined : `url(${ART.telegram})` }}
             onAnimationStart={onThrown}
           >
             <p

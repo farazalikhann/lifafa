@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { useHeldBelow } from "@/hooks/useCoverOpen";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { ART } from "@/templates/shahi-darwaza/art";
 import styles from "@/templates/shahi-darwaza/darwaza.module.css";
@@ -46,6 +47,11 @@ export default function ShahiDarwazaRsvpFrame({
 }): ReactElement {
   const { ref, entered } = useEnter<HTMLDivElement>();
   const near = useNear<HTMLDivElement>();
+  /*
+    Its rose waits for a guest's cover (useHeldBelow): it is outside the card,
+    so the card's `.artLater` never reached it.
+  */
+  const held = useHeldBelow();
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const copy = darwazaCopy(language);
 
@@ -93,7 +99,11 @@ export default function ShahiDarwazaRsvpFrame({
         }}
         className={`${styles.scrollStage} ${entered ? styles.scrollOpen : ""}`}
       >
-        <span aria-hidden="true" className={`${styles.rose} ${styles.roseScroll}`} />
+        <span
+          aria-hidden="true"
+          className={`${styles.rose} ${styles.roseScroll}`}
+          style={held ? { backgroundImage: "none" } : undefined}
+        />
         <div className={styles.scroll}>
           <span aria-hidden="true" className={`${styles.scrollPaper} ${near.near ? styles.scrollPaperArt : ""}`} />
           <span aria-hidden="true" className={styles.scrollRodTrack}>

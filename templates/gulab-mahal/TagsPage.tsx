@@ -18,6 +18,7 @@ import { fitInside } from "@/templates/gulab-mahal/useFitInside";
 import type { CardLanguage } from "@/types/card";
 import type { EventDraft } from "@/types/event";
 import type { OccasionId } from "@/types/occasion";
+import { HeldImg } from "@/components/card/HeldArt";
 
 /* A tap's swing: out and back, smaller each way, about the ribbon's top. */
 const KICK: Keyframe[] = [
@@ -185,8 +186,7 @@ function Tag({
           <span aria-hidden="true" className={styles.tagRibbon} />
           <div className={styles.tag} style={{ aspectRatio: String(TAG_ASPECT) }}>
             <Shadow src={ART.shadow.tag} aspect={TAG_ASPECT} className={side === "right" ? styles.tagArtTurned : ""} />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <HeldImg
               src={ART.coupleTag}
               alt=""
               loading="lazy"

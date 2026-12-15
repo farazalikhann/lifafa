@@ -10,6 +10,7 @@ import type { DarwazaFonts } from "@/templates/shahi-darwaza/shared";
 import { useEnter } from "@/templates/shahi-darwaza/useEnter";
 import type { CardLanguage } from "@/types/card";
 import type { EventDraft } from "@/types/event";
+import { HeldImg } from "@/components/card/HeldArt";
 
 /**
  * The countdown, over the courtyard at night: days, hours, minutes and
@@ -100,8 +101,7 @@ export default function ShahiDarwazaCountdown({
 
   return (
     <section ref={ref} className={`${styles.night} ${entered ? styles.revealIn : ""}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <HeldImg
         src={ART.nightCourtyard}
         alt=""
         loading="lazy"

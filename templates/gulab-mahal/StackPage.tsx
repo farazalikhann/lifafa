@@ -20,6 +20,7 @@ import { gulabCopy, scriptLeading, type GulabFonts } from "@/templates/gulab-mah
 import { useFitInside } from "@/templates/gulab-mahal/useFitInside";
 import type { CardLanguage } from "@/types/card";
 import type { EventDraft } from "@/types/event";
+import { HeldImg } from "@/components/card/HeldArt";
 
 const pc = (share: number): string => `${(share * 100).toFixed(1)}%`;
 
@@ -60,8 +61,7 @@ function EventCard({
   return (
     <>
       <Shadow src={ART.shadow.eventCard} aspect={EVENT_CARD_ASPECT} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={ART.eventCard} alt="" loading="lazy" decoding="async" draggable={false} className={styles.stackArt} />
+      <HeldImg src={ART.eventCard} alt="" loading="lazy" decoding="async" draggable={false} className={styles.stackArt} />
       <div
         ref={boxRef}
         className={styles.stackBox}

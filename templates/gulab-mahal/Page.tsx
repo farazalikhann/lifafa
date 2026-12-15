@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactElement, ReactNode } from "react";
+import { useHeldBelow } from "@/hooks/useCoverOpen";
 import styles from "@/templates/gulab-mahal/gulab.module.css";
 
 /*
@@ -55,10 +56,17 @@ export default function GulabPage({
   className?: string;
   children: ReactNode;
 }): ReactElement {
+  /*
+    Not offered to the pager's look-ahead while a guest's cover holds what is
+    below the first screen (useHeldBelow): this page's pictures come once it
+    lets go, with the page's own.
+  */
+  const held = useHeldBelow();
+
   return (
     <section
       data-gm-page=""
-      data-gm-images={images !== undefined && images.length > 0 ? images.join(" ") : undefined}
+      data-gm-images={!held && images !== undefined && images.length > 0 ? images.join(" ") : undefined}
       aria-label={label}
       className={`${styles.page} ${className}`}
     >

@@ -1,13 +1,15 @@
 "use client";
 
-import { useLayoutEffect, useState, type ReactElement, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactElement, type ReactNode } from "react";
 import { preload } from "react-dom";
+import { HeldImg } from "@/components/card/HeldArt";
+import { useHeldBelow } from "@/hooks/useCoverOpen";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { playEffectSound } from "@/lib/effectSound";
+import { loadEffectSounds, playEffectSound } from "@/lib/effectSound";
 import { ART } from "@/templates/dak-ghar/art";
 import styles from "@/templates/dak-ghar/dak.module.css";
 import { DAK_FONTS, dakCopy, leading } from "@/templates/dak-ghar/shared";
-import { SOUND, SOUND_LEAD_MS } from "@/templates/dak-ghar/sounds";
+import { REPLY_SOUNDS, SOUND, SOUND_LEAD_MS } from "@/templates/dak-ghar/sounds";
 import type { CardLanguage } from "@/types/card";
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
@@ -54,11 +56,25 @@ export default function DakGharRsvpFrame({
   stage?: "form" | "confirmed";
   language?: CardLanguage;
 }): ReactElement {
-  /* Ready before anything is sent, so the flight never waits on them. */
-  preload(ART.plane, { as: "image", fetchPriority: "low" });
-  preload(ART.note, { as: "image", fetchPriority: "low" });
+  /*
+    Ready before anything is sent, so the flight never waits on them: its
+    pictures and its two sounds. On a guest's page, once the cover has let go
+    of what is below the first screen (useHeldBelow), and not while it waits.
+  */
+  const held = useHeldBelow();
+
+  if (!held) {
+    preload(ART.plane, { as: "image", fetchPriority: "low" });
+    preload(ART.note, { as: "image", fetchPriority: "low" });
+  }
 
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
+
+  useEffect(() => {
+    if (!held && !reducedMotion) {
+      void loadEffectSounds(REPLY_SOUNDS);
+    }
+  }, [held, reducedMotion]);
   const [seen, setSeen] = useState(stage);
   const [flying, setFlying] = useState(false);
   const copy = dakCopy(language);
@@ -87,8 +103,7 @@ export default function DakGharRsvpFrame({
   return (
     <div className="relative mx-auto w-full max-w-[30rem] px-4 py-10">
       <div className={styles.replyCard}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={ART.garland} alt="" aria-hidden="true" draggable={false} className={styles.replyGarland} />
+        <HeldImg src={ART.garland} alt="" aria-hidden="true" draggable={false} className={styles.replyGarland} />
         <div className="relative px-5 pt-14 pb-8">{children}</div>
       </div>
 

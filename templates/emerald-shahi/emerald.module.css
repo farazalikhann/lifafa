@@ -951,14 +951,19 @@
   and the reply card's corners, about 0.75 MB. On a phone's 4G line they
   shared the bandwidth with the envelope, the page's largest paint, and held
   it back by seconds. The root is marked `.artLater` until the cover is drawn
-  (useCoverReady, hooks/useCoverOpen.ts); they load while the guest reads the
-  envelope and taps it. Nothing here is on screen until well after the open:
-  the cover hides the card, and these are below its first screen. The events'
-  card keeps its border widths, so nothing moves when its picture arrives.
+  (useCoverReady), and on a guest's page each section after the first screen,
+  and the reply card, is marked `.belowLater` for a little longer, while the
+  cover holds what is below the first screen (CoverHoldContext,
+  hooks/useCoverOpen.ts): until the guest taps, or the page is idle once the
+  envelope is drawn. They load while the guest reads the envelope and taps it. Nothing here is on screen until well
+  after the open: the cover hides the card, and these are below its first
+  screen. The events' card keeps its border widths, so nothing moves when its
+  picture arrives.
 
-  The page's ground waits too, as the cover's own does: it is the same
-  300 kB pattern, and the envelope is shown without it. Until then it is the
-  plain colour the cover's ground starts from (.coverGround).
+  The page's ground waits for the envelope to be drawn, as the cover's own
+  does (the root's `.artLater`, useCoverReady): it is the same 300 kB
+  pattern, and the envelope is shown without it. Until then it is the plain
+  colour the cover's ground starts from (.coverGround).
 */
 .artLater .ground {
   background-image: none;
@@ -966,11 +971,14 @@
 }
 
 .artLater .figure,
-.artLater .paperCorner {
+.artLater .paperCorner,
+.belowLater .figure,
+.belowLater .paperCorner {
   background-image: none;
 }
 
-.artLater .eventCard::before {
+.artLater .eventCard::before,
+.belowLater .eventCard::before {
   border-image: none;
   border-color: transparent;
 }

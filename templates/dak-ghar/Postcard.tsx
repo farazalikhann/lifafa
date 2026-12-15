@@ -12,6 +12,7 @@ import { DAK_FONTS, caps, dakCopy, leading } from "@/templates/dak-ghar/shared";
 import { useReveal } from "@/templates/dak-ghar/useReveal";
 import type { CardLanguage } from "@/types/card";
 import type { EventDraft } from "@/types/event";
+import { HeldImg } from "@/components/card/HeldArt";
 
 interface Place {
   name: string;
@@ -34,8 +35,7 @@ function PostcardOf({ place, showLabels, language }: { place: Place; showLabels:
         </p>
       ) : null}
       <div className={styles.postcard}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={ART.postcard} alt="" width={780} height={504} loading="lazy" decoding="async" draggable={false} className={styles.postcardArt} />
+        <HeldImg src={ART.postcard} alt="" width={780} height={504} loading="lazy" decoding="async" draggable={false} className={styles.postcardArt} />
         <Postmark city={city} date={postmarkDate(place.date)} language={language} className={styles.postcardMark} />
         {place.name.length > 0 ? (
           <p className={`${styles.postcardName} wrap-anywhere`} style={{ ...DAK_FONTS.serif, lineHeight: leading(language, 1.2) }}>

@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactElement } from "react";
 import { ART, shadowBox } from "@/templates/gulab-mahal/art";
 import styles from "@/templates/gulab-mahal/gulab.module.css";
+import { HeldImg } from "@/components/card/HeldArt";
 
 /**
  * A name in rose-gold foil: a still gradient from deep rose gold to light
@@ -52,8 +53,7 @@ export function Corners({
 }): ReactElement {
   const width = `${(size * 100).toFixed(1)}%`;
   const corner = (place: string): ReactElement => (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
+    <HeldImg
       src={ART.corner}
       alt=""
       aria-hidden="true"
@@ -89,8 +89,7 @@ export function Shadow({
   style?: CSSProperties;
 }): ReactElement {
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
+    <HeldImg
       src={src}
       alt=""
       aria-hidden="true"

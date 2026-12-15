@@ -2,7 +2,7 @@
 
 import { useState, type ReactElement } from "react";
 import { useCardStill } from "@/hooks/useCardStill";
-import { useCoverReady } from "@/hooks/useCoverOpen";
+import { useCoverReady, useHeldBelow } from "@/hooks/useCoverOpen";
 import { directionsUrl, readableAddress } from "@/lib/cardFormat";
 import { timelineEntries, type TimelineEntry } from "@/lib/cardSections";
 import Slide from "@/templates/emerald-shahi/Slide";
@@ -97,7 +97,9 @@ export default function EmeraldShahiVenues({
 }): ReactElement | null {
   const { ref, entered } = useEnter<HTMLElement>();
   const still = useCardStill();
+  /* The stages wait for the envelope to be drawn, and on a guest's page for the cover to let them go. */
   const coverReady = useCoverReady();
+  const held = useHeldBelow();
   const entries = timelineEntries(draft, language).filter(hasVenue);
   const [openId, setOpenId] = useState<string | null>(null);
   const [seen, setSeen] = useState<readonly Stage[]>([]);
@@ -182,8 +184,8 @@ export default function EmeraldShahiVenues({
             order={2}
             className="relative aspect-square w-[min(82%,20rem)]"
           >
-            {/* Not while the cover is still waiting: see `.artLater` in emerald.module.css. */}
-            {(coverReady ? stages : []).map((stage) => (
+            {/* Not while the cover is still waiting or holds them: see `.artLater` in emerald.module.css. */}
+            {(coverReady && !held ? stages : []).map((stage) => (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 key={stage}

@@ -9,6 +9,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { useHeldBelow } from "@/hooks/useCoverOpen";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { musicMutedByGuest } from "@/lib/cardMusic";
 import {
@@ -93,6 +94,8 @@ export default function SheeshRsvpFrame({
 }): ReactElement {
   const art = useRoomArt();
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
+  /* The sound is not fetched while a guest's cover waits. See useHeldBelow. */
+  const held = useHeldBelow();
   const [seen, setSeen] = useState(stage);
   const [phase, setPhase] = useState<Phase>(stage === "confirmed" ? "done" : "form");
   /* The form as last shown: kept on the paper while it rolls up. */
@@ -128,13 +131,13 @@ export default function SheeshRsvpFrame({
   }, [kandeel]);
 
   useEffect(() => {
-    if (reducedMotion) {
+    if (reducedMotion || held) {
       return;
     }
 
     preloadCoverSound(SOUND);
     return whenIdle(() => warmCoverSound(SOUND));
-  }, [reducedMotion]);
+  }, [reducedMotion, held]);
 
   /* Send, tapped: the audio is started here, inside the tap, for the sound that follows a reply that lands. */
   const onTap = (event: MouseEvent<HTMLDivElement>): void => {

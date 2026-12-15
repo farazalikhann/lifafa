@@ -15,6 +15,7 @@ import { useEnter } from "@/templates/shahi-darwaza/useEnter";
 import { useNear } from "@/templates/shahi-darwaza/useNear";
 import type { CardLanguage } from "@/types/card";
 import type { EventDraft } from "@/types/event";
+import { HeldImg } from "@/components/card/HeldArt";
 
 /**
  * One function: its gold icon by the thread, then its name, its day and time,
@@ -42,8 +43,7 @@ function EventCard({
 
   return (
     <li ref={ref} className={`${styles.eventRow} ${entered ? styles.revealIn : ""}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <HeldImg
         src={functionIcon(entry.label)}
         alt=""
         loading="lazy"

@@ -7,6 +7,7 @@ import { mulmulCopy, type MulmulFonts } from "@/templates/mulmul/shared";
 import { useEnter } from "@/templates/mulmul/useEnter";
 import type { CardLanguage } from "@/types/card";
 import type { CustomSection } from "@/types/customSection";
+import { HeldImg } from "@/components/card/HeldArt";
 
 /**
  * The dress code, in a blush chikankari box.
@@ -45,8 +46,7 @@ export default function MulmulDressBox({
         className={`${styles.reveal} ${styles.box} ${opened ? styles.boxIsOpen : ""}`}
         style={{ transitionDelay: opened ? "0ms" : "120ms" }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <HeldImg
           src={ART.boxClosed}
           alt=""
           aria-hidden="true"
@@ -55,8 +55,7 @@ export default function MulmulDressBox({
           draggable={false}
           className={styles.boxClosedPicture}
         />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <HeldImg
           src={ART.boxOpen}
           alt=""
           aria-hidden="true"

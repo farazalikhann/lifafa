@@ -22,15 +22,23 @@ import SideStrips from "@/components/landing/SideStrips";
 export default function PaperTheme({
   children,
   className = "",
+  preloadStrips = true,
 }: {
   children: ReactNode;
   className?: string;
+  /**
+   * Whether the vine's picture is asked for ahead (SideStrips). Off for the
+   * site's 404 (app/not-found.tsx), which Next draws on the server into
+   * every page's payload, shown or not: its hint fetched the vine on every
+   * guest's card and sample, where nothing draws it.
+   */
+  preloadStrips?: boolean;
 }): ReactElement {
   return (
     <div
       className={`lifafa-paper ${paperSans.variable} relative isolate min-h-screen overflow-x-clip ${className}`}
     >
-      <SideStrips />
+      <SideStrips preloaded={preloadStrips} />
       {/* Not straight inside the <div>: see PageSlot. */}
       <PageSlot>{children}</PageSlot>
     </div>

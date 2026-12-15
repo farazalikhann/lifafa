@@ -8,6 +8,7 @@ import { mulmulCopy, mulmulFonts } from "@/templates/mulmul/shared";
 import { useEnter } from "@/templates/mulmul/useEnter";
 import { useNear } from "@/templates/mulmul/useNear";
 import type { CardLanguage } from "@/types/card";
+import { HeldImg } from "@/components/card/HeldArt";
 
 /* The card drawn out of the potli and grown into the panel. */
 const OPEN_MS = 1000;
@@ -444,8 +445,7 @@ export default function MulmulRsvpFrame({
             over as it is drawn out, and folded back to on its way home.
           */}
           <span ref={cardRef} aria-hidden="true" className={styles.potliCard} />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <HeldImg
             src={ART.potli}
             alt=""
             aria-hidden="true"

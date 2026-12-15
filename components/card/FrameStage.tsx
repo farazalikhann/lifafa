@@ -9,6 +9,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
+import { useHeldBelow } from "@/hooks/useCoverOpen";
 import { scratchFrameArt, type FrameArt } from "@/lib/cardDecor";
 import { cardRem } from "@/lib/cardScale";
 import type { ScratchFrame } from "@/types/card";
@@ -152,6 +153,8 @@ export default function FrameStage({
   }, []);
 
   const pct = (value: number): string => `${(value * 100).toFixed(2)}%`;
+  /* Below the card's first screen on a guest's page, the frame waits for the cover. See useHeldBelow. */
+  const held = useHeldBelow();
 
   return (
     /*
@@ -202,7 +205,7 @@ export default function FrameStage({
 
       {/* The frame, on top, so its flowers overlap the edge of whatever is under it. */}
       <img
-        src={art.src}
+        src={held ? undefined : art.src}
         alt=""
         loading={eager ? "eager" : "lazy"}
         decoding="async"

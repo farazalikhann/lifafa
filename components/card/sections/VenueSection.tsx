@@ -12,6 +12,7 @@ import FoldedMap from "@/components/card/FoldedMap";
 import FramedScratch from "@/components/card/FramedScratch";
 import ScratchPanel, { type ScratchConfig } from "@/components/card/ScratchPanel";
 import { useScratchReveal } from "@/components/card/ScratchReveal";
+import { useHeldBelow } from "@/hooks/useCoverOpen";
 import { useInView } from "@/hooks/useInView";
 import {
   REVEAL_BASE,
@@ -140,6 +141,8 @@ export default function VenueSection({
   illustration: VenueArt | null;
 }): ReactElement | null {
   const { ref, isInView } = useInView<HTMLElement>(SECTION_REVEAL_OPTIONS);
+  /* Its painting waits for the cover on a guest's page. See useHeldBelow. */
+  const held = useHeldBelow();
   const shared = useScratchReveal(scratch === null ? undefined : "venue");
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<number | null>(null);
@@ -297,7 +300,7 @@ export default function VenueSection({
       */}
       {illustration !== null ? (
         <img
-          src={illustration.src}
+          src={held ? undefined : illustration.src}
           alt=""
           width={illustration.width}
           height={illustration.height}

@@ -14,6 +14,7 @@ import {
 import { effectiveTheme } from "@/lib/cardTheme";
 import { contactsOf, hasContacts } from "@/lib/contacts";
 import { useCardStill } from "@/hooks/useCardStill";
+import { BelowFirstScreenContext } from "@/hooks/useCoverOpen";
 import GulabClosing from "@/templates/gulab-mahal/Closing";
 import GulabNamesPage from "@/templates/gulab-mahal/NamesPage";
 import GulabPager from "@/templates/gulab-mahal/Pager";
@@ -159,6 +160,8 @@ export default function GulabMahalCard(props: TemplateCardProps): ReactElement {
         <div className="lifafa-card-content relative">
           <GulabNamesPage draft={draft} config={config} language={language} fonts={fonts} />
 
+          {/* Every page after the names waits for a guest's cover. See CoverHoldContext. */}
+          <BelowFirstScreenContext value>
           {/* The scroll is this card's own reveal: the host's scratch panels are not used here. */}
           {on("details") || (on("countdown") && hasCountdown(draft)) ? (
             <GulabScrollPage
@@ -207,6 +210,7 @@ export default function GulabMahalCard(props: TemplateCardProps): ReactElement {
 
           {/* The thanks end the card where nothing follows it; on the guest's page they follow the reply. */}
           {closingNote === "card" ? <GulabClosing draft={draft} config={config} /> : null}
+          </BelowFirstScreenContext>
         </div>
       </div>
     </ScratchRevealProvider>

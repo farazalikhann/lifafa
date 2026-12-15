@@ -13,6 +13,7 @@ import { DAK_FONTS, caps, dakCopy, leading } from "@/templates/dak-ghar/shared";
 import { useReveal } from "@/templates/dak-ghar/useReveal";
 import type { CardLanguage } from "@/types/card";
 import type { EventDraft } from "@/types/event";
+import { HeldImg } from "@/components/card/HeldArt";
 
 /** The hands' angles, for the hour the celebration starts: "19:30" is half past seven. 10:10 without a time. */
 function handAngles(eventTime: string): { hour: number; minute: number } {
@@ -96,8 +97,7 @@ export default function DakGharClock({ draft, language }: { draft: EventDraft; l
         <PageHeading>{copy.countdown.heading}</PageHeading>
 
         <div className={`${styles.clock} ${shown && !dusted ? styles.clockShown : ""}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={ART.clock} alt="" width={460} height={495} loading="lazy" decoding="async" draggable={false} className={styles.clockFace} />
+          <HeldImg src={ART.clock} alt="" width={460} height={495} loading="lazy" decoding="async" draggable={false} className={styles.clockFace} />
           <span aria-hidden="true" className={`${styles.hand} ${styles.hourHand}`} style={{ "--dg-angle": `${angles.hour}deg` } as CSSProperties}>
             <span />
           </span>

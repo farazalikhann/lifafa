@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -13,11 +14,12 @@ import {
   type ReactNode,
 } from "react";
 import { preload } from "react-dom";
-import { CoverOpenContext, CoverReadyContext } from "@/hooks/useCoverOpen";
+import { CoverHoldContext, CoverOpenContext, CoverReadyContext } from "@/hooks/useCoverOpen";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { BurstGateContext, RevealGateContext } from "@/hooks/useRevealGate";
 import { cardCopy } from "@/lib/cardLanguage";
 import { startMusicFromTap } from "@/lib/cardMusic";
+import { COVER_HOLD_ATTRIBUTE, coverHoldReleased, releaseCoverHold, takeCoverHold } from "@/lib/coverHold";
 import { whenCardReady, whenPicturesReady, whenVisible } from "@/lib/cardReady";
 import { getCoverAnimation } from "@/lib/coverAnimations";
 import { fontFamilyOf, getFontPair, namesFaceOf, pairRoleVar } from "@/lib/fontPairs";
@@ -78,16 +80,10 @@ const INVITE_IN_DELAY_MS = 350;
 const INVITE_OUT_MS = 600;
 
 /**
- * How long after the cover appears its recorded sound is fetched, if it has one.
- *
- * Not at once, for two reasons. On the first pass `reducedMotion` is still the
- * server's `false` — the real answer lands in the render straight after
- * hydration — and a guest who will never see the cover should not download its
- * sound; waiting lets that render cancel the fetch before it starts. And the
- * first moments belong to the card's own fonts and images. Still far shorter
- * than anyone takes to read a name and tap.
+ * How long the hold on the card's lower pictures outlasts the cover's wait at
+ * most, if the page is never idle in between. See CoverHoldContext.
  */
-const SOUND_PRELOAD_DELAY_MS = 300;
+const HOLD_IDLE_TIMEOUT_MS = 2000;
 
 /**
  * The longest the cover waits for the first screen's fonts and pictures before
@@ -463,6 +459,7 @@ export default function CoverShell({
   fontPairId,
   language,
   topClearance,
+  holdBelow = false,
   renderVisual,
   children,
 }: {
@@ -511,6 +508,12 @@ export default function CoverShell({
    * whole height above the words, as it always had.
    */
   topClearance?: string;
+  /**
+   * A guest's page: the card's pictures below its first screen are held back
+   * until the cover is tapped, or the page is idle once it is drawn. See
+   * CoverHoldContext. Off for the editor's preview, which holds nothing.
+   */
+  holdBelow?: boolean;
   renderVisual?: (state: CoverVisualState) => ReactNode;
   children: ReactNode;
 }): ReactElement {
@@ -575,6 +578,44 @@ export default function CoverShell({
   */
   const [ready, setReady] = useState<boolean>(false);
   const cardRef = useRef<HTMLDivElement>(null);
+
+  /*
+    The hold on the card's lower pictures, its reply's sounds and the demo's
+    links (see CoverHoldContext): on in the server's HTML, and let go once a
+    page, at the tap, a Skip, or the first idle moment after the wait. A cover
+    mounted after that (a Replay) holds nothing.
+  */
+  const [holding, setHolding] = useState<boolean>(() => holdBelow && hasCover && !coverHoldReleased());
+
+  /* Taken as the cover mounts, for the page's links outside it; only ever let go by letHoldGo. */
+  useLayoutEffect(() => {
+    if (holding) {
+      takeCoverHold();
+    }
+  }, [holding]);
+
+  /*
+    In a transition: the parts it lets go are under the cover, and at a tap
+    they must not hold up the cover's first frame.
+  */
+  const letHoldGo = useCallback((): void => {
+    releaseCoverHold();
+    startTransition(() => setHolding(false));
+  }, []);
+
+  useEffect(() => {
+    if (!holding || !ready) {
+      return;
+    }
+
+    if (typeof window.requestIdleCallback === "function") {
+      const idle = window.requestIdleCallback(letHoldGo, { timeout: HOLD_IDLE_TIMEOUT_MS });
+      return () => window.cancelIdleCallback(idle);
+    }
+
+    const timer = window.setTimeout(letHoldGo, 300);
+    return () => window.clearTimeout(timer);
+  }, [holding, ready, letHoldGo]);
 
   /*
     Kept waiting past SLOW_LOAD_MS, for a cover with something to say then
@@ -773,6 +814,8 @@ export default function CoverShell({
     }
 
     tappedRef.current = true;
+    /* The card is on its way: what was held below it comes now, if it has not already. */
+    letHoldGo();
 
     const layer = layerRef.current;
 
@@ -928,6 +971,7 @@ export default function CoverShell({
     enterFullscreen();
     /* Skipped while the screen settles after a tap: that open is called off. */
     tappedRef.current = true;
+    letHoldGo();
     cancelSettleRef.current?.();
     cancelSettleRef.current = null;
     clearTimer();
@@ -939,7 +983,7 @@ export default function CoverShell({
     }
 
     setPhase("open");
-  }, [clearTimer, reducedMotion]);
+  }, [clearTimer, letHoldGo, reducedMotion]);
 
   /** A timer outliving the component would call setState on a dead tree. */
   useEffect(() => clearTimer, [clearTimer]);
@@ -1037,40 +1081,35 @@ export default function CoverShell({
     handleOpen plays it, so a cover that will open in silence downloads
     nothing. Nothing waits for it: if it is not ready at the tap, the cover
     opens without it.
+
+    Asked for once the wait is over and the cover is drawn, not before: the
+    wait is for the cover's pictures and the first screen, and a slow line
+    gives them all it has. By then `reducedMotion` is the guest's real
+    setting, so a cover that will open in silence never fetches it. A guest
+    reads the names and the prompt before tapping, which is time enough for a
+    file this small.
   */
   useEffect(() => {
-    if (phase !== "closed" || reducedMotion || durationMs <= 0) {
+    if (phase !== "closed" || !ready || reducedMotion || durationMs <= 0) {
       return;
     }
 
-    let idle: number | null = null;
-    const timer = window.setTimeout(() => {
-      preloadCoverSound(option.sound);
+    preloadCoverSound(option.sound);
 
-      /*
-        And the audio context it will play in, built now, in an idle moment
-        while the guest reads the cover, rather than in the tap: building one
-        is slow on a slow phone and held the tap's first frame. The tap only
-        starts it. See warmCoverSound.
-      */
-      idle =
-        typeof window.requestIdleCallback === "function"
-          ? window.requestIdleCallback(() => warmCoverSound(option.sound), { timeout: 2000 })
-          : window.setTimeout(() => warmCoverSound(option.sound), 200);
-    }, SOUND_PRELOAD_DELAY_MS);
+    /*
+      And the audio context it will play in, built now, in an idle moment
+      while the guest reads the cover, rather than in the tap: building one
+      is slow on a slow phone and held the tap's first frame. The tap only
+      starts it. See warmCoverSound.
+    */
+    if (typeof window.requestIdleCallback === "function") {
+      const idle = window.requestIdleCallback(() => warmCoverSound(option.sound), { timeout: 2000 });
+      return () => window.cancelIdleCallback(idle);
+    }
 
-    return () => {
-      window.clearTimeout(timer);
-
-      if (idle !== null) {
-        if (typeof window.cancelIdleCallback === "function") {
-          window.cancelIdleCallback(idle);
-        } else {
-          window.clearTimeout(idle);
-        }
-      }
-    };
-  }, [phase, reducedMotion, durationMs, option.sound]);
+    const timer = window.setTimeout(() => warmCoverSound(option.sound), 200);
+    return () => window.clearTimeout(timer);
+  }, [phase, ready, reducedMotion, durationMs, option.sound]);
 
   /*
     The cover is a full viewport layer, so the page behind it must not scroll:
@@ -1165,9 +1204,12 @@ export default function CoverShell({
           {/* Earlier still: the wait is over and the cover is drawn. See hooks/useCoverOpen.ts. */}
           <CoverReadyContext value={!covered || ready}>
             <BurstGateContext value={!covered || burstLetGo}>
-              <div ref={cardRef} className="contents" inert={covered}>
-                {children}
-              </div>
+              {/* What is below the card's first screen waits for the cover. See CoverHoldContext. */}
+              <CoverHoldContext value={covered && holding}>
+                <div ref={cardRef} className="contents" inert={covered}>
+                  {children}
+                </div>
+              </CoverHoldContext>
             </BurstGateContext>
           </CoverReadyContext>
         </CoverOpenContext>
@@ -1187,6 +1229,8 @@ export default function CoverShell({
           lang={copy.lang}
           data-phase={phase}
           data-animation={option.id}
+          /* For the page's own read of the hold, which must agree with this HTML. See lib/coverHold.ts. */
+          {...(holding ? { [COVER_HOLD_ATTRIBUTE]: "" } : {})}
           /*
             The ground is the card's own background, not cream.
 

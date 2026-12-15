@@ -14,6 +14,7 @@ import { SOUND } from "@/templates/dak-ghar/sounds";
 import { useReveal } from "@/templates/dak-ghar/useReveal";
 import type { CardLanguage } from "@/types/card";
 import type { EventDraft } from "@/types/event";
+import { HeldImg } from "@/components/card/HeldArt";
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 /* One step through the pile (the stylesheet's transition takes as long). */
@@ -65,8 +66,7 @@ function StampFace({ entry, index, language }: { entry: TimelineEntry; index: nu
 
   return (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <HeldImg
         src={STAMP_ART[kind]}
         alt=""
         width={480}

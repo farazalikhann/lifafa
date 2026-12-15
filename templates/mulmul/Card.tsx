@@ -6,7 +6,7 @@ import { ScratchRevealProvider } from "@/components/card/ScratchReveal";
 import WeatherPanel from "@/components/card/WeatherPanel";
 import ContactSection from "@/components/card/sections/ContactSection";
 import CustomSection from "@/components/card/sections/CustomSection";
-import { useCoverReady } from "@/hooks/useCoverOpen";
+import { BelowFirstScreenContext, useCoverReady } from "@/hooks/useCoverOpen";
 import { cardLanguage } from "@/lib/cardLanguage";
 import { hasCountdown, hasCustomContent } from "@/lib/cardSections";
 import { effectiveTheme } from "@/lib/cardTheme";
@@ -177,6 +177,9 @@ export default function MulmulCard(props: TemplateCardProps): ReactElement {
     }
   };
 
+  /* Whether the next section drawn is the card's first screen. */
+  let firstScreen = true;
+
   return (
     <ScratchRevealProvider persistKey={scratchKey} concealed="none">
       <div
@@ -209,13 +212,21 @@ export default function MulmulCard(props: TemplateCardProps): ReactElement {
           {inOrder(config.blocks, dressBlock).map((block) => {
             const drawn = section(block);
 
-            return drawn === null ? null : (
+            if (drawn === null) {
+              return null;
+            }
+
+            /* Every section after the first screen's waits for a guest's cover. See CoverHoldContext. */
+            const below = !firstScreen;
+            firstScreen = false;
+
+            return (
               <div
                 key={block.kind === "custom" ? block.section.id : block.id}
                 data-mm-block={block === dressBlock ? "dress" : block.kind === "custom" ? "custom" : block.id}
                 className={styles.block}
               >
-                {drawn}
+                <BelowFirstScreenContext value={below}>{drawn}</BelowFirstScreenContext>
               </div>
             );
           })}

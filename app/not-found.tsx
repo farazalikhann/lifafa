@@ -22,7 +22,12 @@ export const metadata: Metadata = {
  */
 export default function NotFound(): ReactElement {
   return (
-    <PaperTheme>
+    /*
+      No early hint for the vine: this page is drawn into every page's payload,
+      and its hint fetched the vine on every guest's card. The stylesheet still
+      draws it here.
+    */
+    <PaperTheme preloadStrips={false}>
       <main className="relative flex min-h-screen flex-col">
         <div
           aria-hidden="true"

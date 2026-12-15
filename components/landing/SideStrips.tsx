@@ -19,7 +19,7 @@ const WIDE = "(min-width: 640px)";
  * strip waiting on that row while the page hydrated (React error #418 on
  * /create; see PageSlot).
  */
-export default function SideStrips(): ReactElement {
+export default function SideStrips({ preloaded = true }: { preloaded?: boolean }): ReactElement {
   /*
     AT LOW PRIORITY. The strips run the page's full height, so a browser
     counted their picture as in view and fetched it at high priority, beside
@@ -28,8 +28,10 @@ export default function SideStrips(): ReactElement {
     is this same download; each preload carries the widths its file is drawn
     at, so a phone never fetches the wide one.
   */
-  preload(VINE_PHONE, { as: "image", fetchPriority: "low", media: `not all and ${WIDE}` });
-  preload(VINE, { as: "image", fetchPriority: "low", media: WIDE });
+  if (preloaded) {
+    preload(VINE_PHONE, { as: "image", fetchPriority: "low", media: `not all and ${WIDE}` });
+    preload(VINE, { as: "image", fetchPriority: "low", media: WIDE });
+  }
 
   return (
     <>

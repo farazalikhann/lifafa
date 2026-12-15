@@ -11,6 +11,7 @@ import { gulabCopy, scriptLeading, type GulabFonts } from "@/templates/gulab-mah
 import { useFitInside } from "@/templates/gulab-mahal/useFitInside";
 import type { CardLanguage } from "@/types/card";
 import type { EventDraft } from "@/types/event";
+import { HeldImg } from "@/components/card/HeldArt";
 
 const pc = (share: number): string => `${(share * 100).toFixed(1)}%`;
 
@@ -114,8 +115,7 @@ export default function GulabVenuePage({
           }}
         />
 
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <HeldImg
           src={ART.venueArch}
           alt=""
           loading="lazy"

@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactElement, ReactNode } from "react";
+import { HeldImg, HeldMask } from "@/components/card/HeldArt";
 import {
   calligraphyAlt,
   calligraphyAspect,
@@ -316,8 +317,9 @@ export function cordPath(
  * screen and is preloaded besides.
  */
 export function imageOrnament(src: string, aspect: number): Ornament {
+  /* Held while the cover waits, when it is below the card's first screen. See HeldImg. */
   const Picture: Ornament = ({ size = DEFAULT_SIZE, className, style }) => (
-    <img
+    <HeldImg
       src={src}
       alt=""
       aria-hidden="true"
@@ -352,8 +354,10 @@ export function imageOrnament(src: string, aspect: number): Ornament {
  * `className` hands sizing to CSS, and the shape keeps its own proportions.
  */
 export function maskOrnament(mask: string, aspect: number): Ornament {
+  /* Held like a picture, hidden with its box, while the cover waits. See HeldMask. */
   const Shape: Ornament = ({ size = DEFAULT_SIZE, className, style }) => (
-    <span
+    <HeldMask
+      mask={mask}
       aria-hidden="true"
       className={className ?? "block"}
       style={{
@@ -363,8 +367,6 @@ export function maskOrnament(mask: string, aspect: number): Ornament {
           ? { width: Math.round(aspect >= 1 ? size : size * aspect) }
           : null),
         backgroundColor: "currentColor",
-        WebkitMaskImage: `url(${mask})`,
-        maskImage: `url(${mask})`,
         WebkitMaskSize: "100% 100%",
         maskSize: "100% 100%",
         WebkitMaskRepeat: "no-repeat",

@@ -28,7 +28,17 @@ export const SOUND = {
 
 export const SOUND_LEAD_MS = 60;
 
-const ALL_SOUNDS: readonly string[] = Object.values(SOUND);
+/*
+  What the cover waits for: the sounds of the tap, the date slip and its
+  postmark, and the letter landing on the first screen (the stamps and the
+  telegram further down play that one again). The reply's two are fetched by
+  the reply itself once the cover has let go of the card (RsvpFrame.tsx), so
+  they never share the line with the cover's pictures.
+*/
+const COVER_SOUNDS: readonly string[] = [SOUND.tap, SOUND.slip, SOUND.stamp, SOUND.whoosh];
+
+/** The paper plane and the note it drops, played only once a reply is sent. */
+export const REPLY_SOUNDS: readonly string[] = [SOUND.plane, SOUND.noteDrop];
 
 /*
   The faces the cover and the first page are lettered in (DAK_FONTS, and the
@@ -72,12 +82,12 @@ function reducedMotion(): boolean {
 }
 
 /**
- * What the cover waits for besides its pictures: its faces, and every sound
- * on the card (none under reduced motion, which plays none). A sound that
- * fails is let through; the card plays without it.
+ * What the cover waits for besides its pictures: its faces, and the sounds of
+ * the cover and the first screen (none under reduced motion, which plays
+ * none). A sound that fails is let through; the card plays without it.
  */
 export function coverExtrasReady(): Promise<void> {
   /* The audio context too, built while the cover waits, so the tap only has to start it. */
   warmEffectSounds();
-  return Promise.all([facesReady(), reducedMotion() ? undefined : loadEffectSounds(ALL_SOUNDS)]).then(() => undefined);
+  return Promise.all([facesReady(), reducedMotion() ? undefined : loadEffectSounds(COVER_SOUNDS)]).then(() => undefined);
 }

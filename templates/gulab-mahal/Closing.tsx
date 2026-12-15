@@ -10,6 +10,7 @@ import GulabPage from "@/templates/gulab-mahal/Page";
 import { gulabCopy, gulabFonts, scriptLeading } from "@/templates/gulab-mahal/shared";
 import type { CardConfig } from "@/types/card";
 import type { EventDraft } from "@/types/event";
+import { HeldImg } from "@/components/card/HeldArt";
 
 const pc = (share: number): string => `${(share * 100).toFixed(2)}%`;
 
@@ -96,14 +97,12 @@ export default function GulabClosing({
       <div className={`${styles.gift} ${styles.rise}`} style={{ "--box-aspect": String(BOX_ASPECT) } as CSSProperties}>
         <div className={styles.giftBox}>
           <Shadow src={ART.shadow.box} aspect={BOX_ASPECT} drop={0.03} />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={ART.box} alt="" loading="lazy" decoding="async" draggable={false} className={styles.giftArt} />
+          <HeldImg src={ART.box} alt="" loading="lazy" decoding="async" draggable={false} className={styles.giftArt} />
 
           {/* The petals, waiting in the opening. */}
           <div aria-hidden="true" className={styles.giftRain}>
             {RAIN.map((drop, index) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <HeldImg
                 key={index}
                 src={ART.petals[drop.petal]}
                 alt=""
@@ -129,8 +128,7 @@ export default function GulabClosing({
             ))}
           </div>
 
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <HeldImg
             src={ART.lid}
             alt=""
             loading="lazy"
@@ -139,8 +137,7 @@ export default function GulabClosing({
             className={styles.giftLid}
             style={{ top: pc(GIFT.lidTop * BOX_ASPECT), height: pc(GIFT.lidHeight * BOX_ASPECT) }}
           />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <HeldImg
             src={ART.bow}
             alt=""
             loading="lazy"

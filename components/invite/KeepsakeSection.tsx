@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import BorderInset from "@/components/invite/BorderInset";
+import { useHeldBelow } from "@/hooks/useCoverOpen";
 import { cardCopy } from "@/lib/cardLanguage";
 import { DISPLAY_FACE } from "@/lib/fontPairs";
 import {
@@ -87,6 +88,8 @@ export default function KeepsakeSection({
   fileTitle: string;
 }): ReactElement {
   const copy = cardCopy(language).keepsake;
+  /* At the very end of the card: its picture waits for the cover. See useHeldBelow. */
+  const held = useHeldBelow();
   const [preparing, setPreparing] = useState<boolean>(false);
   /* Which line of help to show, once the button has been used. */
   const [hint, setHint] = useState<"none" | "sheet" | "ios">("none");
@@ -178,7 +181,7 @@ export default function KeepsakeSection({
       >
         {art ? (
         <img
-          src={ART}
+          src={held ? undefined : ART}
           alt=""
           width={ART_WIDTH}
           height={ART_HEIGHT}

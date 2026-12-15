@@ -4,6 +4,7 @@ import Link from "next/link";
 import LinkPending from "@/components/landing/LinkPending";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { clarityEvent } from "@/lib/clarity";
+import { usePageHeld } from "@/lib/coverHold";
 import { withAdParamsPath } from "@/lib/inAppBrowser";
 import { formatPrice } from "@/lib/pricing";
 import Rupees from "@/components/type/Rupees";
@@ -162,6 +163,8 @@ export default function DemoCreateBar({
 }): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
   const shown = usePastCover();
+  /* Its links are not prefetched while the card's cover holds the line for its own pictures. See lib/coverHold.ts. */
+  const held = usePageHeld();
   /* The tags from the page's own address: after hydration, so the server's HTML and the first render agree. */
   const [tagged, setTagged] = useState(false);
   const href = (path: string): string => (tagged ? withArrivalTags(path) : path);
@@ -240,6 +243,7 @@ export default function DemoCreateBar({
         <div className="flex gap-2">
           <Link
             href={href(exploreHref)}
+            prefetch={held ? false : undefined}
             data-demo-explore=""
             onClick={() => clarityEvent("demo_explore_click")}
             className={`${button} border border-[var(--lifafa-marigold)] text-[var(--lifafa-cream)]`}
@@ -250,6 +254,7 @@ export default function DemoCreateBar({
           {makeHref === null ? null : (
             <Link
               href={href(makeHref)}
+              prefetch={held ? false : undefined}
               data-demo-create=""
               onClick={() => clarityEvent("demo_make_click")}
               className={`${button} bg-[var(--lifafa-marigold)] text-[var(--lifafa-ink)] shadow-[0_6px_18px_-8px_rgba(0,0,0,0.6)]`}

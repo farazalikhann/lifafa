@@ -16,6 +16,7 @@ import Watermark, {
   WATERMARK_PILL_SELECTOR,
 } from "@/components/card/Watermark";
 import CoverShell from "@/components/invite/CoverShell";
+import { BelowFirstScreenContext } from "@/hooks/useCoverOpen";
 import CoverVisual from "@/components/invite/covers/CoverVisual";
 import InvitedCue from "@/components/invite/InvitedCue";
 import { borderFootDepth } from "@/components/card/decor/BorderFrame";
@@ -467,6 +468,8 @@ export default function InviteExperience({
         topClearance={
           switchable ? LANGUAGE_SWITCH_CLEARANCE : "var(--lifafa-preview-h, 0px)"
         }
+        /* A guest's page: what is below the card's first screen waits for the cover. */
+        holdBelow
         renderVisual={(state) =>
           TemplateCoverVisual !== undefined ? (
             <TemplateCoverVisual {...state} draft={draft} config={config} />
@@ -609,6 +612,11 @@ export default function InviteExperience({
           )}
 
           {/*
+            Everything after the card is below its first screen, so its
+            pictures wait for the cover. See CoverHoldContext.
+          */}
+          <BelowFirstScreenContext value>
+          {/*
             Nothing at all when the host switched replies off: no heading, no
             empty box, no line explaining the absence. The card simply ends where
             the host's last section ends, which is what a card sent only to share
@@ -712,6 +720,7 @@ export default function InviteExperience({
               art={templatePage?.keepsakeArt ?? true}
             />
           ) : null}
+          </BelowFirstScreenContext>
 
           {/*
             THE ONE BORDER, for the whole page.

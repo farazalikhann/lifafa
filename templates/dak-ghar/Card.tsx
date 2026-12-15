@@ -5,6 +5,7 @@ import MusicToggle from "@/components/card/MusicToggle";
 import { ScratchRevealProvider } from "@/components/card/ScratchReveal";
 import WeatherPanel from "@/components/card/WeatherPanel";
 import { useCardStill } from "@/hooks/useCardStill";
+import { BelowFirstScreenContext } from "@/hooks/useCoverOpen";
 import { useRevealGate } from "@/hooks/useRevealGate";
 import { cardLanguage } from "@/lib/cardLanguage";
 import { hasCountdown, hasCustomContent, hasFamily, hasMessage } from "@/lib/cardSections";
@@ -119,6 +120,9 @@ export default function DakGharCard(props: TemplateCardProps): ReactElement {
     }
   };
 
+  /* Whether the next section drawn is the card's first screen. */
+  let firstScreen = true;
+
   return (
     <ScratchRevealProvider persistKey={invite.url === null ? null : invite.code} concealed="none">
       <div lang={language} className={`${styles.root} relative ${pagewide ? "" : "isolate"}`}>
@@ -146,8 +150,19 @@ export default function DakGharCard(props: TemplateCardProps): ReactElement {
         <div className={`lifafa-card-content relative z-10 ${styles.column}`}>
           {config.blocks.map((block) => {
             const drawn = section(block);
-            return drawn === null ? null : (
-              <div key={block.kind === "custom" ? block.section.id : block.id}>{drawn}</div>
+
+            if (drawn === null) {
+              return null;
+            }
+
+            /* Every section after the first screen's waits for a guest's cover. See CoverHoldContext. */
+            const below = !firstScreen;
+            firstScreen = false;
+
+            return (
+              <div key={block.kind === "custom" ? block.section.id : block.id}>
+                <BelowFirstScreenContext value={below}>{drawn}</BelowFirstScreenContext>
+              </div>
             );
           })}
         </div>

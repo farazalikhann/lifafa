@@ -10,6 +10,7 @@ import { useEnter } from "@/templates/mulmul/useEnter";
 import { useNear } from "@/templates/mulmul/useNear";
 import type { CardLanguage } from "@/types/card";
 import type { EventDraft } from "@/types/event";
+import { HeldImg } from "@/components/card/HeldArt";
 
 /** How long the book is on screen before its haveli rises by itself. */
 const RISE_AFTER_MS = 900;
@@ -122,8 +123,7 @@ export default function MulmulVenue({
           className={`${styles.reveal} ${styles.book} ${up ? styles.bookUp : ""}`}
           style={{ ...geometry, transitionDelay: "120ms" }}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <HeldImg
             src={ART.bookBlank}
             alt=""
             aria-hidden="true"
@@ -133,8 +133,7 @@ export default function MulmulVenue({
             className={styles.bookPicture}
           />
           <div aria-hidden="true" className={styles.popup}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <HeldImg
               src={ART.book}
               alt=""
               loading="lazy"

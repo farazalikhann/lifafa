@@ -9,6 +9,7 @@ import { darwazaCopy, darwazaFonts, scriptLeading } from "@/templates/shahi-darw
 import { useEnter } from "@/templates/shahi-darwaza/useEnter";
 import type { CardConfig } from "@/types/card";
 import type { EventDraft } from "@/types/event";
+import { HeldImg } from "@/components/card/HeldArt";
 
 /**
  * The card's last words, over the courtyard at night: a garland across the
@@ -33,8 +34,7 @@ export default function ShahiDarwazaClosing({
 
   return (
     <section ref={ref} lang={language} className={`${styles.night} ${styles.closingNight} ${entered ? styles.revealIn : ""}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <HeldImg
         src={ART.nightCourtyard}
         alt=""
         loading="lazy"
@@ -43,8 +43,7 @@ export default function ShahiDarwazaClosing({
         className={styles.nightPicture}
       />
       <span aria-hidden="true" className={styles.nightScrim} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <HeldImg
         src={ART.garland}
         alt=""
         loading="lazy"

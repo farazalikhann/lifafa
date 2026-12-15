@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactElement } from "react";
+import { useHeldBelow } from "@/hooks/useCoverOpen";
 import { useInView } from "@/hooks/useInView";
 import { coupleOf, familyBlocks, type FamilyBlock } from "@/lib/cardSections";
 import {
@@ -135,6 +136,8 @@ function CoupleCard({
     threshold: 0.3,
     rootMargin: "0px",
   });
+  /* Below the card's first screen: its pictures wait for the cover on a guest's page. */
+  const held = useHeldBelow();
   /* The groom's figure stands on the left of his card, the bride's on the right of hers. */
   const figureFirst = role === "groom";
   const devanagari = copy.script === "devanagari";
@@ -143,7 +146,7 @@ function CoupleCard({
 
   const picture = illustration ? (
     <img
-      src={coupleFigure(traditionId, role)}
+      src={held ? undefined : coupleFigure(traditionId, role)}
       alt=""
       loading="lazy"
       decoding="async"
@@ -160,7 +163,7 @@ function CoupleCard({
   ) : (
     <span className="relative flex aspect-square w-[38cqw] max-w-[9.5rem] shrink-0 items-center justify-center @max-[17.5rem]:w-[46cqw]">
       <img
-        src={COUPLE_MONOGRAM}
+        src={held ? undefined : COUPLE_MONOGRAM}
         alt=""
         loading="lazy"
         decoding="async"
@@ -208,7 +211,7 @@ function CoupleCard({
         {CORNERS.map((corner) => (
           <img
             key={corner.flip}
-            src={COUPLE_CORNER}
+            src={held ? undefined : COUPLE_CORNER}
             alt=""
             aria-hidden="true"
             loading="lazy"
