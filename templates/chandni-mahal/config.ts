@@ -88,10 +88,9 @@ const COVER_OPTION: CoverAnimationOption = {
  * A CARD FOR EVERY WEDDING: no symbol of any faith on it, and no floating
  * diyas. Its sample is the Hindu wedding.
  *
- * NOT IN THE GALLERY YET (listed: false in templates/premium.ts): /create
- * sends a link to it back to the gallery, and its demo's buttons open the
- * gallery, until it is reviewed. It is in the Premium Collection at the
- * Premium price, and seen at /demo/chandni-mahal.
+ * IN THE PREMIUM COLLECTION at the Premium price (listed in
+ * templates/premium.ts): in the /create gallery, and the landing page's
+ * carousel plays its recorded opening. Its demo is /demo/chandni-mahal.
  */
 export const CHANDNI_MAHAL: TemplateConfig = {
   creditInk: "accent",

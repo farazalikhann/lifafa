@@ -82,11 +82,11 @@ export const MULMUL_LISTING = {
   preview: mulmulPreview,
 } as const satisfies TemplateListing;
 
-/* Not in the gallery, nor the home page's carousel, until it is reviewed: seen at /demo/chandni-mahal. */
+/* In the /create gallery and the home page's carousel, which plays its recorded opening. */
 export const CHANDNI_MAHAL_LISTING = {
   id: "chandni-mahal",
   name: "Chandni Mahal",
-  listed: false,
+  listed: true,
   collection: "premium",
   price: PREMIUM_PRICE_PAISE,
   preview: chandniMahalPreview,
