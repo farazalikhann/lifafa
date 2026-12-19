@@ -13,6 +13,7 @@ import { KESRI_ANAND_KARAJ } from "@/templates/kesri-anand-karaj/config";
 import { LOTUS_BLUSH } from "@/templates/lotus-blush/config";
 import { MAROON_ROYAL } from "@/templates/maroon-royal/config";
 import { MIDNIGHT_LANTERN } from "@/templates/midnight-lantern/config";
+import { MONISHA_IVORY } from "@/templates/monisha-ivory/config";
 import { MULMUL } from "@/templates/mulmul/config";
 import { NIKAH_BLUSH } from "@/templates/nikah-blush/config";
 import { PREMIUM_LISTINGS } from "@/templates/premium";
@@ -51,6 +52,7 @@ export const TEMPLATES: readonly TemplateConfig[] = [
   LOTUS_BLUSH,
   BODHI_IVORY,
   IVORY_CHAPEL,
+  MONISHA_IVORY,
   CLASSIC_TEMPLATE,
 ];
 
