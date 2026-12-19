@@ -534,6 +534,23 @@ export interface CardConfig {
    * Absent on every other card.
    */
   topGreeting?: CardTopGreeting;
+  /**
+   * The couple's own photographs, for a template with a place for them
+   * (Monisha Ivory's "Our Story"). Set per card by Lifafa, never by the
+   * editor, and carried across a save like `topImage`. Read through
+   * cardStoryPhotos in lib/cardStoryPhotos.ts, which draws only files this
+   * site or its own storage serves. Absent on every other card.
+   */
+  storyPhotos?: readonly CardStoryPhoto[];
+}
+
+export interface CardStoryPhoto {
+  /** A path under /card-art/, or a public address in this project's Supabase Storage. */
+  src: string;
+  /** Read out in its place. */
+  alt: string;
+  /** Which part of it the frame keeps, as CSS object-position: "50% 25%". The upper middle when absent. */
+  position?: string;
 }
 
 export interface CardTopGreeting {

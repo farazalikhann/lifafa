@@ -121,6 +121,8 @@ export const BGM_STARTING_DEFAULTS: Readonly<Record<string, BgmTrackId>> = {
   mulmul: "soft-sitar",
   /* Not in 0024's seed, which came before it: with no row it plays this, until a row is stored for it. */
   "chandni-mahal": "royal-shehnai",
+  /* Nor is this one, made for one wedding that brings its own song: this plays until that is in. */
+  "monisha-ivory": "festive-shubh",
   "gulab-mahal": "soft-sitar",
   "dak-ghar": "santoor-morning",
   "nikah-blush": "nikah-instrumental",
