@@ -11,6 +11,7 @@ import {
   requestedLanguage,
 } from "@/lib/cardTranslation";
 import { getGuestEvent } from "@/lib/db/inviteEvent";
+import { withFirstFunctionName } from "@/lib/firstFunction";
 import { sampleEvent } from "@/lib/templateSamples";
 import { serverSiteOrigin } from "@/lib/serverSiteOrigin";
 import { inviteUrl } from "@/lib/siteUrl";
@@ -114,7 +115,7 @@ export async function GET(
 
   const entry =
     fn === null
-      ? calendarEvent(draft, config.occasionId, invite, language)
+      ? calendarEvent(withFirstFunctionName(draft, config), config.occasionId, invite, language)
       : functionCalendarEvent(draft, fn, config.occasionId, invite, language);
 
   /* No date, so no calendar entry; the card shows no button for this either. */

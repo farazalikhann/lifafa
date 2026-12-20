@@ -12,6 +12,7 @@ import { cardLanguage } from "@/lib/cardLanguage";
 import { hasCustomContent } from "@/lib/cardSections";
 import { effectiveTheme } from "@/lib/cardTheme";
 import { hasContacts } from "@/lib/contacts";
+import { withFirstFunctionName } from "@/lib/firstFunction";
 import MonishaIvoryClosing from "@/templates/monisha-ivory/Closing";
 import MonishaIvoryCountdown from "@/templates/monisha-ivory/Countdown";
 import MonishaIvoryFestivities from "@/templates/monisha-ivory/Festivities";
@@ -109,6 +110,8 @@ export default function MonishaIvoryCard(props: TemplateCardProps): ReactElement
   const fonts = ivoryFonts(config.style.fontPairId);
   const band = sizing === "viewport" ? "100dvh" : `${frameHeight}px`;
   const musicUrl = config.musicUrl ?? null;
+  /* For the calendar entry and the list of functions alone. */
+  const functionDraft = withFirstFunctionName(draft, config);
   const pagewide = ground === "page";
   const scratchKey = invite.url === null ? null : invite.code;
   const isOn = (id: CardSectionId): boolean =>
@@ -136,7 +139,7 @@ export default function MonishaIvoryCard(props: TemplateCardProps): ReactElement
       case "countdown":
         return (
           <MonishaIvoryCountdown
-            draft={draft}
+            draft={functionDraft}
             language={language}
             occasionId={config.occasionId}
             invite={invite}
@@ -145,7 +148,7 @@ export default function MonishaIvoryCard(props: TemplateCardProps): ReactElement
           />
         );
       case "timeline":
-        return <MonishaIvoryFestivities draft={draft} language={language} fonts={fonts} />;
+        return <MonishaIvoryFestivities draft={functionDraft} language={language} fonts={fonts} />;
       case "story":
         /* Not on paper, where each sheet is this card again with one section on it. */
         return still ? null : <MonishaIvoryStory config={config} language={language} fonts={fonts} />;
