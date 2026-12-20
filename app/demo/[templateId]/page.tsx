@@ -4,8 +4,8 @@ import type { ReactElement } from "react";
 import DemoViewContent from "@/components/analytics/DemoViewContent";
 import DemoCreateBar, { DEMO_CREATE_BAR_SELECTOR } from "@/components/invite/DemoCreateBar";
 import CardFontsEarly from "@/components/invite/CardFontsEarly";
-import InviteExperience from "@/components/invite/InviteExperience";
 import SampleBanner from "@/components/invite/SampleBanner";
+import SampleExperience from "@/components/invite/SampleExperience";
 import { demoCardMusic } from "@/lib/cards/music";
 import { demoBarReviews } from "@/lib/reviews/pinned";
 import { canonicalSiteOrigin } from "@/lib/siteUrl";
@@ -34,10 +34,14 @@ import { TEMPLATES, findTemplate } from "@/templates/registry";
  * the price, "Make this card" and "Explore more designs" (DemoCreateBar),
  * under a line of the pinned reviews. Those are read when the page is built,
  * and it is built again after any admin change to a review
- * (lib/reviews/pinned.ts), so it stays a static page.
+ * (lib/reviews/pinned.ts) and every hour, so that the sample's dates stay
+ * ahead of today (lib/sampleDates.ts): it stays a static page.
  * Clarity records it (lib/clarity.ts), and the Meta pixel runs here: a
  * PageView, and a ViewContent for the template (lib/metaPixel.ts).
  */
+
+/* Built again at most this often, in seconds: the sample's dates move with the week. */
+export const revalidate = 3600;
 
 type DemoParams = { params: Promise<{ templateId: string }> };
 
@@ -106,7 +110,7 @@ export default async function TemplateDemoPage({
         tone={tone}
         start={{ href: startHref, pricePaise: template.price }}
       />
-      <InviteExperience
+      <SampleExperience
         event={event}
         initialLanguage={event.config.language}
         linkLanguage={null}

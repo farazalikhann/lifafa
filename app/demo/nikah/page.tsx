@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import type { ReactElement } from "react";
 import CardFontsEarly from "@/components/invite/CardFontsEarly";
-import InviteExperience from "@/components/invite/InviteExperience";
 import SampleBanner from "@/components/invite/SampleBanner";
+import SampleExperience from "@/components/invite/SampleExperience";
 import { demoCardMusic } from "@/lib/cards/music";
 import {
   DEMO_CHECKIN_TOKEN,
   DEMO_NIKAH,
   DEMO_NIKAH_GROUND,
   DEMO_NIKAH_PATH,
+  demoNikah,
 } from "@/lib/demoCards";
 import { canonicalSiteOrigin } from "@/lib/siteUrl";
 import { sampleStripTone } from "@/lib/stripTone";
@@ -22,7 +23,8 @@ import { sampleStripTone } from "@/lib/stripTone";
  * one in lib/demoCards.ts and no other, so the page is built once and served
  * to everyone. The one thing read for it is its design's music (Classic's,
  * lib/cards/music.ts), as it is built, and it is built again after each save
- * of /admin/cards.
+ * of /admin/cards, and every hour, so its dates stay ahead of today
+ * (lib/sampleDates.ts).
  *
  * A reply is answered as a real one is, pass and all, and goes nowhere: see
  * `sample` on InviteExperience.
@@ -34,6 +36,9 @@ import { sampleStripTone } from "@/lib/stripTone";
 const TITLE = "Sample Nikah invitation: Ayaan Siddiqui & Zoya Rizvi";
 const DESCRIPTION =
   "Open a sample digital Nikah invitation made with Lifafa: a curtain reveal, Bismillah and dua, the couple, a countdown, the venue with directions, every function and a reply form.";
+
+/* Built again at most this often, in seconds: its dates move with the week. */
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -50,7 +55,7 @@ export const metadata: Metadata = {
 export default async function DemoNikahPage(): Promise<ReactElement> {
   const { language } = DEMO_NIKAH.config;
   /* Its design's music after the cover's tap, as a guest's card has. */
-  const event = { ...DEMO_NIKAH, config: await demoCardMusic(DEMO_NIKAH.config) };
+  const event = { ...demoNikah(), config: await demoCardMusic(DEMO_NIKAH.config) };
 
   return (
     <>
@@ -59,7 +64,7 @@ export default async function DemoNikahPage(): Promise<ReactElement> {
       {/* The card's colour from the first byte, as on a guest's link; see app/i/[inviteCode]/page.tsx. */}
       <style>{`html,body{background-color:${DEMO_NIKAH_GROUND}}`}</style>
       <SampleBanner tone={sampleStripTone(DEMO_NIKAH.config)} />
-      <InviteExperience
+      <SampleExperience
         event={event}
         initialLanguage={language}
         linkLanguage={null}

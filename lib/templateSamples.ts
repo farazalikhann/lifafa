@@ -1,7 +1,8 @@
-import { DEMO_CHECKIN_TOKEN, DEMO_NIKAH } from "@/lib/demoCards";
+import { DEMO_CHECKIN_TOKEN, DEMO_NIKAH, demoNikah } from "@/lib/demoCards";
 import { DEMO_NIKAH_PATH } from "@/lib/demoSlides";
 import { withContactBlock } from "@/lib/contacts";
 import { EMPTY_SNAPSHOT } from "@/lib/newCard";
+import { sampleOnItsDays } from "@/lib/sampleDates";
 import { findTemplate } from "@/templates/registry";
 import { switchTemplate } from "@/templates/switch";
 import type { TemplateConfig } from "@/templates/types";
@@ -21,6 +22,10 @@ import type { OccasionId, TraditionId } from "@/types/occasion";
  * One sample per tradition rather than per template: two templates of the
  * same tradition then show the same wedding in two looks, which is the
  * comparison a host choosing between them is making.
+ *
+ * THE DATES WRITTEN HERE ARE NOT THE DATES SHOWN. They say how far each
+ * function is from the main day; templateDemoEvent moves them all to about six
+ * weeks from now (lib/sampleDates.ts), so a demo's countdown always runs.
  */
 
 export { DEMO_CHECKIN_TOKEN };
@@ -290,7 +295,7 @@ export function templateDemoPath(templateId: string): string {
   return `/demo/${templateId}`;
 }
 
-/** The template's sample invitation, as a stored event a guest's page can draw. */
+/** The template's sample invitation, as a stored event a guest's page can draw, its dates ahead of today. */
 export function templateDemoEvent(template: TemplateConfig): StoredEvent {
   const sample = SAMPLES[template.category];
   const card = switchTemplate(
@@ -307,8 +312,7 @@ export function templateDemoEvent(template: TemplateConfig): StoredEvent {
     template,
   );
   const code = `${DEMO_CODE_PREFIX}${template.id}`;
-
-  return {
+  const event: StoredEvent = {
     id: code,
     inviteCode: code,
     config: card.config,
@@ -327,6 +331,8 @@ export function templateDemoEvent(template: TemplateConfig): StoredEvent {
       editUnlockedUntil: null,
     },
   };
+
+  return sampleOnItsDays(event, new Date());
 }
 
 /**
@@ -343,7 +349,7 @@ export function sampleEvent(
   inviteCode: string,
 ): { event: StoredEvent; path: string } | null {
   if (inviteCode === DEMO_NIKAH.inviteCode) {
-    return { event: DEMO_NIKAH, path: DEMO_NIKAH_PATH };
+    return { event: demoNikah(), path: DEMO_NIKAH_PATH };
   }
 
   if (!inviteCode.startsWith(DEMO_CODE_PREFIX)) {

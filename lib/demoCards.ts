@@ -21,6 +21,7 @@
  */
 
 import { DEFAULT_SECTION_ORDER } from "@/lib/cardSections";
+import { sampleOnItsDays } from "@/lib/sampleDates";
 import { cardPalette, paletteTextColors } from "@/lib/textColors";
 import type { CardConfig } from "@/types/card";
 import type { CoverAnimationId } from "@/types/coverAnimation";
@@ -49,6 +50,7 @@ export const DEMO_CHECKIN_TOKEN = "sample-pass-not-valid";
 const VENUE = "The Crescent Garden Banquet";
 const VENUE_ADDRESS = "Vibhuti Khand, Gomti Nagar, Lucknow 226010";
 
+/* Its dates say how the functions stand around the Nikah; demoNikah moves them ahead of today. */
 const DRAFT: EventDraft = {
   partyOneName: "Ayaan Siddiqui",
   partyTwoName: "Zoya Rizvi",
@@ -142,6 +144,7 @@ const COVER: CoverAnimationId = "curtain-reveal";
 /**
  * The sample as the guest's page takes an invitation: the shape a stored
  * event has, so InviteExperience draws it through the path a real one takes.
+ * Its dates as written: what is shown is demoNikah().
  */
 export const DEMO_NIKAH: StoredEvent = {
   id: DEMO_NIKAH_CODE,
@@ -162,6 +165,11 @@ export const DEMO_NIKAH: StoredEvent = {
     editUnlockedUntil: null,
   },
 };
+
+/** The sample as it is shown now: its dates about six weeks from today (lib/sampleDates.ts). */
+export function demoNikah(): StoredEvent {
+  return sampleOnItsDays(DEMO_NIKAH, new Date());
+}
 
 /** The sample card's own ground, which /demo/nikah paints behind it. */
 export const DEMO_NIKAH_GROUND = cardPalette(CONFIG.style).background;
