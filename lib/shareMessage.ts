@@ -7,6 +7,7 @@ import {
 import { cardCopy, type WhatsAppGreeting } from "@/lib/cardLanguage";
 import { timelineEntries } from "@/lib/cardSections";
 import { cardInLanguage, inviteLinkIn } from "@/lib/cardTranslation";
+import { withFirstFunctionName } from "@/lib/firstFunction";
 import { pairsNames } from "@/lib/occasions";
 import { dateRevealOf, scratchTargetUnder } from "@/lib/royalScroll";
 import type { CardConfig, CardLanguage } from "@/types/card";
@@ -191,7 +192,7 @@ export function buildShareMessage(
       : cover.isPlaceholder
         ? null
         : cover.text;
-  const title = draft.eventTitle.trim();
+  const title = withFirstFunctionName(draft, config).eventTitle.trim();
   /* "Anaya's First Birthday" has already said Anaya. */
   const names =
     coverNames !== null &&

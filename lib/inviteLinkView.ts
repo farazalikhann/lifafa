@@ -1,6 +1,7 @@
 import { formatWhen } from "@/lib/cardFormat";
 import {
   cardFunctions,
+  configForLink,
   draftForLink,
   linkFunctions,
   type InviteLink,
@@ -66,6 +67,6 @@ export function panelLink(event: CardOf, link: InviteLink, origin: string): Save
     functionIds: link.functionIds,
     functionNames: linkFunctions(draft, language, link.functionIds).map((entry) => entry.label),
     whatsappHref:
-      shown === null ? null : whatsappShareUrl(buildShareMessage(shown, config, url, language)),
+      shown === null ? null : whatsappShareUrl(buildShareMessage(shown, configForLink(config, link.functionIds), url, language)),
   };
 }

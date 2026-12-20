@@ -1,6 +1,6 @@
 import { eventInstant } from "@/lib/cardFormat";
 import { cardCopy } from "@/lib/cardLanguage";
-import type { CardLanguage } from "@/types/card";
+import type { CardConfig, CardLanguage } from "@/types/card";
 import type { StoredEvent } from "@/types/database";
 import type {
   DraftWords,
@@ -256,8 +256,24 @@ export function eventForLink(
     ...event,
     inviteCode: linkCode,
     draft,
+    config: configForLink(event.config, functionIds),
     ...(withMain ? {} : { showWeather: false, coordinates: null }),
   };
+}
+
+/**
+ * The card's config as a link reads it. Without the main event, another
+ * function has taken its place (draftForLink) under its own name, so the name
+ * Lifafa set for the main event (CardConfig.firstFunctionName) goes with it.
+ */
+export function configForLink(config: CardConfig, functionIds: readonly string[]): CardConfig {
+  if (config.firstFunctionName === undefined || functionIds.includes(MAIN_FUNCTION_ID)) {
+    return config;
+  }
+
+  const { firstFunctionName: _mainName, ...rest } = config;
+
+  return rest;
 }
 
 /** Characters as a person counts them, as the column's char_length does. */

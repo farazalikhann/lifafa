@@ -535,6 +535,16 @@ export interface CardConfig {
    */
   closingFrom?: string;
   /**
+   * The name of the card's first function, where the event's title says
+   * something else ("Wedding Invitation" over a Mehndi): Monisha Ivory only,
+   * whose list of functions, calendar entry and WhatsApp text read it through
+   * withFirstFunctionName (lib/firstFunction.ts). The page's title and the
+   * link's preview keep the event's title. Set per card by Lifafa, never by
+   * the editor, and carried across a save like `closingFrom`. Absent on
+   * every other card, whose first function is named by the event's title.
+   */
+  firstFunctionName?: string;
+  /**
    * One line the card opens with, under `topImage` where it has one: a
    * greeting a family asked for, as they wrote it ("॥ श्री गणेशाय नमः ॥").
    * Set per card by Lifafa, never by the editor, and carried across a save
