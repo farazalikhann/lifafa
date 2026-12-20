@@ -83,6 +83,7 @@ interface IvoryCopy {
   ourStory: string;
   location: string;
   howToReach: string;
+  withLove: string;
 }
 
 /* TODO(Faraz): verify these Hindi lines with a native reader before a Hindi card uses them. */
@@ -114,6 +115,7 @@ const COPY: Readonly<Record<CardLanguage, IvoryCopy>> = {
     ourStory: "Our Story",
     location: "Location",
     howToReach: "How to Reach",
+    withLove: "With love",
   },
   hi: {
     shubhVivah: "शुभ विवाह",
@@ -142,6 +144,7 @@ const COPY: Readonly<Record<CardLanguage, IvoryCopy>> = {
     ourStory: "हमारी कहानी",
     location: "स्थान",
     howToReach: "कैसे पहुँचें",
+    withLove: "प्यार सहित",
   },
 };
 
