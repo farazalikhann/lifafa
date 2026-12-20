@@ -1,5 +1,6 @@
 import { couponRefusal } from "@/lib/coupons/usable";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { TemplateConfig } from "@/templates/types";
 import type { CouponRow } from "@/types/database";
 
 /**
@@ -49,6 +50,8 @@ export type CouponLookup =
   | { kind: "expired" }
   | { kind: "exhausted" }
   | { kind: "wrong_event" }
+  /** A flat amount, on a card in the AI Collection. */
+  | { kind: "flat_on_ai" }
   /** The query itself failed. Distinct from "no such code". */
   | { kind: "error" };
 
@@ -91,6 +94,11 @@ export async function findUsableCoupon(
   rawCode: string,
   /** The invitation it is for, so a code made for another is refused; null where there is none. */
   eventId: string | null,
+  /**
+   * The collection that invitation's template is in, from the saved row: a
+   * flat code is refused on the AI Collection. Null where there is none.
+   */
+  collection: TemplateConfig["collection"] | null,
 ): Promise<CouponLookup> {
   const code = normaliseCouponCode(rawCode);
 
@@ -116,11 +124,11 @@ export async function findUsableCoupon(
   }
 
   /*
-    Inactive, past its end date, or used up: the rules are in
+    Inactive, past its end date, used up, or not for this card: the rules are in
     lib/coupons/usable.ts, asked of the server's clock at this moment. The end
     date is compared in redeem_coupon()'s WHERE clause as well (0010).
   */
-  const refusal = couponRefusal(coupon, new Date(), eventId);
+  const refusal = couponRefusal(coupon, new Date(), eventId, collection);
 
   if (refusal !== null) {
     return { kind: refusal };
@@ -150,6 +158,8 @@ export function couponRefusalMessage(
       return "That code has already been fully used.";
     case "wrong_event":
       return "This code is not valid for this card.";
+    case "flat_on_ai":
+      return "This code does not work on AI Collection cards.";
     case "error":
       return "Could not check that code, please try again.";
   }

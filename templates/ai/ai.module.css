@@ -1,0 +1,429 @@
+/*
+  The AI Collection: one card for every design. Every colour is a variable set
+  from the design's entry (aiVars in shared.ts); nothing here names one.
+*/
+
+.root {
+  background-color: var(--ai-ground);
+  color: var(--ai-ink-soft);
+  overflow-x: clip;
+}
+
+/* ───────────────────────── The art ───────────────────────── */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--ai-ground);
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  container-type: size;
+}
+
+/* On a wider screen than a phone's the art stands whole in the middle, on its own colour. */
+@media (min-width: 640px) {
+  .stage {
+    max-width: max(27rem, calc(var(--ai-height) * 0.5625));
+  }
+}
+
+/* On the printed copy it is never cut: a sheet is wider for its height than any phone. */
+:global(.lifafa-print-doc) .stage {
+  max-width: calc(var(--ai-height) * 0.5625);
+}
+
+/*
+  The picture's box, always covering the stage: 9 by 16, or up to a tenth
+  taller than that on a long phone (50.6 by 100), so that a border is
+  stretched a little rather than cut off at the sides. Everything placed in
+  percent inside it is placed on the picture.
+*/
+.frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100cqw, 50.6cqh);
+  height: max(100cqh, 177.78cqw);
+  transform: translate(-50%, -50%);
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: fill;
+  user-select: none;
+}
+
+.clear {
+  position: absolute;
+  inset: var(--ai-clear);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* The names are sized by this width (Names.tsx). */
+  container-type: inline-size;
+}
+
+.words {
+  width: 100%;
+  text-align: center;
+}
+
+.names {
+  color: var(--ai-ink);
+}
+
+.names > span {
+  display: block;
+  white-space: nowrap;
+}
+
+.names > .joiner {
+  margin-block: 0.35rem;
+  color: var(--ai-accent);
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+.rule {
+  display: block;
+  width: 3.5rem;
+  height: 1px;
+  margin: 1rem auto 0.875rem;
+  background-color: var(--ai-line);
+}
+
+.heroDate {
+  color: var(--ai-ink);
+  font-size: 1.1875rem;
+  line-height: 1.4;
+}
+
+.heroCity {
+  margin-top: 0.125rem;
+  color: var(--ai-ink-soft);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+/* ───────────────────────── The cover ───────────────────────── */
+
+.cover {
+  position: absolute;
+  inset: 0;
+  background-color: var(--ai-ground);
+}
+
+.seal {
+  display: block;
+  width: 8.25rem;
+  height: 8.25rem;
+  margin-inline: auto;
+  border-radius: 50%;
+  box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.28);
+}
+
+.prompt {
+  margin-top: 1.25rem;
+  color: var(--ai-ink);
+  font-size: 1.1875rem;
+  line-height: 1.5;
+}
+
+.opening {
+  animation: ai-fade var(--ai-fade) ease-in-out var(--ai-fade-at) both;
+  will-change: opacity;
+}
+
+.opening .words {
+  animation: ai-give-way 280ms ease-in both;
+  will-change: transform, opacity;
+}
+
+@keyframes ai-fade {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ai-give-way {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+/* ───────────────────────── The sections ───────────────────────── */
+
+.arrive {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 600ms ease-out,
+    transform 600ms ease-out;
+}
+
+.arrived {
+  opacity: 1;
+  transform: none;
+}
+
+.band {
+  position: relative;
+}
+
+.bandPanel {
+  background-color: var(--ai-panel);
+}
+
+/*
+  The border's colours again: a row of points between two hairlines, above and
+  below, set out from the middle so that both ends of it match.
+*/
+.bandPanel::before,
+.bandPanel::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 12px;
+  border-block: 1px solid var(--ai-line);
+  background-image:
+    conic-gradient(from -45deg at 50% 100%, var(--ai-edge-a) 90deg, transparent 90.5deg),
+    conic-gradient(from -45deg at 50% 100%, var(--ai-edge-b) 90deg, transparent 90.5deg);
+  background-position:
+    50% 0,
+    calc(50% + 20px) 0;
+  background-size: 40px 10px;
+}
+
+.bandPanel::before {
+  top: 0;
+}
+
+.bandPanel::after {
+  bottom: 0;
+  transform: scaleY(-1);
+}
+
+.section {
+  width: 100%;
+  max-width: 28.75rem;
+  margin-inline: auto;
+  padding: 3.25rem 1.5rem;
+  text-align: center;
+}
+
+.heading {
+  margin-bottom: 1.25rem;
+  color: var(--ai-accent);
+  font-size: 1.375rem;
+  line-height: 1.4;
+}
+
+.heading:last-child {
+  margin-bottom: 0;
+}
+
+.line,
+.message {
+  color: var(--ai-ink-soft);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+/* Parents' names and a venue, broken in the middle and not on their last word. */
+.line {
+  text-wrap: balance;
+}
+
+.message {
+  text-wrap: pretty;
+}
+
+.side + .side {
+  margin-top: 1.5rem;
+}
+
+.message + .side {
+  margin-top: 1.75rem;
+}
+
+.sideName,
+.venueName,
+.functionName {
+  color: var(--ai-ink);
+  font-size: 1.375rem;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+.venueName {
+  margin-bottom: 0.25rem;
+  font-size: 1.625rem;
+}
+
+.weekday {
+  color: var(--ai-ink-soft);
+  font-size: 1.125rem;
+}
+
+.page {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1rem;
+  margin-block: 0.5rem 0.75rem;
+  color: var(--ai-ink);
+}
+
+.pageSide {
+  padding-block: 0.4rem;
+  border-block: 1px solid var(--ai-line);
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+.pageDay {
+  font-size: 4.25rem;
+  line-height: 1;
+}
+
+.calendar {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.5rem;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: 0.875rem 0.75rem;
+  border: 1px solid var(--ai-line);
+  border-radius: 0.75rem;
+}
+
+.figure {
+  color: var(--ai-ink);
+  font-size: 1.875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.unit {
+  color: var(--ai-ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.functions,
+.contacts {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+}
+
+.function {
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--ai-line);
+}
+
+.function:last-child {
+  border-bottom: 1px solid var(--ai-line);
+}
+
+.contacts {
+  gap: 1rem;
+}
+
+.link,
+.phone {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--ai-accent);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--ai-line);
+  text-underline-offset: 0.3em;
+}
+
+.phone {
+  font-size: 1.25rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  margin-top: 1.5rem;
+  padding-inline: 1.75rem;
+  border-radius: 999px;
+  background-color: var(--ai-accent);
+  color: var(--ai-on-accent);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.link:focus-visible,
+.phone:focus-visible,
+.button:focus-visible {
+  outline: 2px solid var(--ai-ink);
+  outline-offset: 3px;
+}
+
+/* ───────────────────────── After the card ───────────────────────── */
+
+.reply {
+  padding-block: 12px;
+}
+
+.closing {
+  padding: 3.25rem 1.5rem 2.5rem;
+  text-align: center;
+}
+
+.closing .heading {
+  margin-bottom: 0.875rem;
+}
+
+/* What the names are sized by, as .clear is on the first screen. */
+.closingNames {
+  max-width: 25rem;
+  margin-inline: auto;
+  container-type: inline-size;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrive {
+    transform: none;
+    transition-duration: 300ms;
+  }
+}

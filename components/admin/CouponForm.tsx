@@ -8,7 +8,7 @@ import {
   type CouponFormState,
 } from "@/lib/admin/couponForm";
 import { isFreeDiscount } from "@/lib/coupons/quote";
-import { LOWEST_PRICE_PAISE } from "@/lib/pricing";
+import { LOWEST_FLAT_COUPON_PRICE_PAISE } from "@/lib/pricing";
 
 /**
  * The "new code" form.
@@ -181,7 +181,7 @@ export default function CouponForm(): ReactElement {
           <p className={HINT_CLASS}>
             {discountType === "percent"
               ? "1 to 100."
-              : "In rupees. Stored as paise."}
+              : "In rupees. Does not apply to AI Collection cards."}
           </p>
         </div>
 
@@ -298,6 +298,6 @@ function makesFree(discountType: "percent" | "flat", rawValue: string): boolean 
   return isFreeDiscount(
     discountType,
     discountType === "percent" ? value : value * 100,
-    LOWEST_PRICE_PAISE,
+    LOWEST_FLAT_COUPON_PRICE_PAISE,
   );
 }

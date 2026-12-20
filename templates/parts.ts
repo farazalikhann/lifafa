@@ -75,13 +75,23 @@ const PARTS: Readonly<Record<string, TemplateParts>> = {
 
 const CLASSIC_PARTS: TemplateParts = { Card: ClassicCard };
 
+/* One set for every design of the AI Collection: which design is in the card's config. */
+const AI_PARTS: TemplateParts = {
+  Card: dynamic(() => import("@/templates/ai/Card")),
+  CoverVisual: dynamic(() => import("@/templates/ai/Cover")),
+  RsvpFrame: dynamic(() => import("@/templates/ai/RsvpFrame")),
+  Closing: dynamic(() => import("@/templates/ai/Closing")),
+};
+
 /**
  * What draws the template a card is saved with. `unknown`, like getTemplate,
  * and resolved through it, so a card with no id or one this build does not
  * know is drawn as Classic, exactly as its config says.
  */
 export function templateParts(templateId: unknown): TemplateParts {
-  return PARTS[getTemplate(templateId).id] ?? CLASSIC_PARTS;
+  const template = getTemplate(templateId);
+
+  return template.collection === "ai" ? AI_PARTS : (PARTS[template.id] ?? CLASSIC_PARTS);
 }
 
 /*
@@ -147,7 +157,16 @@ const PRELOADS: Readonly<Record<string, () => Promise<unknown>[]>> = {
  * A fetch that fails is left to be tried again when the part is drawn.
  */
 export function preloadTemplateParts(templateId: unknown): void {
-  const load = PRELOADS[getTemplate(templateId).id] ?? (() => [import("@/templates/classic/Card")]);
+  const template = getTemplate(templateId);
+  const load =
+    template.collection === "ai"
+      ? () => [
+          import("@/templates/ai/Card"),
+          import("@/templates/ai/Cover"),
+          import("@/templates/ai/RsvpFrame"),
+          import("@/templates/ai/Closing"),
+        ]
+      : (PRELOADS[template.id] ?? (() => [import("@/templates/classic/Card")]));
 
   for (const part of load()) {
     part.catch(() => undefined);

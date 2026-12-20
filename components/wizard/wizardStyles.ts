@@ -21,7 +21,7 @@ export const QUIET_BUTTON =
 /**
  * What saving costs, said near the top of /create and beside every save
  * button of a card not yet paid for. True to the code: a card is saved to a
- * free account for nothing, and paid for once (Rs 699 or Rs 999, by template)
+ * free account for nothing, and paid for once (Rs 299, Rs 699 or Rs 999, by template)
  * when it is published, which is what lets guests open its link
  * (lib/db/inviteEvent.ts: an unpaid card is shown to its host only).
  */

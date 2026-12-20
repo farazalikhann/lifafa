@@ -13,6 +13,7 @@ import { galleryArrangement } from "@/lib/cards/gallery";
 import { getEventById } from "@/lib/db/events";
 import { isUnderReview } from "@/lib/db/paymentReview";
 import { liveOffer } from "@/lib/coupons/offer";
+import { COLLECTION_PARAM, collectionNamed } from "@/lib/galleryCollection";
 import { razorpayKeyId } from "@/lib/razorpay/keys";
 import { tickerReviews } from "@/lib/reviews/pinned";
 import { opensOnGallery } from "@/lib/opensOnGallery";
@@ -30,7 +31,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * This is where every "Create" link on the site leads, at
  * /create?step=template (NEW_CARD_HREF). Without a step it opens on the
  * template gallery too, or on the step a card waiting from before a sign-in
- * was stashed on.
+ * was stashed on. With `collection` (/create?collection=ai, the AI
+ * Collection's ad link) it opens on the gallery with that collection's chip
+ * already pressed.
  *
  * WITH `template` (templateStartHref: "Create yours" on the landing page and
  * on a live demo) the card starts on that template, on the details step. The
@@ -133,6 +136,7 @@ export default async function CreatePage({
                     arrangement={galleryShown(arrangement)}
                     reviews={reviews}
                     welcome={query[AFTER_SIGN_IN_PARAM] !== undefined}
+                    collection={collectionNamed(queryGetter(query).get(COLLECTION_PARAM))}
                   />
                 ) : undefined
               }

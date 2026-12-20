@@ -1,3 +1,4 @@
+import type { TemplateConfig } from "@/templates/types";
 import type { CouponRow } from "@/types/database";
 
 /**
@@ -12,6 +13,11 @@ import type { CouponRow } from "@/types/database";
  * expired, then exhausted, so a code that is all three reports the most
  * fundamental reason rather than an incidental one.
  *
+ * A FLAT CODE IS NOT FOR THE AI COLLECTION. Its amount was set against the
+ * ₹699 and ₹999 cards, so on a ₹299 one it could take everything off (₹300
+ * off) or nearly everything. A percent code works on every card. Asked last,
+ * so a code nobody can use any more says that rather than this.
+ *
  * Compared with `now` here and with the database's own clock in
  * redeem_coupon()'s WHERE clause (0010). Two clocks, allowed to disagree by the
  * width of a request: this one decides what the host is shown and charged, and
@@ -20,12 +26,14 @@ import type { CouponRow } from "@/types/database";
 export function couponRefusal(
   coupon: Pick<
     CouponRow,
-    "is_active" | "expires_at" | "max_uses" | "used_count" | "event_id"
+    "is_active" | "expires_at" | "max_uses" | "used_count" | "event_id" | "discount_type"
   >,
   now: Date,
   /** The invitation the code is being used on; null where there is none (the offer banner). */
   eventId: string | null,
-): "inactive" | "expired" | "exhausted" | "wrong_event" | null {
+  /** The collection that invitation's template is in, read on the server; null where there is none. */
+  collection: TemplateConfig["collection"] | null,
+): "inactive" | "expired" | "exhausted" | "wrong_event" | "flat_on_ai" | null {
   if (!coupon.is_active) {
     return "inactive";
   }
@@ -43,6 +51,10 @@ export function couponRefusal(
 
   if (coupon.max_uses !== null && coupon.used_count >= coupon.max_uses) {
     return "exhausted";
+  }
+
+  if (collection === "ai" && coupon.discount_type === "flat") {
+    return "flat_on_ai";
   }
 
   return null;

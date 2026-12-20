@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import LegalPage, { List, P, Section, TextLink } from "@/components/legal/LegalPage";
 import { HELP_EMAIL, HELP_MAILTO } from "@/lib/site";
 import {
+  AI_PRICE_PAISE,
   PREMIUM_PRICE_PAISE,
   TRADITIONS_PRICE_PAISE,
   formatPriceRs,
@@ -37,8 +38,9 @@ export default function RefundsPage(): ReactElement {
     >
       <Section title="What you pay for">
         <P>
-          An invitation costs {formatPriceRs(TRADITIONS_PRICE_PAISE)} in the
-          Traditions Collection or {formatPriceRs(PREMIUM_PRICE_PAISE)} in the
+          An invitation costs {formatPriceRs(AI_PRICE_PAISE)} in the AI Collection,{" "}
+          {formatPriceRs(TRADITIONS_PRICE_PAISE)} in the Traditions Collection or{" "}
+          {formatPriceRs(PREMIUM_PRICE_PAISE)} in the
           Premium Collection. One payment covers one event. The full terms are
           in our <TextLink href="/terms">Terms and Conditions</TextLink>.
         </P>

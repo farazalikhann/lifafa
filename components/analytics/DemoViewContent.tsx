@@ -17,7 +17,7 @@ export default function DemoViewContent({
   pricePaise,
 }: {
   templateId: string;
-  tier: "premium" | "traditions";
+  tier: "premium" | "traditions" | "ai";
   pricePaise: number;
 }): null {
   useEffect(() => {

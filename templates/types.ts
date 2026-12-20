@@ -93,11 +93,12 @@ export interface TemplateConfig {
   /** Whether the gallery offers it. */
   listed: boolean;
   /**
-   * Which of the gallery's two sections it is in. "premium" is the templates
+   * Which of the gallery's sections it is in. "premium" is the templates
    * with a card of their own, each for any wedding and shown without chips;
-   * "traditions" is the rest, filtered by tradition.
+   * "traditions" is the rest, filtered by tradition; "ai" is the designs on
+   * AI-made art, all drawn by one plain card (templates/ai).
    */
-  collection: "premium" | "traditions";
+  collection: "premium" | "traditions" | "ai";
   /**
    * What an invitation on this template costs, in paise, from lib/pricing.ts.
    * Shown in the gallery, and read on the server (templatePricePaise in
@@ -237,6 +238,8 @@ export interface TemplateParts {
     language?: CardLanguage;
     /** The name the guest replied under, once the reply has landed: for a frame that signs it. */
     guestName?: string;
+    /** The card's own, for a frame more than one template shares (templates/ai). */
+    config?: CardConfig;
   }>;
   /** In place of the card's closing note, after the reply form. For a template with `page`. */
   Closing?: ComponentType<{ draft: EventDraft; config: CardConfig }>;

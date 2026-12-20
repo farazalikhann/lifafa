@@ -1,9 +1,10 @@
-import type { ReactElement } from "react";
+import type { ReactElement, Ref } from "react";
 import Image from "next/image";
 import { preload } from "react-dom";
 import PendingLabel, { PendingOverlay } from "@/components/network/PendingLabel";
 import GalleryPhone from "@/components/wizard/GalleryPhone";
 import { inArrangedOrder, type GalleryShown } from "@/lib/cards/arrange";
+import { COLLECTION_CHIPS, type CollectionFilter } from "@/lib/galleryCollection";
 import { getPalette } from "@/lib/palettes";
 import { formatPrice } from "@/lib/pricing";
 import { templateDemoPath } from "@/lib/templateSamples";
@@ -20,7 +21,7 @@ import type { TraditionId } from "@/types/occasion";
 /** Which pictures are drawn and how the first row's are asked for; see TemplateGalleryView. */
 export type FirstRow = "priority" | "shell";
 
-/** The Premium Collection's first cards are the first row on a phone, two to a row. */
+/** The first collection's first cards are the first row on a phone, two to a row. */
 const FIRST_ROW = 2;
 
 /** Which tradition's chip is pressed, or All. */
@@ -56,6 +57,53 @@ const PREVIEW_SIZES =
 
 /** The paper panel each design stands in: an arch, pillars and a carved band (600x953). */
 const FRAME = "/decor/paper/frame-jharokha.webp";
+
+/**
+ * One row of chips that scrolls sideways inside itself, bled to the screen's
+ * edges so a chip half off the right says there are more.
+ */
+function ChipRow<T extends string>({
+  label,
+  chips,
+  pressed,
+  onPress,
+  rowRef,
+}: {
+  label: string;
+  chips: readonly { id: T; label: string }[];
+  pressed: T;
+  onPress?: (id: T) => void;
+  rowRef?: Ref<HTMLDivElement>;
+}): ReactElement {
+  return (
+    <div
+      ref={rowRef}
+      role="group"
+      aria-label={label}
+      className="lifafa-no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
+    >
+      {chips.map((chip) => {
+        const active = chip.id === pressed;
+
+        return (
+          <button
+            key={chip.id}
+            type="button"
+            aria-pressed={active}
+            onClick={onPress === undefined ? undefined : () => onPress(chip.id)}
+            className={`${CHIP} ${
+              active
+                ? "border-[var(--lifafa-marigold)] bg-[var(--lifafa-marigold)] text-[var(--lifafa-ink)]"
+                : "border-[var(--lifafa-hairline)] text-[var(--lifafa-cream)] hover:border-[var(--lifafa-marigold)]"
+            }`}
+          >
+            {chip.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 /** One template: its preview (a link to its sample), its tags, its name and price, its sample, and Select. */
 function TemplateCard({
@@ -172,9 +220,16 @@ function TemplateCard({
             {template.categoryLabel ?? CATEGORY_LABELS[template.category]}
           </p>
           {/* What the invitation costs on this template. A label: the charge is worked out on the server. */}
-          <p className="mt-0.5 text-[0.9375rem] font-semibold text-[var(--lifafa-marigold)]">
-            {formatPrice(template.price)}
-          </p>
+          {template.collection === "ai" ? (
+            /* On a chip: the one collection priced under the others. */
+            <p className="mt-1.5 self-start rounded-full border border-[var(--lifafa-marigold)] px-2.5 py-0.5 text-[0.9375rem] font-semibold text-[var(--lifafa-marigold)]">
+              {formatPrice(template.price)}
+            </p>
+          ) : (
+            <p className="mt-0.5 text-[0.9375rem] font-semibold text-[var(--lifafa-marigold)]">
+              {formatPrice(template.price)}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-col gap-2">
@@ -231,7 +286,7 @@ function TemplateCard({
 }
 
 /**
- * The gallery as it is drawn: both collections, the chips and every card.
+ * The gallery as it is drawn: its collections, the chips and every card.
  * No state and no hooks, so the server can draw it as the page's first
  * screen (GalleryFirstScreen) exactly as TemplateGallery draws it once the
  * page has run; TemplateGallery holds the chip pressed and the handlers.
@@ -241,6 +296,9 @@ export function TemplateGalleryView({
   selectedId,
   firstRow = "priority",
   paidPricePaise = null,
+  collection: named = "all",
+  onCollection,
+  chipsRef,
   filter,
   onFilter,
   onSelect,
@@ -257,6 +315,11 @@ export function TemplateGalleryView({
   selectedId: string | null;
   /** On a paid invitation, the price of the template it was paid on; null before payment. */
   paidPricePaise?: number | null;
+  /** Which collections are shown. Its chips are drawn only while the AI Collection has a design on offer. */
+  collection?: CollectionFilter;
+  onCollection?: (collection: CollectionFilter) => void;
+  /** The row of collection chips, for the page that runs to bring the pressed one into view. */
+  chipsRef?: Ref<HTMLDivElement>;
   filter: GalleryFilter;
   onFilter?: (filter: GalleryFilter) => void;
   onSelect?: (template: TemplateConfig) => void;
@@ -284,6 +347,10 @@ export function TemplateGalleryView({
   const traditions = templates.filter(
     (template) => template.collection === "traditions",
   );
+  const ai = templates.filter((template) => template.collection === "ai");
+  /* Without an AI design on offer there are no chips to leave a filter by, so none is applied. */
+  const collection: CollectionFilter = ai.length > 0 ? named : "all";
+  const shows = (id: TemplateConfig["collection"]): boolean => collection === "all" || collection === id;
 
   /* The chips, in the gallery's own order, for the categories that have a template. */
   const present = new Set(traditions.flatMap(categoriesOf));
@@ -313,7 +380,14 @@ export function TemplateGalleryView({
 
   return (
     <div className="flex min-w-0 flex-col gap-9">
-      {premium.length > 0 ? (
+      {ai.length > 0 ? (
+        /* Nearer what it filters than one section is to the next. */
+        <div className="-mb-3">
+          <ChipRow label="Filter by collection" chips={COLLECTION_CHIPS} pressed={collection} onPress={onCollection} rowRef={chipsRef} />
+        </div>
+      ) : null}
+
+      {premium.length > 0 && shows("premium") ? (
         <section aria-labelledby="gallery-premium" className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-col gap-1">
             <h2 id="gallery-premium" className={SECTION_HEADING}>
@@ -327,48 +401,44 @@ export function TemplateGalleryView({
         </section>
       ) : null}
 
-      <section aria-labelledby="gallery-traditions" className="flex min-w-0 flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 id="gallery-traditions" className={SECTION_HEADING}>
-            Traditions Collection
-          </h2>
-          <p className="text-xs leading-relaxed text-[var(--lifafa-muted)]">
-            A card in your own tradition, or one for any occasion.
-          </p>
-        </div>
+      {shows("traditions") ? (
+        <section aria-labelledby="gallery-traditions" className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h2 id="gallery-traditions" className={SECTION_HEADING}>
+              Traditions Collection
+            </h2>
+            <p className="text-xs leading-relaxed text-[var(--lifafa-muted)]">
+              A card in your own tradition, or one for any occasion.
+            </p>
+          </div>
 
-        {/*
-          One row that scrolls sideways inside itself, bled to the screen's
-          edges so a chip half off the right says there are more.
-        */}
-        <div
-          role="group"
-          aria-label="Filter the Traditions Collection"
-          className="lifafa-no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
-        >
-          {(["all", ...categories] as const).map((entry) => {
-            const active = filter === entry;
+          <ChipRow<GalleryFilter>
+            label="Filter the Traditions Collection"
+            chips={(["all", ...categories] as const).map((entry) => ({
+              id: entry,
+              label: entry === "all" ? "All" : CATEGORY_LABELS[entry],
+            }))}
+            pressed={filter}
+            onPress={onFilter}
+          />
 
-            return (
-              <button
-                key={entry}
-                type="button"
-                aria-pressed={active}
-                onClick={onFilter === undefined ? undefined : () => onFilter(entry)}
-                className={`${CHIP} ${
-                  active
-                    ? "border-[var(--lifafa-marigold)] bg-[var(--lifafa-marigold)] text-[var(--lifafa-ink)]"
-                    : "border-[var(--lifafa-hairline)] text-[var(--lifafa-cream)] hover:border-[var(--lifafa-marigold)]"
-                }`}
-              >
-                {entry === "all" ? "All" : CATEGORY_LABELS[entry]}
-              </button>
-            );
-          })}
-        </div>
+          <ul className={GRID}>{shown.map((template, index) => card(template, index, collection === "traditions"))}</ul>
+        </section>
+      ) : null}
 
-        <ul className={GRID}>{shown.map((template, index) => card(template, index))}</ul>
-      </section>
+      {ai.length > 0 && shows("ai") ? (
+        <section aria-labelledby="gallery-ai" className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h2 id="gallery-ai" className={SECTION_HEADING}>
+              AI Collection
+            </h2>
+            <p className="text-xs leading-relaxed text-[var(--lifafa-muted)]">
+              Simple cards on AI-made art, for every wedding.
+            </p>
+          </div>
+          <ul className={GRID}>{ai.map((template, index) => card(template, index, collection === "ai"))}</ul>
+        </section>
+      ) : null}
     </div>
   );
 }

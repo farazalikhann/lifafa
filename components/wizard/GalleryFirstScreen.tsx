@@ -9,6 +9,7 @@ import SignedInWelcome from "@/components/create/SignedInWelcome";
 import { TemplateGalleryView } from "@/components/wizard/TemplateGalleryView";
 import WizardProgress from "@/components/wizard/WizardProgress";
 import type { GalleryShown } from "@/lib/cards/arrange";
+import type { CollectionFilter } from "@/lib/galleryCollection";
 import type { ShortReview } from "@/lib/reviews/public";
 import CreateIntro, { INTRO_TEMPLATE_ID, TRUST_LINE } from "@/components/wizard/CreateIntro";
 import {
@@ -37,7 +38,7 @@ import { WIZARD_STEPS } from "@/lib/wizardSteps";
  * THE SAME PAGE, NOT A DRAWING OF IT. Built from the gallery's own view
  * (TemplateGalleryView) inside the wizard's own frame, with what a new
  * visitor's first render has: no design chosen, so Next off with the hint
- * beside it, All pressed, nothing restored. So when the wizard takes over, a
+ * beside it, All pressed (or the collection the address names), nothing restored. So when the wizard takes over, a
  * moment after the page has run, nothing on screen moves; the pictures below
  * the first row arrive. What differs is only what the browser alone knows: a
  * card kept from before brings its note and its template.
@@ -59,6 +60,7 @@ export default function GalleryFirstScreen({
   arrangement,
   reviews = null,
   welcome = false,
+  collection = "all",
 }: {
   /** The gallery's order and tags (lib/cards/gallery.ts), as the wizard's gallery will have them. */
   arrangement: GalleryShown;
@@ -66,6 +68,8 @@ export default function GalleryFirstScreen({
   reviews?: ShortReview[] | null;
   /** Straight from a sign in with nothing to save: "Start your card", as the wizard draws it. */
   welcome?: boolean;
+  /** The collection the address names (/create?collection=ai), its chip pressed. */
+  collection?: CollectionFilter;
 }): ReactElement {
   return (
     <div className="min-h-screen">
@@ -109,6 +113,7 @@ export default function GalleryFirstScreen({
             arrangement={arrangement}
             selectedId={null}
             firstRow="shell"
+            collection={collection}
             filter="all"
             demoHref={(path) => path}
           />

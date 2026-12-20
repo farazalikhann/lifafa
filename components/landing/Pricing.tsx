@@ -12,6 +12,7 @@ import {
   SECTION_Y,
 } from "@/components/landing/styles";
 import {
+  AI_PRICE_PAISE,
   PREMIUM_PRICE_PAISE,
   TRADITIONS_PRICE_PAISE,
   formatPrice,
@@ -27,6 +28,12 @@ interface Plan {
 
 const PLANS: readonly Plan[] = [
   {
+    name: "AI",
+    price: AI_PRICE_PAISE,
+    summary: "A simple card on AI-made art, for any wedding.",
+    featured: false,
+  },
+  {
     name: "Traditions",
     price: TRADITIONS_PRICE_PAISE,
     summary: "A design in your own tradition, or one for any occasion.",
@@ -40,7 +47,7 @@ const PLANS: readonly Plan[] = [
   },
 ];
 
-/* The same in both: no feature is held back by collection. */
+/* The same in all three: none of these is held back by collection. */
 const INCLUDED: readonly string[] = [
   "RSVP and live headcount",
   "Guest pass and QR check-in",
@@ -48,7 +55,7 @@ const INCLUDED: readonly string[] = [
   "Edit after sharing",
 ];
 
-/** The two prices, from lib/pricing.ts. A server component. */
+/** The three prices, from lib/pricing.ts. A server component. */
 export default function Pricing(): ReactElement {
   return (
     <section
@@ -56,7 +63,7 @@ export default function Pricing(): ReactElement {
       aria-labelledby="pricing-heading"
       className={`${SECTION_X} ${SECTION_Y}`}
     >
-      <div className="mx-auto max-w-[56rem]">
+      <div className="mx-auto max-w-[68rem]">
         <div className="text-center">
           <p className={EYEBROW}>Pricing</p>
           <h2 id="pricing-heading" className={`mt-3 ${SECTION_HEADING}`}>
@@ -67,7 +74,7 @@ export default function Pricing(): ReactElement {
           </p>
         </div>
 
-        <ul role="list" className="mt-10 grid list-none gap-5 sm:grid-cols-2 lg:mt-14">
+        <ul role="list" className="mt-10 grid list-none gap-5 lg:mt-14 lg:grid-cols-3">
           {PLANS.map((plan) => (
             <li
               key={plan.name}

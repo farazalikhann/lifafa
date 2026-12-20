@@ -1,5 +1,7 @@
 /**
- * Makes each template's gallery preview: templates/<id>/preview.webp.
+ * Makes each template's gallery preview: templates/<id>/preview.webp, and for a
+ * design of the AI Collection (a folder in public/ai/)
+ * templates/ai/previews/<id>.webp.
  *
  * A preview is the first screen of the template's sample invitation
  * (/demo/<id>, built in lib/templateSamples.ts) on a 360x640 phone, with the
@@ -35,10 +37,13 @@ const base = args.find((arg) => arg.startsWith("http")) ?? "http://localhost:300
 const closed = args.includes("--closed");
 const only = args.filter((arg) => !arg.startsWith("http") && !arg.startsWith("--"));
 
-/* A template is a folder with a config.ts; `shared` and the files beside them are not. */
+/* The AI Collection's designs share one folder, templates/ai; each has its art in public/ai/. */
+const ai = readdirSync(join(ROOT, "public", "ai"));
+/* Every other template is a folder with a config.ts; `shared` and the files beside them are not. */
 const ids = readdirSync(TEMPLATES, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && existsSync(join(TEMPLATES, entry.name, "config.ts")))
+  .filter((entry) => entry.isDirectory() && entry.name !== "ai" && existsSync(join(TEMPLATES, entry.name, "config.ts")))
   .map((entry) => entry.name)
+  .concat(ai)
   .filter((id) => only.length === 0 || only.includes(id));
 
 const WIDTH = 360;
@@ -142,13 +147,15 @@ for (const id of ids) {
     document.querySelectorAll("[data-demo-create-bar]").forEach((node) => node.remove());
     /* Nor the round WhatsApp help button over the corner: the page's, for a visitor with a question. */
     document.querySelectorAll('[data-whatsapp-source="floating"]').forEach((node) => node.remove());
+    /* Nor the music button: a control, over the picture's corner. */
+    document.querySelectorAll("[data-music-toggle]").forEach((node) => node.remove());
     document.documentElement.style.setProperty("--lifafa-foot-h", "0px");
     window.scrollTo(0, 0);
   })()`);
   await sleep(1200);
 
   const shot = await send("Page.captureScreenshot", { format: "png" });
-  const out = join(TEMPLATES, id, "preview.webp");
+  const out = ai.includes(id) ? join(TEMPLATES, "ai", "previews", `${id}.webp`) : join(TEMPLATES, id, "preview.webp");
 
   await sharp(Buffer.from(shot.result.data, "base64")).webp({ quality: 80, effort: 6 }).toFile(out);
 

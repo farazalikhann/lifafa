@@ -72,6 +72,9 @@ function PreviewButton({
  * with Lifafa, the message already typed, for a host who wants a song of
  * their own on the card, which support adds from /admin (lib/admin/cardMusic.ts).
  * Clarity's whatsapp_click, from "music".
+ *
+ * On an AI Collection design, its own music or Off and neither of those: what
+ * the other collections offer more of (`designOnly`).
  */
 export default function MusicPicker({
   labelledBy,
@@ -79,6 +82,7 @@ export default function MusicPicker({
   onBgmChange,
   designTrackId,
   ownSong,
+  designOnly = false,
 }: {
   labelledBy: string;
   bgm: string | undefined;
@@ -87,6 +91,8 @@ export default function MusicPicker({
   designTrackId: string | null;
   /** The card has its own song (card_config.musicUrl), which plays in place of any of these but Off. */
   ownSong: boolean;
+  /** Only the design's music and Off: no library and no offer of a song of one's own. */
+  designOnly?: boolean;
 }): ReactElement {
   const preview = useTrackPreview();
   const library = availableBgmTracks();
@@ -114,7 +120,10 @@ export default function MusicPicker({
   const options: { id: Exclude<Shown, null>; label: string }[] = [
     { id: "design", label: "Design's music" },
     /* Nothing to pick from in a build with no track files (shown then only for a card's own song). */
-    ...(library.length > 0 ? [{ id: "library" as const, label: "From the library" }] : []),
+    ...(library.length > 0 && (!designOnly || shown === "library")
+      ? /* Kept on a card that came from another design with a track of its own chosen. */
+        [{ id: "library" as const, label: "From the library" }]
+      : []),
     { id: "off", label: "Off" },
   ];
 
@@ -126,7 +135,7 @@ export default function MusicPicker({
         </p>
       ) : null}
 
-      <div role="radiogroup" aria-labelledby={labelledBy} className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3">
+      <div role="radiogroup" aria-labelledby={labelledBy} className={`grid grid-cols-1 gap-2 ${options.length === 2 ? "min-[400px]:grid-cols-2" : "min-[400px]:grid-cols-3"}`}>
         {options.map((option) => {
           const active = shown === option.id;
 
@@ -160,7 +169,7 @@ export default function MusicPicker({
           </div>
         ) : (
           <p className="text-xs leading-relaxed text-[var(--lifafa-muted)]">
-            This design has no music yet, so the card stays silent. You can pick a track from the library.
+            This design has no music yet, so the card stays silent.{designOnly ? "" : " You can pick a track from the library."}
           </p>
         )
       ) : null}
@@ -199,10 +208,12 @@ export default function MusicPicker({
         <p className="text-xs leading-relaxed text-[var(--lifafa-muted)]">No music on the card.</p>
       ) : null}
 
-      <WhatsAppLink source="music" href={WHATSAPP_MUSIC_URL} className={`${OWN_SONG} mt-1`}>
-        <WhatsAppIcon className="h-5 w-5 text-[#1A9E4F]" />
-        Want your own song? Chat with us on WhatsApp
-      </WhatsAppLink>
+      {designOnly ? null : (
+        <WhatsAppLink source="music" href={WHATSAPP_MUSIC_URL} className={`${OWN_SONG} mt-1`}>
+          <WhatsAppIcon className="h-5 w-5 text-[#1A9E4F]" />
+          Want your own song? Chat with us on WhatsApp
+        </WhatsAppLink>
+      )}
     </div>
   );
 }

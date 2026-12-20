@@ -26,6 +26,8 @@ import { quoteWithCoupon, RAZORPAY_MINIMUM_PAISE } from "../lib/coupons/quote.ts
 import { couponRefusal } from "../lib/coupons/usable.ts";
 import { offerOpen, WEDDING10_OFFER } from "../lib/offers.ts";
 import {
+  AI_PRICE_PAISE,
+  LOWEST_FLAT_COUPON_PRICE_PAISE,
   LOWEST_PRICE_PAISE,
   PREMIUM_PRICE_PAISE,
   SHEESH_MAHAL_PRICE_PAISE,
@@ -34,9 +36,10 @@ import {
 
 /* ── The prices ─────────────────────────────────────────────────────────── */
 
-for (const price of [TRADITIONS_PRICE_PAISE, PREMIUM_PRICE_PAISE, SHEESH_MAHAL_PRICE_PAISE]) {
+for (const price of [AI_PRICE_PAISE, TRADITIONS_PRICE_PAISE, PREMIUM_PRICE_PAISE, SHEESH_MAHAL_PRICE_PAISE]) {
   assert.equal(isTestPrice(price), false, `the list price ${price} is a test price`);
 }
+assert.equal(LOWEST_PRICE_PAISE, AI_PRICE_PAISE, "\"from\" is not the AI Collection's price");
 assert.ok(LOWEST_PRICE_PAISE >= TEST_PRICE_BELOW_PAISE, "an invitation costs less than a test price");
 assert.ok(TEST_PRICE_BELOW_PAISE > RAZORPAY_MINIMUM_PAISE, "Rs 1 is not a test price");
 assert.equal(isTestPrice(0), false, "a free code is a test price");
@@ -56,6 +59,9 @@ const quotes = [
   [coupon("OFFER99", "flat", 90000), PREMIUM_PRICE_PAISE, 9900, false],
   /* The whole price: free, activated without Razorpay, never a test price. */
   [coupon("FREE100", "percent", 100), PREMIUM_PRICE_PAISE, 0, false],
+  /* On the lowest price a percent code leaves a real price. A flat one never gets this far (below). */
+  [coupon("DIWALI10", "percent", 10), AI_PRICE_PAISE, 26910, false],
+  [coupon("HALF", "percent", 50), AI_PRICE_PAISE, 14950, false],
 ];
 
 for (const [row, base, finalPaise, test] of quotes) {
@@ -112,6 +118,26 @@ assert.equal(couponRefusal({ ...wedding10, max_uses: 3, used_count: 3 }, ist("20
 assert.equal(couponRefusal({ ...wedding10, expires_at: null }, ist("2030-01-01T00:00:00")), null, "a code with no end date ends");
 
 console.log("WEDDING10: Rs 629.10 on Rs 699 and Rs 899.10 on Rs 999, no limit; the offer and the code both end at 23:59:59 IST on 30 Nov 2026.");
+
+/* ── A flat code is not for the AI Collection ───────────────────────────── */
+
+const noon = ist("2026-12-20T12:00:00");
+const live = { is_active: true, expires_at: null, max_uses: 1, used_count: 0, event_id: null };
+const flat300 = { ...coupon("FLAT300", "flat", 30000), ...live };
+const percent10 = { ...coupon("DIWALI10", "percent", 10), ...live };
+assert.equal(couponRefusal(flat300, noon, "e1", "ai"), "flat_on_ai", "a flat code works on an AI Collection card");
+assert.equal(couponRefusal({ ...flat300, discount_value: 100 }, noon, "e1", "ai"), "flat_on_ai", "a small flat code works on an AI Collection card");
+assert.equal(couponRefusal(flat300, noon, "e1", "traditions"), null, "a flat code is refused on a Traditions card");
+assert.equal(couponRefusal(flat300, noon, "e1", "premium"), null, "a flat code is refused on a Premium card");
+for (const collection of ["ai", "traditions", "premium"]) {
+  assert.equal(couponRefusal(percent10, noon, "e1", collection), null, `a percent code is refused on a card in ${collection}`);
+}
+/* A code nobody can use any more says that first. */
+assert.equal(couponRefusal({ ...flat300, is_active: false }, noon, "e1", "ai"), "inactive");
+assert.equal(couponRefusal({ ...flat300, used_count: 1 }, noon, "e1", "ai"), "exhausted");
+assert.equal(LOWEST_FLAT_COUPON_PRICE_PAISE, TRADITIONS_PRICE_PAISE, "the admin's form asks a flat code against a card it does not work on");
+
+console.log("AI Collection: every flat code is refused on it and every percent code works; both work on the other two.");
 
 /* ── Who may pay a test price ───────────────────────────────────────────── */
 
@@ -260,14 +286,20 @@ assert.match(applyPayment, /\.from\("coupons"\)\s*\.select\("expires_at"\)/, "th
 
 /* The preview and the order ask the coupon's end date through the one rule. */
 const lookup = source("lib/coupons/lookup.ts");
-assert.match(lookup, /couponRefusal\(coupon, new Date\(\)\)/, "findUsableCoupon does not ask couponRefusal at this moment");
+assert.match(lookup, /couponRefusal\(coupon, new Date\(\), eventId, collection\)/, "findUsableCoupon does not ask couponRefusal at this moment, about this card");
 assert.equal((payments.match(/findUsableCoupon\(/g) ?? []).length >= 2, true, "the preview or the order does not look the code up");
 for (const [name, from, to] of [
   ["previewCoupon", "export async function previewCoupon(", "async function requireUnpaidOwnedEvent("],
   ["createPaymentOrder", "export async function createPaymentOrder(", "export async function activateWithFreeCoupon("],
+  ["activateWithFreeCoupon", "export async function activateWithFreeCoupon(", "function freeCouponRefusalMessage("],
 ]) {
-  assert.match(between(payments, from, to), /findUsableCoupon\(/, `${name} does not check the code is still on`);
+  assert.match(
+    between(payments, from, to),
+    /findUsableCoupon\(\w+, eventId, owned\.collection\)/,
+    `${name} does not check the code is still on, and for this card's collection`,
+  );
 }
+assert.match(payments, /collection: getTemplate\(event\.card_config\?\.templateId\)\.collection/, "the collection is not the saved template's");
 
 assert.match(source("lib/db/confirmedPayment.ts"), /isTestPrice\(data\.amount\)/, "the dashboard may report a test price to Meta");
 

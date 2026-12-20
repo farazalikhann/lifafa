@@ -703,7 +703,7 @@ function viewedThisSession(): string[] {
  */
 export function viewContent(template: {
   id: string;
-  tier: "premium" | "traditions";
+  tier: "premium" | "traditions" | "ai";
   pricePaise: number;
 }): boolean {
   if (viewedTemplates.has(template.id) || viewedThisSession().includes(template.id)) {

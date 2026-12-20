@@ -1,3 +1,4 @@
+import { AI_TEMPLATES } from "@/templates/ai/config";
 import { BODHI_IVORY } from "@/templates/bodhi-ivory/config";
 import { CHANDNI_MAHAL } from "@/templates/chandni-mahal/config";
 import {
@@ -26,12 +27,13 @@ import type { TraditionId } from "@/types/occasion";
 export { CLASSIC_TEMPLATE_ID };
 
 /**
- * Every template, in the order the gallery lays them out within its two
+ * Every template, in the order the gallery lays them out within its three
  * collections (`collection` on each says which), until the admin orders them
  * in /admin/cards (lib/cards/arrange.ts): after the ones they have ranked, in
  * this order.
  *
- * Adding one is a folder under templates/ and a line here. An id is written
+ * Adding one is a folder under templates/ and a line here; one of the AI
+ * Collection is an entry in templates/ai/designs.ts alone. An id is written
  * into every card saved with it, so one that has shipped is never renamed or
  * removed.
  */
@@ -53,6 +55,7 @@ export const TEMPLATES: readonly TemplateConfig[] = [
   BODHI_IVORY,
   IVORY_CHAPEL,
   MONISHA_IVORY,
+  ...AI_TEMPLATES,
   CLASSIC_TEMPLATE,
 ];
 

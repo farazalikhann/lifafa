@@ -1,11 +1,11 @@
 /**
  * What an invitation costs.
  *
- * TWO PRICES, BY TEMPLATE. A card in the Traditions Collection is ₹699 and one
- * in the Premium Collection is ₹999. Each template carries its own price
- * (`price` on TemplateConfig, in paise), and the constants here are the only
- * figures those are ever set from: these two, and Sheesh Mahal's own, which
- * is the premium price until it is decided.
+ * THREE PRICES, BY TEMPLATE. A card in the AI Collection is ₹299, one in the
+ * Traditions Collection ₹699 and one in the Premium Collection ₹999. Each
+ * template carries its own price (`price` on TemplateConfig, in paise), and the
+ * constants here are the only figures those are ever set from: these three, and
+ * Sheesh Mahal's own, which is the premium price until it is decided.
  *
  * PAISE, ALWAYS, wherever arithmetic is done. Razorpay takes amounts in
  * currency subunits, the payments table stores them, and a price in rupees
@@ -19,16 +19,30 @@
  * createPaymentOrder in lib/db/payments.ts. Everything that imports this file
  * to show a price is showing a label.
  *
- * No imports, on purpose: the admin's coupon form reads the lowest price in
+ * No imports, on purpose: the admin's coupon form reads a price from here in
  * the browser, and must not bring the template registry with it.
  */
+export const AI_PRICE_PAISE = 29900;
 export const TRADITIONS_PRICE_PAISE = 69900;
 export const PREMIUM_PRICE_PAISE = 99900;
 /** Sheesh Mahal's own, the premium price until it is decided: change this line alone to change it. */
 export const SHEESH_MAHAL_PRICE_PAISE = 99900;
 
-/** The least any invitation costs: what "starting at" means, and what a coupon is free against. */
+/** The least any invitation costs: what "starting at" means. */
 export const LOWEST_PRICE_PAISE = Math.min(
+  AI_PRICE_PAISE,
+  TRADITIONS_PRICE_PAISE,
+  PREMIUM_PRICE_PAISE,
+  SHEESH_MAHAL_PRICE_PAISE,
+);
+
+/**
+ * The least a flat coupon is ever taken off: it does not apply to the AI
+ * Collection (lib/coupons/usable.ts). What the admin's form asks whether a new
+ * code makes an invitation free against; a percent code does at 100 whatever
+ * the price.
+ */
+export const LOWEST_FLAT_COUPON_PRICE_PAISE = Math.min(
   TRADITIONS_PRICE_PAISE,
   PREMIUM_PRICE_PAISE,
   SHEESH_MAHAL_PRICE_PAISE,

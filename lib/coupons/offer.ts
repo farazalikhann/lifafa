@@ -27,7 +27,7 @@ export const liveOffer = cache(async (): Promise<OfferBanner | null> => {
   }
 
   /* No invitation in hand: a code made for one card is never offered to all. */
-  const lookup = await findUsableCoupon(WEDDING10_OFFER.code, null);
+  const lookup = await findUsableCoupon(WEDDING10_OFFER.code, null, null);
 
   if (lookup.kind !== "ok") {
     return null;

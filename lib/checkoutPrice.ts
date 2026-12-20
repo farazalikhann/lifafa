@@ -2,7 +2,7 @@
  * The rules a checkout's amount must keep: who may pay a test price, and when
  * a captured payment matches what it was for.
  *
- * A TEST PRICE IS A CHECKOUT UNDER ₹99. Invitations cost ₹699 and ₹999, and no
+ * A TEST PRICE IS A CHECKOUT UNDER ₹99. Invitations cost ₹299, ₹699 and ₹999, and no
  * real offer takes one below ₹99. An amount under that exists only because the
  * owner made a coupon that takes nearly everything off (FARAZ99 is ₹998 off,
  * which leaves ₹1 on a ₹999 card) to try a real payment end to end. Such a

@@ -129,7 +129,9 @@ Rules
 
 **Feature tile**: a line icon drawn in code (`components/landing/FeatureIcons.tsx`: 24px grid, 1.5px emerald stroke with round ends, one small gold detail, no fills) at 28px in a 56px `paper` circle with a 1px gold hairline, then an h3 and one line of body copy. On hover the rim turns full gold and the icon lifts 2px.
 
-**Pricing card**: `paper` card with collection name, the price in Fraunces 700, a short list and one button. The Premium card gets a 1.5px emerald border. No "most popular" badges.
+**Pricing card**: `paper` card with collection name, the price in Fraunces 700, a short list and one button. The Premium card gets a 1.5px emerald border. No "most popular" badges. Three of them, AI, Traditions and Premium, side by side from 1024px.
+
+**Gallery on /create** (`components/wizard/TemplateGalleryView.tsx`): Premium, Traditions, then the AI Collection, whose cards carry their price on a chip (marigold outline, pill). While the AI Collection has a design on offer, a row of collection chips (All, Premium, Traditions, AI Collection) heads the gallery. `/create?collection=ai` (or `premium`, `traditions`) opens it with that chip pressed, for an ad's link.
 
 **FAQ**: native `<details>` and `<summary>` rows on paper, separated by gold hairlines, with a plus that turns into a cross.
 

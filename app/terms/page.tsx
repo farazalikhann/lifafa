@@ -4,6 +4,7 @@ import LegalPage, { List, P, Section, TextLink } from "@/components/legal/LegalP
 import { OPERATOR } from "@/lib/legal";
 import { HELP_EMAIL, HELP_MAILTO } from "@/lib/site";
 import {
+  AI_PRICE_PAISE,
   PREMIUM_PRICE_PAISE,
   TRADITIONS_PRICE_PAISE,
   formatPriceRs,
@@ -22,6 +23,7 @@ export const metadata: Metadata = {
 };
 
 const MAIL = HELP_MAILTO;
+const AI = formatPriceRs(AI_PRICE_PAISE);
 const TRADITIONS = formatPriceRs(TRADITIONS_PRICE_PAISE);
 const PREMIUM = formatPriceRs(PREMIUM_PRICE_PAISE);
 
@@ -31,7 +33,7 @@ export default function TermsPage(): ReactElement {
       title="Terms and Conditions"
       updated="28 October 2026"
       summary={[
-        `An invitation costs ${TRADITIONS} in the Traditions Collection or ${PREMIUM} in the Premium Collection. One payment covers one event.`,
+        `An invitation costs ${AI} in the AI Collection, ${TRADITIONS} in the Traditions Collection or ${PREMIUM} in the Premium Collection. One payment covers one event.`,
         "Until it is paid for, an invitation's link does not open for guests. Once paid, it opens for them straight away.",
         "After payment you can keep editing until the day after your last event, within a few limits on changing the date and the names.",
         "You are responsible for what you put on your invitation, and for having permission to add other people's details.",
@@ -73,7 +75,7 @@ export default function TermsPage(): ReactElement {
       <Section title="Prices and payment">
         <List
           items={[
-            `An invitation in the Traditions Collection costs ${TRADITIONS}. An invitation in the Premium Collection costs ${PREMIUM}. Prices are in Indian rupees, and the price of your invitation is shown before you pay.`,
+            `An invitation in the AI Collection costs ${AI}. An invitation in the Traditions Collection costs ${TRADITIONS}. An invitation in the Premium Collection costs ${PREMIUM}. Prices are in Indian rupees, and the price of your invitation is shown before you pay.`,
             "One payment covers one event. It cannot be moved to, or reused for, a different event.",
             "An invitation needs at least one event date before it can be paid for.",
             "Payments are taken by Razorpay. We never see your card, UPI or bank details.",

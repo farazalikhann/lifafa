@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, type ReactElement } from "react";
+import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
+import { useSearchParams } from "next/navigation";
 import { useGalleryArrangement } from "@/components/wizard/GalleryArrangement";
 import { useAdParamsHref } from "@/hooks/useAdParamsHref";
+import { COLLECTION_PARAM, collectionNamed, type CollectionFilter } from "@/lib/galleryCollection";
 import { viewContent } from "@/lib/metaPixel";
 import type { TemplateConfig } from "@/templates/types";
 import {
@@ -24,11 +26,16 @@ export function looked(template: TemplateConfig): void {
 }
 
 /**
- * Step 1: the templates, in their two collections.
+ * Step 1: the templates, in their collections.
  *
  * THE PREMIUM COLLECTION is first: the templates with a card of their own,
  * each made for any wedding, so it has no chips to filter by. THE TRADITIONS
  * COLLECTION follows, with a chip to a tradition and one for any occasion.
+ * THE AI COLLECTION is last: plain cards at the lowest price, on a chip of its
+ * own on each. While it has a design on offer, a row of chips at the head
+ * of the gallery goes straight to any one collection, and an address can
+ * name one (/create?collection=ai, lib/galleryCollection.ts): its chip is
+ * pressed from the start.
  *
  * Each card is the template's preview (the first screen of its sample
  * invitation, at 360px), its name, its price, a link that opens the sample
@@ -58,7 +65,22 @@ export default function TemplateGallery({
 }): ReactElement {
   const adHref = useAdParamsHref();
   const arrangement = useGalleryArrangement();
+  const named = useSearchParams().get(COLLECTION_PARAM);
+  const [collection, setCollection] = useState<CollectionFilter>(() => collectionNamed(named));
   const [filter, setFilter] = useState<GalleryFilter>("all");
+
+  /* A chip pressed by the address can stand past the edge of a 360px screen: the row starts at it. */
+  const chipsRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const row = chipsRef.current;
+    const pressed = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+
+    if (row != null && pressed != null) {
+      row.scrollLeft = Math.max(0, pressed.getBoundingClientRect().right + 16 - row.getBoundingClientRect().right);
+    }
+    /* Once, as the gallery opens: a chip tapped is already in view. */
+  }, []);
 
   /* Drawn by TemplateGalleryView, which the server also draws as the first screen. */
   return (
@@ -66,6 +88,9 @@ export default function TemplateGallery({
       arrangement={arrangement}
       selectedId={selectedId}
       paidPricePaise={paidPricePaise}
+      collection={collection}
+      onCollection={setCollection}
+      chipsRef={chipsRef}
       filter={filter}
       onFilter={setFilter}
       onSelect={onSelect}

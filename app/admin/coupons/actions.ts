@@ -6,7 +6,7 @@ import type { CouponFormState } from "@/lib/admin/couponForm";
 import { generateCouponCode } from "@/lib/coupons/generate";
 import { isPossibleCouponCode, normaliseCouponCode } from "@/lib/coupons/lookup";
 import { isFreeDiscount } from "@/lib/coupons/quote";
-import { LOWEST_PRICE_PAISE } from "@/lib/pricing";
+import { LOWEST_FLAT_COUPON_PRICE_PAISE } from "@/lib/pricing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { CouponInsert, CouponType } from "@/types/database";
 
@@ -139,8 +139,8 @@ export async function createCoupon(
   */
   if (
     maxUses === null &&
-    /* Against the cheapest invitation: a code that frees any card needs the limit. */
-    isFreeDiscount(discountType, discountValue, LOWEST_PRICE_PAISE)
+    /* Against the cheapest invitation a flat code works on: one that frees any card needs the limit. */
+    isFreeDiscount(discountType, discountValue, LOWEST_FLAT_COUPON_PRICE_PAISE)
   ) {
     return {
       error:

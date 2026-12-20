@@ -138,6 +138,10 @@ export const BGM_STARTING_DEFAULTS: Readonly<Record<string, BgmTrackId>> = {
   classic: "piano-romance",
   "bodhi-ivory": "flute-calm",
   "lotus-blush": "flute-calm",
+  /* The AI Collection (templates/ai/designs.ts), later than 0024's seed too. */
+  "royal-mandap": "festive-shubh",
+  "phulkari-bloom": "santoor-morning",
+  "banarasi-silk": "soft-sitar",
 };
 
 /**

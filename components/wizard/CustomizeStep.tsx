@@ -303,6 +303,7 @@ export default function CustomizeStep({
             onBgmChange={onBgmChange}
             designTrackId={designTrackId}
             ownSong={musicUrl !== null}
+            designOnly={template.collection === "ai"}
           />
         </Group>
       ) : null}

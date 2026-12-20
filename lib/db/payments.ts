@@ -4,7 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { createRazorpayClient } from "@/lib/razorpay/client";
 import { INVITATION_CURRENCY } from "@/lib/razorpay/pricing";
-import { templatePricePaise } from "@/templates/registry";
+import { getTemplate, templatePricePaise } from "@/templates/registry";
+import type { TemplateConfig } from "@/templates/types";
 import { razorpayKeyId } from "@/lib/razorpay/keys";
 import {
   couponRefusalMessage,
@@ -163,7 +164,7 @@ export async function previewCoupon(
     return { ok: false, error: owned.error };
   }
 
-  const lookup = await findUsableCoupon(code, eventId);
+  const lookup = await findUsableCoupon(code, eventId, owned.collection);
 
   if (lookup.kind !== "ok") {
     return { ok: false, error: couponRefusalMessage(lookup.kind) };
@@ -215,6 +216,11 @@ async function requireUnpaidOwnedEvent(
        * caller passes one in, and nothing from the browser reaches it.
        */
       pricePaise: number;
+      /**
+       * The collection that template is in, from the same row: a flat coupon
+       * is not for the AI Collection (lib/coupons/usable.ts).
+       */
+      collection: TemplateConfig["collection"];
       /**
        * Whether this account may pay a test price (lib/checkoutPrice.ts): its
        * confirmed email is on TEST_PRICE_EMAILS. Read off the session's own
@@ -314,6 +320,7 @@ async function requireUnpaidOwnedEvent(
     hostEmail: user.email ?? null,
     hostName,
     pricePaise: templatePricePaise(event.card_config?.templateId),
+    collection: getTemplate(event.card_config?.templateId).collection,
     mayPayTestPrice: accountMayPayTestPrice(user),
   };
 }
@@ -407,7 +414,7 @@ export async function createPaymentOrder(
   let quote: CouponQuote | null = null;
 
   if (rawCouponCode !== null && normaliseCouponCode(rawCouponCode).length > 0) {
-    const lookup = await findUsableCoupon(rawCouponCode, eventId);
+    const lookup = await findUsableCoupon(rawCouponCode, eventId, owned.collection);
 
     if (lookup.kind !== "ok") {
       return dbFailure(
@@ -618,7 +625,7 @@ export async function activateWithFreeCoupon(
     );
   }
 
-  const lookup = await findUsableCoupon(rawCouponCode, eventId);
+  const lookup = await findUsableCoupon(rawCouponCode, eventId, owned.collection);
 
   if (lookup.kind !== "ok") {
     return dbFailure(

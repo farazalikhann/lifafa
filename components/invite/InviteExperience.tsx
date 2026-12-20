@@ -285,6 +285,7 @@ export default function InviteExperience({
         stage={shows}
         language={language}
         guestName={shows === "confirmed" ? submitted?.name : undefined}
+        config={config}
       >
         {panel}
       </Frame>

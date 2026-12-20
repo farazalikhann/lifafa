@@ -71,6 +71,7 @@ import {
   stashOriginFromUrl,
   writePendingCard,
 } from "@/lib/pendingCard";
+import { COLLECTION_PARAM } from "@/lib/galleryCollection";
 import { formatPrice } from "@/lib/pricing";
 import { craftingLines, craftingSaved, startCrafting, stopCrafting } from "@/lib/crafting";
 import { getTheme } from "@/lib/themes";
@@ -1050,6 +1051,8 @@ function WizardSteps({
   const requestedStep: WizardStepId =
     movedTo ??
     wizardStepId(stepParam) ??
+    /* An address naming a collection (/create?collection=ai) is the gallery, whatever is kept here. */
+    (searchParams.get(COLLECTION_PARAM) !== null && !editing ? "template" : null) ??
     stashedStep ??
     (editing ? "details" : WIZARD_STEPS[0].id);
   /* Whether a design has been chosen: until then, the gallery is the only step. */

@@ -1,4 +1,4 @@
-import { PREMIUM_PRICE_PAISE, TRADITIONS_PRICE_PAISE, formatPrice } from "@/lib/pricing";
+import { AI_PRICE_PAISE, PREMIUM_PRICE_PAISE, TRADITIONS_PRICE_PAISE, formatPrice } from "@/lib/pricing";
 import { HELP_EMAIL } from "@/lib/site";
 
 /**
@@ -8,7 +8,7 @@ import { HELP_EMAIL } from "@/lib/site";
  * nothing else. Keep answers short, plain English, no emojis or em dashes.
  *
  * Prices come from lib/pricing.ts (DESIGN.md: never type a price into copy),
- * so they stay right if the price changes. Today they read ₹699 and ₹999.
+ * so they stay right if the price changes. Today they read ₹299, ₹699 and ₹999.
  * The email is HELP_EMAIL from lib/site.ts, the same address as the footer.
  */
 
@@ -25,7 +25,7 @@ export const HELP_FAQ: readonly HelpFaq[] = [
   },
   {
     question: "How much does it cost?",
-    answer: `Traditions Collection designs are ${formatPrice(TRADITIONS_PRICE_PAISE)} and Premium Collection designs are ${formatPrice(PREMIUM_PRICE_PAISE)}. It is a one-time payment, and one payment covers one event.`,
+    answer: `AI Collection designs are ${formatPrice(AI_PRICE_PAISE)}, Traditions Collection designs are ${formatPrice(TRADITIONS_PRICE_PAISE)} and Premium Collection designs are ${formatPrice(PREMIUM_PRICE_PAISE)}. It is a one-time payment, and one payment covers one event.`,
   },
   {
     question: "How do I share my invitation with guests?",

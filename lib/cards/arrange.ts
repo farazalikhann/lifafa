@@ -28,8 +28,8 @@ import type { TraditionId } from "@/types/occasion";
  * arrangementBefore0022() where no arrangement was handed down.
  */
 
-/** Where each design sits in /admin/cards and in the gallery: the Premium Collection, or one tradition. */
-export type CardGroupId = "premium" | TraditionId;
+/** Where each design sits in /admin/cards and in the gallery: the Premium Collection, one tradition, or the AI Collection. */
+export type CardGroupId = "premium" | TraditionId | "ai";
 
 export interface CardGroup {
   id: CardGroupId;
@@ -41,12 +41,14 @@ export interface CardGroup {
 /**
  * The listed designs in their groups, as the gallery shows them: the Premium
  * Collection, then the Traditions Collection one tradition at a time, in the
- * order of its chips. A tradition design is in the group of its own
- * tradition (`category`), even where it is also shown under other chips.
+ * order of its chips, then the AI Collection, absent while none of it is
+ * listed. A tradition design is in the group of its own tradition
+ * (`category`), even where it is also shown under other chips.
  */
 export function cardGroups(): CardGroup[] {
   const listed = listedTemplates();
   const traditions = listed.filter((template) => template.collection === "traditions");
+  const ai = listed.filter((template) => template.collection === "ai");
 
   return [
     {
@@ -59,6 +61,7 @@ export function cardGroups(): CardGroup[] {
       label: CATEGORY_LABELS[category],
       templates: traditions.filter((template) => template.category === category),
     })).filter((group) => group.templates.length > 0),
+    ...(ai.length > 0 ? [{ id: "ai" as const, label: "AI Collection", templates: ai }] : []),
   ];
 }
 
@@ -138,8 +141,8 @@ function topSeller(
  * paid orders of all (at least 3), and on the one with the most among each
  * tradition's designs (at least 2) that tradition's, "Hindu bestseller"
  * ("Classic bestseller" for Classic). A design that wins both shows only
- * "Bestseller". The Premium Collection is for every wedding, so its designs
- * are in no tradition's count.
+ * "Bestseller". The Premium and AI Collections are for every wedding, so their
+ * designs are in no tradition's count.
  */
 export function automaticTags(sales: ReadonlyMap<string, DesignSales>): Map<string, string> {
   const tags = new Map<string, string>();
@@ -155,7 +158,7 @@ export function automaticTags(sales: ReadonlyMap<string, DesignSales>): Map<stri
   }
 
   for (const group of groups) {
-    if (group.id === "premium") {
+    if (group.id === "premium" || group.id === "ai") {
       continue;
     }
 
@@ -174,7 +177,7 @@ export function automaticTags(sales: ReadonlyMap<string, DesignSales>): Map<stri
  * pass it to the page's client components.
  */
 export interface GalleryArrangement {
-  /** Every listed design's id, in the order the gallery shows them: Premium, then each tradition. */
+  /** Every listed design's id, in the order the gallery shows them: Premium, each tradition, then AI. */
   order: readonly string[];
   /** The tags on each design's card, at most two, in the order shown. A design with none is absent. */
   badges: Readonly<Record<string, readonly string[]>>;

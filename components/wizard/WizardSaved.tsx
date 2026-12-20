@@ -18,7 +18,7 @@ import { LOGIN_PLACEHOLDERS } from "@/lib/loginPlaceholders";
  * screen goes once this page is here under it, PayPageShown).
  *
  * The card, its price, the coupon field and one main button, "Pay ₹699 and
- * share with your guests" (₹999 on a Premium design: the template's own
+ * share with your guests" (₹999 on a Premium design, ₹299 on an AI one: the template's own
  * price, templatePricePaise). The payment is the dashboard's own
  * PaymentBanner and PublishButton: the same coupon field, the same order and
  * Razorpay window, the same webhook behind it. Nothing here is a second way
