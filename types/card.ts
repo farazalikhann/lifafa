@@ -527,6 +527,14 @@ export interface CardConfig {
    */
   hideClosingParents?: readonly ("one" | "two")[];
   /**
+   * Who the card is signed by at its very end, for a family that asked for it,
+   * as they wrote it ("Sharma & Family"): Monisha Ivory's closing prints it
+   * under "With love". Set per card by Lifafa, never by the editor, and
+   * carried across a save like `hideCredit`. Absent on every other card,
+   * which ends as it always has.
+   */
+  closingFrom?: string;
+  /**
    * One line the card opens with, under `topImage` where it has one: a
    * greeting a family asked for, as they wrote it ("॥ श्री गणेशाय नमः ॥").
    * Set per card by Lifafa, never by the editor, and carried across a save

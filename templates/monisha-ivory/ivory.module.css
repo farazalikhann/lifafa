@@ -1356,6 +1356,20 @@
   padding: 1rem 1.25rem 2.5rem;
 }
 
+/* Signed, on a card Lifafa set CardConfig.closingFrom on: under the lotus, in its place. */
+.signed {
+  padding: 0 1.25rem 2.5rem;
+  text-align: center;
+}
+
+.signedBy {
+  margin-top: 0.5rem;
+  font-size: 1.875rem;
+  color: #a81c24;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
 /* ───────────────────────── Less motion ───────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {

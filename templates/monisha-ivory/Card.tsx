@@ -213,7 +213,7 @@ export default function MonishaIvoryCard(props: TemplateCardProps): ReactElement
         ) : null}
 
         {/* The lotus ends the card where nothing follows it; on the guest's page it follows the reply form. */}
-        {closingNote === "card" ? <MonishaIvoryClosing /> : null}
+        {closingNote === "card" ? <MonishaIvoryClosing draft={draft} config={config} /> : null}
       </div>
     </ScratchRevealProvider>
   );
