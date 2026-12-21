@@ -43,6 +43,64 @@ export const CODE_FAILURE_MESSAGES: Record<CodeFailure, string> = {
   verify_error: "Could not check the code. Please try again.",
 };
 
+/**
+ * A code sent from this browser, kept until it is used or has expired, so the
+ * code step survives a reload (components/auth/EmailCodeForm.tsx). A host
+ * leaves the page to read the email, and Instagram's browser often reloads it
+ * on their return; asking again would send a new code and make the one they
+ * have useless.
+ */
+const SENT_CODE_KEY = "lifafa:email-code";
+
+export interface SentCode {
+  email: string;
+  sentAt: number;
+}
+
+export function rememberSentCode(email: string, sentAt: number): void {
+  try {
+    window.localStorage.setItem(SENT_CODE_KEY, JSON.stringify({ email, sentAt } satisfies SentCode));
+  } catch {
+    /* No storage: a reload goes back to the email step, as before. */
+  }
+}
+
+export function forgetSentCode(): void {
+  try {
+    window.localStorage.removeItem(SENT_CODE_KEY);
+  } catch {
+    /* Nothing to forget. */
+  }
+}
+
+/** The code sent from this browser, while it still works; an expired or unreadable one is forgotten. */
+export function sentCode(now: number = Date.now()): SentCode | null {
+  try {
+    const raw = window.localStorage.getItem(SENT_CODE_KEY);
+
+    if (raw === null) {
+      return null;
+    }
+
+    const saved = JSON.parse(raw) as Partial<SentCode> | null;
+    const age = typeof saved?.sentAt === "number" ? now - saved.sentAt : Number.NaN;
+
+    if (
+      typeof saved?.email !== "string" ||
+      !looksLikeEmail(saved.email) ||
+      !(age >= 0 && age < CODE_LIFETIME_MS)
+    ) {
+      window.localStorage.removeItem(SENT_CODE_KEY);
+      return null;
+    }
+
+    return { email: saved.email, sentAt: saved.sentAt as number };
+  } catch {
+    forgetSentCode();
+    return null;
+  }
+}
+
 /** A plain check that catches typing slips; Supabase has the final word. */
 export function looksLikeEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);

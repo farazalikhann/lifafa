@@ -19,8 +19,11 @@ import {
   MAX_WRONG_TRIES,
   RESEND_COOLDOWN_MS,
   codeFrom,
+  forgetSentCode,
   looksLikeEmail,
+  rememberSentCode,
   sendFailure,
+  sentCode,
   verifyFailure,
   waitSecondsFrom,
   type CodeFailure,
@@ -45,6 +48,11 @@ import {
  * /auth/email, which leaves exactly as the return from Google does: to the
  * same `redirectTo`, with a waiting card's handoff inside it, and the same
  * marks for login_success (app/auth/email/route.ts).
+ *
+ * A code sent is remembered in this browser until it is used or expires
+ * (lib/auth/emailCode.ts), so a host back from their email on a reloaded page
+ * lands on the code step again, and is not asked to send a new code, which
+ * would make the one they have stop working.
  */
 
 type Stage = { kind: "email" } | { kind: "code"; email: string; sentAt: number };
@@ -118,6 +126,27 @@ export default function EmailCodeForm({
       emailRef.current?.focus();
     }
   }, [autoFocus]);
+
+  /*
+    A code already sent from this browser and still good: back on its step,
+    with no new code sent. After the first render, so the page's HTML from
+    the server is the same for everyone.
+  */
+  useEffect(() => {
+    const saved = sentCode();
+
+    if (saved === null) {
+      return;
+    }
+
+    setEmail(saved.email);
+    setResendAt(saved.sentAt + RESEND_COOLDOWN_MS);
+    setStage({ kind: "code", email: saved.email, sentAt: saved.sentAt });
+    setNotice(
+      `We already sent a code to ${saved.email}. Enter the code from the newest email from Lifafa.`,
+    );
+    clarityEvent("login_email_code_restored");
+  }, []);
 
   /* The code field takes the cursor as it appears, and again after a new code. */
   useEffect(() => {
@@ -215,6 +244,7 @@ export default function EmailCodeForm({
 
       clarityEvent("login_email_code_sent");
       const sentAt = Date.now();
+      rememberSentCode(address, sentAt);
       wrongTries.current = 0;
       setEmail(address);
       setCode("");
@@ -292,6 +322,8 @@ export default function EmailCodeForm({
       }
 
       clarityEvent("login_email_code_verified");
+      /* Used: a page opened later starts from the email step. */
+      forgetSentCode();
       setBusy("finishing");
 
       /*
@@ -499,6 +531,7 @@ export default function EmailCodeForm({
         <button
           type="button"
           onClick={() => {
+            forgetSentCode();
             setStage({ kind: "email" });
             setProblem(null);
             setNotice(null);

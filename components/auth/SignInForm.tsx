@@ -8,6 +8,7 @@ import { isOnline } from "@/lib/loadNotice";
 import { clarityEvent } from "@/lib/clarity";
 import { rememberAdParams, type InAppBrowser } from "@/lib/inAppBrowser";
 import EmailCodeForm, { MailMark } from "@/components/auth/EmailCodeForm";
+import { sentCode } from "@/lib/auth/emailCode";
 import { PRIMARY_SIGNIN_BUTTON, SECONDARY_SIGNIN_BUTTON } from "@/components/auth/styles";
 
 /* Its own download, fetched only when a visitor in an app's browser asks for Google. */
@@ -128,6 +129,17 @@ export default function SignInForm({
       : (ERROR_MESSAGES[initialError] ??
         "Something went wrong signing you in. Please try again."),
   );
+
+  /*
+    A code already sent from this browser and still good: the email way in
+    opens on its code field (EmailCodeForm). After the first render, so the
+    page's HTML from the server is the same for everyone.
+  */
+  useEffect(() => {
+    if (inApp === null && sentCode() !== null) {
+      setEmailOpen(true);
+    }
+  }, [inApp]);
 
   /* The ad's tags, kept for the link to the real browser (lib/inAppBrowser.ts). */
   useEffect(() => {

@@ -212,6 +212,9 @@ export function guardClarityNavigation(): void {
  * - login_google_click: Continue with Google was pressed.
  * - login_email_code_sent: a sign-in code was sent by email (the first, or a
  *   new one).
+ * - login_email_code_restored: back on the sign-in page (a reload, or the
+ *   page opened again) with a code sent from this browser still good, the
+ *   code step came back without a new code.
  * - login_email_code_verified: the code was accepted.
  * - login_email_code_failed: sending or checking a code failed. Why is the
  *   session's login_email_code_failed_reason tag (lib/auth/emailCode.ts).
@@ -225,6 +228,7 @@ export type ClarityEventName =
   | "login_view_with_card"
   | "login_google_click"
   | "login_email_code_sent"
+  | "login_email_code_restored"
   | "login_email_code_verified"
   | "login_email_code_failed"
   | "login_success"
