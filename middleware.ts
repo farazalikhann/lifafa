@@ -258,6 +258,9 @@ export const config = {
     added to a request whose whole job is to answer 200 quickly, and which
     Razorpay retries if it does not.
 
+    api/offer is excluded the same way: the live demos' offer bar asks it on
+    every visit (app/api/offer/route.ts), and it carries nothing of a session.
+
     The home page, "/" exactly, is excluded too: `.+` and not `.*`, so the bare
     slash does not match. It is static and served from the edge's cache, and
     nothing on it needs a session (the header's link is decided in the browser;
@@ -265,6 +268,6 @@ export const config = {
     refreshed on the next page they open.
   */
   matcher: [
-    "/((?!api/razorpay/webhook|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp3|webmanifest)$).+)",
+    "/((?!api/razorpay/webhook|api/offer|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp3|webmanifest)$).+)",
   ],
 };

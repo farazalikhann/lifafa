@@ -26,6 +26,7 @@ export default function PinnedStrip({
   action,
   slim = false,
   tone,
+  above,
 }: {
   /** What the strip is, for a screen reader moving by landmark. */
   label: string;
@@ -45,6 +46,13 @@ export default function PinnedStrip({
    * takes them from `--strip-*`, set here.
    */
   tone?: StripTone;
+  /**
+   * A slim line over the strip's own, inside it: the offer on a live demo
+   * (components/offers/OfferBar.tsx). Part of the strip, so its height is in
+   * what the strip publishes and the card, the language switch and the cover
+   * sit clear of it too.
+   */
+  above?: ReactNode;
 }): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -94,6 +102,17 @@ export default function PinnedStrip({
             }),
       } as CSSProperties}
     >
+      {above !== undefined && above !== null ? (
+        /* Gone with its line: once the line takes itself away, so does the row (and the strip is that much lower). */
+        <div
+          className={`hidden border-b border-[color-mix(in_srgb,var(--strip-button,var(--lifafa-marigold))_30%,transparent)] has-[p]:block ${
+            tone === undefined ? "text-[var(--lifafa-cream)]" : ""
+          }`}
+          style={tone === undefined ? undefined : { color: tone.text }}
+        >
+          <div className="mx-auto max-w-3xl px-4 py-1">{above}</div>
+        </div>
+      ) : null}
       <div
         className={`mx-auto flex max-w-3xl items-center justify-between gap-x-4 gap-y-2 px-4 ${
           slim ? "py-1.5" : "flex-wrap py-2.5"

@@ -4,6 +4,8 @@ import EditorSkeleton from "@/components/create/EditorSkeleton";
 import GalleryFirstScreen from "@/components/wizard/GalleryFirstScreen";
 import { galleryShown } from "@/lib/cards/arrange";
 import { galleryArrangement } from "@/lib/cards/gallery";
+import { advertisedOffer } from "@/lib/coupons/offer";
+import { razorpayKeyId } from "@/lib/razorpay/keys";
 import { COLLECTION_PARAM, collectionNamed } from "@/lib/galleryCollection";
 import { tickerReviews } from "@/lib/reviews/pinned";
 import { CREATE_QUERY_HEADER, opensOnGallery } from "@/lib/opensOnGallery";
@@ -43,12 +45,17 @@ export default async function CreateLoading(): Promise<ReactElement> {
       The same arrangement and the same reviews' ticker the page draws a
       moment later (one read of each per request, kept between them).
     */
-    const [arrangement, reviews] = await Promise.all([galleryArrangement(), tickerReviews()]);
+    const [arrangement, reviews, offer] = await Promise.all([
+      galleryArrangement(),
+      tickerReviews(),
+      razorpayKeyId() !== null ? advertisedOffer() : Promise.resolve(null),
+    ]);
 
     return (
       <GalleryFirstScreen
         arrangement={galleryShown(arrangement)}
         reviews={reviews}
+        offer={offer}
         welcome={query.has(AFTER_SIGN_IN_PARAM)}
         collection={collectionNamed(query.get(COLLECTION_PARAM))}
       />

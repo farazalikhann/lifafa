@@ -12,7 +12,8 @@ import { galleryShown } from "@/lib/cards/arrange";
 import { galleryArrangement } from "@/lib/cards/gallery";
 import { getEventById } from "@/lib/db/events";
 import { isUnderReview } from "@/lib/db/paymentReview";
-import { liveOffer } from "@/lib/coupons/offer";
+import { advertisedOffer, liveOffer } from "@/lib/coupons/offer";
+import { GalleryOfferProvider } from "@/components/offers/GalleryOffer";
 import { COLLECTION_PARAM, collectionNamed } from "@/lib/galleryCollection";
 import { razorpayKeyId } from "@/lib/razorpay/keys";
 import { tickerReviews } from "@/lib/reviews/pinned";
@@ -107,7 +108,12 @@ export default async function CreatePage({
       (lib/reviews/pinned.ts): both kept on the server, read at once, and
       shared with loading.tsx's screen in this request.
     */
-    const [arrangement, reviews] = await Promise.all([galleryArrangement(), tickerReviews()]);
+    /* And the offer over the gallery, while one is on and payments are set up (lib/coupons/offer.ts). */
+    const [arrangement, reviews, offer] = await Promise.all([
+      galleryArrangement(),
+      tickerReviews(),
+      razorpayKeyId() !== null ? advertisedOffer() : Promise.resolve(null),
+    ]);
 
     return (
       <>
@@ -124,6 +130,7 @@ export default async function CreatePage({
         */}
         <GalleryArrangementProvider value={arrangement}>
           <ReviewTickerProvider value={reviews}>
+          <GalleryOfferProvider value={offer}>
             <Wizard
               templateId={templateId}
               /*
@@ -137,10 +144,12 @@ export default async function CreatePage({
                     reviews={reviews}
                     welcome={query[AFTER_SIGN_IN_PARAM] !== undefined}
                     collection={collectionNamed(queryGetter(query).get(COLLECTION_PARAM))}
+                    offer={offer}
                   />
                 ) : undefined
               }
             />
+          </GalleryOfferProvider>
           </ReviewTickerProvider>
         </GalleryArrangementProvider>
         {/* Keeps the ad's tags in Instagram's and Facebook's browsers; renders nothing. */}

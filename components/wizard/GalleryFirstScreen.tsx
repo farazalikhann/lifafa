@@ -8,6 +8,8 @@ import ReviewTicker from "@/components/reviews/ReviewTicker";
 import SignedInWelcome from "@/components/create/SignedInWelcome";
 import { TemplateGalleryView } from "@/components/wizard/TemplateGalleryView";
 import WizardProgress from "@/components/wizard/WizardProgress";
+import GalleryOfferBar from "@/components/offers/GalleryOffer";
+import type { OfferBanner } from "@/lib/offers";
 import type { GalleryShown } from "@/lib/cards/arrange";
 import type { CollectionFilter } from "@/lib/galleryCollection";
 import type { ShortReview } from "@/lib/reviews/public";
@@ -55,12 +57,16 @@ import { WIZARD_STEPS } from "@/lib/wizardSteps";
  *
  * The pinned reviews' ticker under the progress bar, where there are any,
  * standing still: the wizard's starts moving from exactly here (ReviewTicker).
+ *
+ * While an offer is on, its slim line over the steps (GalleryOfferBar), as
+ * the wizard's gallery draws it too.
  */
 export default function GalleryFirstScreen({
   arrangement,
   reviews = null,
   welcome = false,
   collection = "all",
+  offer = null,
 }: {
   /** The gallery's order and tags (lib/cards/gallery.ts), as the wizard's gallery will have them. */
   arrangement: GalleryShown;
@@ -70,9 +76,12 @@ export default function GalleryFirstScreen({
   welcome?: boolean;
   /** The collection the address names (/create?collection=ai), its chip pressed. */
   collection?: CollectionFilter;
+  /** The offer, decided by the server for this request (lib/coupons/offer.ts); null for none. */
+  offer?: OfferBanner | null;
 }): ReactElement {
   return (
     <div className="min-h-screen">
+      {offer !== null ? <GalleryOfferBar offer={offer} /> : null}
       <header className="sticky top-0 z-10 border-b border-[var(--lifafa-hairline)] bg-[var(--lifafa-ink)]/90 backdrop-blur">
         <div className="mx-auto max-w-6xl px-4 pt-2.5 pb-1 sm:px-12 lg:px-[5.5rem] xl:px-8">
           <WizardProgress

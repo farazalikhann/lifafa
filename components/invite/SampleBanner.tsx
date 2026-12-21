@@ -10,6 +10,8 @@ import PinnedStrip, {
   PINNED_STRIP_ACTION,
   PINNED_STRIP_HIGHLIGHT,
 } from "@/components/invite/PinnedStrip";
+import OfferBar from "@/components/offers/OfferBar";
+import type { OfferBanner } from "@/lib/offers";
 import { LOWEST_PRICE_PAISE, formatPrice } from "@/lib/pricing";
 import type { StripTone } from "@/lib/stripTone";
 import { CREATE_THIS_CARD, NEW_CARD_HREF } from "@/lib/wizardSteps";
@@ -32,14 +34,21 @@ import { CREATE_THIS_CARD, NEW_CARD_HREF } from "@/lib/wizardSteps";
  * belongs to the invitation under it; in the strip's ink and marigold where
  * the card's colours would not read.
  *
+ * With `offer`, the offer's slim line over it, counting down (OfferBar),
+ * inside the strip, so it covers nothing either. The demo is built ahead, so
+ * the line asks the server again on each visit whether the offer is still on.
+ *
  * How it is pinned, and how the card keeps clear of it, is PinnedStrip's.
  */
 export default function SampleBanner({
   start,
   tone,
+  offer = null,
 }: {
   start?: { href: string; pricePaise: number };
   tone?: StripTone | null;
+  /** The offer when the page was built (lib/coupons/offer.ts); null for none. */
+  offer?: OfferBanner | null;
 }): ReactElement {
   const adHref = useAdParamsHref();
   /* Not prefetched while the card's cover holds the line for its own pictures. See lib/coverHold.ts. */
@@ -50,6 +59,7 @@ export default function SampleBanner({
       label="Sample invitation"
       slim
       tone={tone ?? undefined}
+      above={offer !== null ? <OfferBar offer={offer} confirm /> : undefined}
       action={
         <Link
           href={adHref(start?.href ?? NEW_CARD_HREF)}

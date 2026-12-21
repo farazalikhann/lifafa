@@ -35,6 +35,7 @@ import { forgetHandoff, rememberHandoff, seenHandoff } from "@/lib/handoff/seen"
 import LegalFooter from "@/components/legal/LegalFooter";
 import CreateIntro, { INTRO_TEMPLATE_ID, TRUST_LINE } from "@/components/wizard/CreateIntro";
 import ReviewTicker, { useTickerReviews } from "@/components/reviews/ReviewTicker";
+import GalleryOfferBar, { useGalleryOffer } from "@/components/offers/GalleryOffer";
 import TemplateGallery, { looked } from "@/components/wizard/TemplateGallery";
 import { useGalleryArrangement } from "@/components/wizard/GalleryArrangement";
 import { cardMusicUrl } from "@/lib/bgm";
@@ -1632,6 +1633,8 @@ function WizardSteps({
   const showIntro = step === "template" && !editing;
   /* The ticker's pinned reviews, from the page (app/create/page.tsx); null for none. */
   const tickerReviews = useTickerReviews();
+  /* The offer over a new card's gallery, decided by the server for this request (app/create/page.tsx). */
+  const galleryOffer = useGalleryOffer();
   const adHref = useAdParamsHref();
   /*
     On a paid invitation, what it was paid on: the price of the template the
@@ -1701,6 +1704,8 @@ function WizardSteps({
   );
   return (
     <div className="min-h-screen">
+      {/* The offer over a new card's gallery, where GalleryFirstScreen drew it (GalleryOfferBar). */}
+      {showIntro && galleryOffer !== null ? <GalleryOfferBar offer={galleryOffer} /> : null}
       <header className="sticky top-0 z-10 border-b border-[var(--lifafa-hairline)] bg-[var(--lifafa-ink)]/90 backdrop-blur">
         <div className="mx-auto max-w-6xl px-4 pt-2.5 pb-1 sm:px-12 lg:px-[5.5rem] xl:px-8">
           <WizardProgress

@@ -24,7 +24,7 @@ import {
 } from "../lib/checkoutPrice.ts";
 import { quoteWithCoupon, RAZORPAY_MINIMUM_PAISE } from "../lib/coupons/quote.ts";
 import { couponRefusal } from "../lib/coupons/usable.ts";
-import { offerOpen, WEDDING10_OFFER } from "../lib/offers.ts";
+import { CURRENT_OFFER, formatTimeLeft, offerBanner, offerOpen } from "../lib/offers.ts";
 import {
   AI_PRICE_PAISE,
   LOWEST_FLAT_COUPON_PRICE_PAISE,
@@ -72,52 +72,85 @@ for (const [row, base, finalPaise, test] of quotes) {
 
 console.log(`Prices: list prices are never a test price; a code leaving under ${TEST_PRICE_BELOW_PAISE} paise is one.`);
 
-/* ── WEDDING10: 10% off, until the end of 30 November 2026, India time ──── */
+/* ── The current offer: WEDDING8, 8% off, until the end of 28 December 2026, India time ── */
 
-/* As the admin form stores it: percent, 10; the end of that day, IST (app/admin/coupons/actions.ts). */
-const wedding10 = {
-  ...coupon("WEDDING10", "percent", 10),
+/* As the admin form stores it: percent, 8; the end of that day, IST (app/admin/coupons/actions.ts). */
+const wedding8 = {
+  ...coupon("WEDDING8", "percent", 8),
   is_active: true,
-  expires_at: new Date("2026-11-30T23:59:59+05:30").toISOString(),
+  expires_at: new Date("2026-12-28T23:59:59+05:30").toISOString(),
   max_uses: null,
   used_count: 4000,
+  event_id: null,
 };
 const ist = (stamp) => new Date(`${stamp}+05:30`);
 
+assert.equal(CURRENT_OFFER.code, wedding8.code, "the offer is not WEDDING8");
+
+/* 8% off each collection's price, rounded down to the paisa: Rs 275.08, Rs 643.08 and Rs 919.08. */
 for (const [base, finalPaise] of [
-  [TRADITIONS_PRICE_PAISE, 62910],
-  [PREMIUM_PRICE_PAISE, 89910],
-  [SHEESH_MAHAL_PRICE_PAISE, SHEESH_MAHAL_PRICE_PAISE - Math.floor(SHEESH_MAHAL_PRICE_PAISE / 10)],
+  [AI_PRICE_PAISE, 27508],
+  [TRADITIONS_PRICE_PAISE, 64308],
+  [PREMIUM_PRICE_PAISE, 91908],
+  [SHEESH_MAHAL_PRICE_PAISE, SHEESH_MAHAL_PRICE_PAISE - Math.floor((SHEESH_MAHAL_PRICE_PAISE * 8) / 100)],
 ]) {
-  const quote = quoteWithCoupon(wedding10, base);
-  assert.equal(quote.finalPaise, finalPaise, `WEDDING10 on ${base}`);
+  const quote = quoteWithCoupon(wedding8, base);
+  assert.equal(quote.finalPaise, finalPaise, `WEDDING8 on ${base}`);
   assert.equal(quote.discountPaise, base - finalPaise);
-  assert.equal(isTestPrice(quote.finalPaise), false, `WEDDING10 on ${base} is a test price`);
+  assert.equal(isTestPrice(quote.finalPaise), false, `WEDDING8 on ${base} is a test price`);
 }
+assert.deepEqual([AI_PRICE_PAISE, TRADITIONS_PRICE_PAISE, PREMIUM_PRICE_PAISE], [29900, 69900, 99900], "the list prices are not Rs 299, Rs 699 and Rs 999");
 
 /* The offer ends when the coupon does, to the second. */
-assert.equal(WEDDING10_OFFER.code, wedding10.code);
-assert.equal(Date.parse(WEDDING10_OFFER.endsAt), Date.parse(wedding10.expires_at), "the offer and its coupon end at different moments");
+assert.equal(Date.parse(CURRENT_OFFER.endsAt), Date.parse(wedding8.expires_at), "the offer and its coupon end at different moments");
 
 for (const [stamp, open] of [
-  ["2026-11-09T10:00:00", true],
-  ["2026-11-30T23:59:00", true],
-  ["2026-11-30T23:59:59", false],
-  ["2026-12-01T00:00:00", false],
+  ["2026-12-21T10:00:00", true],
+  ["2026-12-28T23:59:00", true],
+  ["2026-12-28T23:59:59", false],
+  ["2026-12-29T00:00:00", false],
   ["2027-01-15T12:00:00", false],
 ]) {
-  assert.equal(offerOpen(WEDDING10_OFFER, ist(stamp)), open, `the offer at ${stamp} IST`);
-  /* And the coupon itself, as the preview and the order ask it. */
-  assert.equal(couponRefusal(wedding10, ist(stamp)), open ? null : "expired", `WEDDING10 at ${stamp} IST`);
+  assert.equal(offerOpen(CURRENT_OFFER, ist(stamp)), open, `the offer at ${stamp} IST`);
+  /* And the coupon itself, as the preview and the order ask it, on any card. */
+  for (const collection of ["ai", "traditions", "premium"]) {
+    assert.equal(couponRefusal(wedding8, ist(stamp), "e1", collection), open ? null : "expired", `WEDDING8 at ${stamp} IST on ${collection}`);
+  }
 }
 
 /* No usage limit: any number of uses; the other refusals still apply. */
-assert.equal(couponRefusal({ ...wedding10, used_count: 1_000_000 }, ist("2026-11-20T12:00:00")), null);
-assert.equal(couponRefusal({ ...wedding10, is_active: false }, ist("2026-11-20T12:00:00")), "inactive");
-assert.equal(couponRefusal({ ...wedding10, max_uses: 3, used_count: 3 }, ist("2026-11-20T12:00:00")), "exhausted");
-assert.equal(couponRefusal({ ...wedding10, expires_at: null }, ist("2030-01-01T00:00:00")), null, "a code with no end date ends");
+assert.equal(couponRefusal({ ...wedding8, used_count: 1_000_000 }, ist("2026-12-24T12:00:00")), null);
+assert.equal(couponRefusal({ ...wedding8, is_active: false }, ist("2026-12-24T12:00:00")), "inactive");
+assert.equal(couponRefusal({ ...wedding8, max_uses: 3, used_count: 3 }, ist("2026-12-24T12:00:00")), "exhausted");
+assert.equal(couponRefusal({ ...wedding8, expires_at: null }, ist("2030-01-01T00:00:00")), null, "a code with no end date ends");
 
-console.log("WEDDING10: Rs 629.10 on Rs 699 and Rs 899.10 on Rs 999, no limit; the offer and the code both end at 23:59:59 IST on 30 Nov 2026.");
+/* What a page is handed: the words, the end, and the server's time at that moment. */
+const handed = offerBanner(CURRENT_OFFER, ist("2026-12-22T13:44:40"));
+assert.deepEqual(handed, {
+  code: "WEDDING8",
+  title: "Limited time offer",
+  text: "Get 8% off with code WEDDING8. Ends 28 December.",
+  bar: "8% off with code WEDDING8.",
+  endsAt: "2026-12-28T23:59:59+05:30",
+  serverNow: ist("2026-12-22T13:44:40").getTime(),
+});
+for (const words of [handed.title, handed.text, handed.bar]) {
+  assert.ok(!/[\u2014\u2013]/.test(words) && !/\p{Extended_Pictographic}/u.test(words), `no dashes or emojis in "${words}"`);
+}
+
+/* The countdown's words. */
+const left = (stamp) => Date.parse(CURRENT_OFFER.endsAt) - ist(stamp).getTime();
+assert.equal(formatTimeLeft(left("2026-12-22T13:44:40"), true), "6d 10h 15m 19s");
+assert.equal(formatTimeLeft(left("2026-12-22T13:44:40"), false), "6d 10h 15m");
+assert.equal(formatTimeLeft(left("2026-12-28T13:59:59"), true), "10h 0m 0s");
+assert.equal(formatTimeLeft(left("2026-12-28T23:15:00"), true), "44m 59s");
+assert.equal(formatTimeLeft(left("2026-12-28T23:15:00"), false), "44m");
+assert.equal(formatTimeLeft(left("2026-12-28T23:59:30"), false), "29s");
+assert.equal(formatTimeLeft(1, true), "1s", "the last moment reads 0s");
+assert.equal(formatTimeLeft(0, true), "0s");
+assert.equal(formatTimeLeft(-5000, false), "0s");
+
+console.log("WEDDING8: Rs 275.08 on Rs 299, Rs 643.08 on Rs 699 and Rs 919.08 on Rs 999, no limit; the offer and the code both end at 23:59:59 IST on 28 Dec 2026.");
 
 /* ── A flat code is not for the AI Collection ───────────────────────────── */
 
@@ -191,20 +224,20 @@ assert.match(
 );
 assert.match(captureRefusal({ ...testOrder, pricePaise: null }), /test price/, "a test price for a missing event publishes");
 
-/* An order made with WEDDING10 must have been made before it ended; paying a little after is honoured. */
+/* An order made with WEDDING8 must have been made before it ended; paying a little after is honoured. */
 const weddingOrder = {
   ...paid,
-  capturedPaise: 89910,
-  orderPaise: 89910,
-  discountPaise: 9990,
-  coupon: { code: "WEDDING10", endsAt: wedding10.expires_at },
+  capturedPaise: 91908,
+  orderPaise: 91908,
+  discountPaise: 7992,
+  coupon: { code: "WEDDING8", endsAt: wedding8.expires_at },
 };
-assert.equal(captureRefusal({ ...weddingOrder, orderMadeAt: ist("2026-11-20T18:00:00").toISOString() }), null, "a WEDDING10 order in time is refused");
-assert.equal(captureRefusal({ ...weddingOrder, orderMadeAt: ist("2026-11-30T23:58:00").toISOString() }), null, "an order made at 23:58 on the last day is refused");
+assert.equal(captureRefusal({ ...weddingOrder, orderMadeAt: ist("2026-12-24T18:00:00").toISOString() }), null, "a WEDDING8 order in time is refused");
+assert.equal(captureRefusal({ ...weddingOrder, orderMadeAt: ist("2026-12-28T23:58:00").toISOString() }), null, "an order made at 23:58 on the last day is refused");
 assert.match(
-  captureRefusal({ ...weddingOrder, orderMadeAt: ist("2026-12-01T00:05:00").toISOString() }),
-  /made with WEDDING10 .* after it ended/,
-  "an order made after WEDDING10 ended publishes",
+  captureRefusal({ ...weddingOrder, orderMadeAt: ist("2026-12-29T00:05:00").toISOString() }),
+  /made with WEDDING8 .* after it ended/,
+  "an order made after WEDDING8 ended publishes",
 );
 assert.equal(captureRefusal({ ...weddingOrder, coupon: { code: "FOREVER", endsAt: null }, orderMadeAt: ist("2030-01-01T00:00:00").toISOString() }), null, "a code with no end is refused");
 assert.equal(captureRefusal({ ...paid, coupon: null, orderMadeAt: ist("2030-01-01T00:00:00").toISOString() }), null, "an order with no coupon is refused");

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type FormEvent, type ReactElement } from "react";
+import { useOfferCountdown } from "@/hooks/useOfferCountdown";
 import { previewCoupon } from "@/lib/db/payments";
-import type { OfferBanner } from "@/lib/offers";
+import { formatTimeLeft, type OfferBanner } from "@/lib/offers";
 import { formatInr } from "@/lib/pricing";
 
 /**
@@ -54,8 +55,9 @@ export default function CouponField({
   locked: boolean;
   /**
    * The offer to show over the field, or null. Only ever handed down by the
-   * server while the offer is on and its code works (lib/coupons/offer.ts);
-   * this component decides nothing about dates.
+   * server while the offer is on and its code works (lib/coupons/offer.ts),
+   * with its end and the server's time; all this component does with them is
+   * count down, and take the banner away when the count reaches its end.
    */
   offer?: OfferBanner | null;
 }): ReactElement {
@@ -255,6 +257,11 @@ export default function CouponField({
  * of the input, the marigold of an applied code), so it reads as part of the
  * payment step and not as an advert over it. Drawn in the server's HTML when
  * the offer is on, so the page does not move when it loads.
+ *
+ * Under its line, the time left ("Ends in 6d 10h 15m 20s"), on the server's
+ * clock (hooks/useOfferCountdown.ts). Its line is there, empty, in the
+ * server's HTML, and the numbers come into it once the page has run. When it
+ * reaches nothing the banner goes, and does not come back.
  */
 function OfferNote({
   offer,
@@ -267,8 +274,14 @@ function OfferNote({
   fieldId: string;
   disabled: boolean;
   onApply: () => void;
-}): ReactElement {
+}): ReactElement | null {
   const titleId = `${fieldId}-offer`;
+  const left = useOfferCountdown(offer.endsAt, offer.serverNow);
+
+  if (left === 0) {
+    return null;
+  }
+
   /* The code in bold where the line says it; the line itself is the offer's. */
   const [before, after] = offer.text.includes(offer.code)
     ? offer.text.split(offer.code, 2)
@@ -292,6 +305,10 @@ function OfferNote({
               {after}
             </>
           )}
+        </p>
+        {/* role="timer": read when asked for, never announced at every tick. A line high before it has numbers. */}
+        <p role="timer" className="mt-0.5 min-h-[1.25rem] text-xs leading-5 text-[var(--lifafa-muted)] tabular-nums">
+          {left === null ? null : `Ends in ${formatTimeLeft(left, true)}`}
         </p>
       </div>
       <button
