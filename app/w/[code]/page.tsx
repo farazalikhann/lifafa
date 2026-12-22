@@ -1,0 +1,102 @@
+import type { Metadata, Viewport } from "next";
+import { cache, type CSSProperties, type ReactElement } from "react";
+import { notFound } from "next/navigation";
+import WishPlayer from "@/components/wish/WishPlayer";
+import { HEART_PATH } from "@/components/wish/scenes/types";
+import styles from "@/components/wish/wish.module.css";
+import { isValidInviteCode } from "@/lib/inviteCode";
+import { currentMakerId, playableWish, wishByCode, type SavedWish } from "@/lib/wish/server";
+import { WISH_THEMES } from "@/lib/wish/wish";
+
+export const dynamic = "force-dynamic";
+
+/*
+  The same words for every wish, and nothing of it: a link pasted into a chat
+  shows no name before it is opened.
+*/
+export const metadata: Metadata = {
+  title: "Ek lifafa tumhare liye · Lifafa",
+  description: "Kisi ne tumhare liye ek birthday wish banayi hai.",
+  robots: { index: false, follow: false, nocache: true },
+};
+
+/** Who sees what: the wish, the maker's preview of it, or the page saying it is not ready. */
+type View = { kind: "wish" | "preview"; wish: SavedWish } | { kind: "not-ready" };
+
+/** Read once a request, for the page and its viewport both. Null: no such wish. */
+const viewFor = cache(async (code: string): Promise<View | null> => {
+  if (!isValidInviteCode(code)) {
+    return null;
+  }
+
+  const wish = await wishByCode(code);
+
+  if (wish === null) {
+    return null;
+  }
+
+  if (wish.isPaid) {
+    return { kind: "wish", wish };
+  }
+
+  /* Not paid for yet: only its maker, signed in, sees it. */
+  return (await currentMakerId()) === wish.hostId ? { kind: "preview", wish } : { kind: "not-ready" };
+});
+
+export async function generateViewport({ params }: { params: Promise<{ code: string }> }): Promise<Viewport> {
+  const view = await viewFor((await params).code);
+
+  return { themeColor: WISH_THEMES[view !== null && view.kind !== "not-ready" ? view.wish.stored.theme : "gulab"].pb };
+}
+
+/** For anyone but its maker while it is not paid for: the night sky, and that it is not ready. */
+function NotReady(): ReactElement {
+  const theme = WISH_THEMES.gulab;
+
+  return (
+    <main
+      className={`${styles.player} ${styles.notReady}`}
+      lang="hi-Latn"
+      style={{ "--pb": theme.pb, "--pb2": theme.pb2, "--pi": theme.pi, "--pa": theme.pa, "--ps": theme.ps } as CSSProperties}
+    >
+      <svg className={styles.notReadyHeart} viewBox="100 30 100 90" aria-hidden="true">
+        <path d={HEART_PATH} fill={theme.pa} />
+      </svg>
+      <h1>Ye lifafa abhi tayyar nahi hai</h1>
+      <p>Jisne ise banaya hai, unhone abhi share nahi kiya. Thodi der baad dobara kholna.</p>
+    </main>
+  );
+}
+
+/**
+ * /w/<code>: the birthday person's page, their wish in full (WishPlayer).
+ * Read with the service key (lib/wish/server.ts), so the page decides who
+ * sees it: anyone once it is paid for; before that only its maker, signed in,
+ * with a strip saying it is not shared yet. Never Clarity, the pixel or the
+ * WhatsApp button (lib/clarity.ts, lib/metaPixel.ts, components/help/WhatsAppFloat.tsx).
+ */
+export default async function WishLinkPage({ params }: { params: Promise<{ code: string }> }): Promise<ReactElement> {
+  const view = await viewFor((await params).code);
+
+  if (view === null) {
+    notFound();
+  }
+
+  if (view.kind === "not-ready") {
+    return <NotReady />;
+  }
+
+  const wish = await playableWish(view.wish);
+
+  return view.kind === "preview" ? (
+    <WishPlayer
+      wish={wish}
+      closeHref={`/wishes/${view.wish.id}`}
+      createHref={null}
+      notice="Preview, abhi share nahi hua"
+      replyNote="Ye sirf preview hai, jawab kahin nahi gaya."
+    />
+  ) : (
+    <WishPlayer wish={wish} closeHref="/" createHref="/wishes/create" />
+  );
+}

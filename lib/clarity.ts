@@ -5,12 +5,14 @@
  * HOSTS ONLY, NEVER GUESTS. Clarity runs on the home page (and its pricing
  * section), /create (the editor, and the saved card's checkout), /login,
  * /reviews and the sample invitations under /demo (a template's live demo,
- * and the home page's sample), the list in clarityAllowedOn below: a visitor
- * there is choosing a design or reviewing their own, and the card is a
- * made-up wedding. It never runs on a
- * guest's invitation (/i), check-in, the host's dashboard or /admin. Guests
+ * and the home page's sample), and the birthday wish's editor and its maker's
+ * page (/wishes/create, /wishes/<id>), the list in clarityAllowedOn below: a
+ * visitor there is choosing a design or reviewing their own, and the card is
+ * a made-up wedding. It never runs on a
+ * guest's invitation (/i), check-in, the host's dashboard or /admin, nor on a
+ * birthday wish as its birthday person opens it (/w/<code>). Guests
  * have not agreed to be recorded. The Meta pixel runs on the same samples
- * (lib/metaPixel.ts).
+ * (lib/metaPixel.ts), and not on the wish pages.
  *
  * PRODUCTION DOMAIN ONLY. Off unless NEXT_PUBLIC_CLARITY_ID is set, the build
  * is a production one, and the page is served from getlifafa.co.in. So
@@ -44,6 +46,13 @@ const ALLOWED_PREFIXES = ["/create", "/login", "/reviews"];
 /** A sample invitation: /demo/<template>, or /demo/nikah. One segment, nothing under it. */
 const SAMPLE_PATH = /^\/demo\/[a-z0-9-]+$/;
 
+/**
+ * The birthday wish's maker: its editor, and their page for one saved wish
+ * (/wishes/<id>, an id and nothing under it). Never /w/<code>, the birthday
+ * person's own page.
+ */
+const WISH_MAKER_PATH = /^\/wishes\/(create|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+
 type ClarityFn = ((...args: unknown[]) => void) & {
   q?: unknown[];
   /** Set by clarity.js once it has loaded: its version. */
@@ -68,6 +77,7 @@ export function clarityAllowedOn(pathname: string): boolean {
   return (
     pathname === "/" ||
     SAMPLE_PATH.test(pathname) ||
+    WISH_MAKER_PATH.test(pathname) ||
     ALLOWED_PREFIXES.some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
     )
@@ -315,7 +325,16 @@ export type ClarityEventName =
     The pinned reviews' ticker under /create's progress bar tapped, which
     opens /reviews (components/reviews/ReviewTicker.tsx).
   */
-  | "review_ticker_tap";
+  | "review_ticker_tap"
+  /*
+    The birthday wish's editor (components/wish/editor/WishEditor.tsx):
+    opened, "Preview dekho" pressed, "Save karo aur link pao" pressed, and
+    the wish saved to the maker's account.
+  */
+  | "wish_editor_open"
+  | "wish_preview_click"
+  | "wish_save_click"
+  | "wish_saved";
 
 /** Set for a few minutes by a successful sign in; holds "1" and nothing else. */
 export const SIGNED_IN_COOKIE = "lifafa_signed_in";

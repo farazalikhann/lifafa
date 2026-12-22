@@ -231,6 +231,32 @@ type InviteLinkInsert = {
 /** What a host may change: the name and the functions. The trigger keeps the rest. */
 type InviteLinkUpdate = Partial<Pick<InviteLinkRow, "label" | "sub_event_ids">>;
 
+/** One birthday wish (0025; lib/wish/stored.ts is the shape of `data`). */
+export type WishRow = {
+  id: string;
+  host_id: string;
+  /** The birthday person's credential, /w/<code>: the invite code's alphabet and length. */
+  code: string;
+  /** A StoredWish (lib/wish/stored.ts), read back through readStoredWish: never trusted as it is. */
+  data: unknown;
+  birthday_date: string | null;
+  is_paid: boolean;
+  payment_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+type WishInsert = {
+  id?: string;
+  host_id: string;
+  code: string;
+  data: unknown;
+  birthday_date?: string | null;
+}
+
+/** What a maker may change. The trigger keeps the rest whatever is sent. */
+type WishUpdate = Partial<Pick<WishRow, "data" | "birthday_date">>;
+
 /**
  * The shape event_by_invite_code() returns.
  *
@@ -675,6 +701,12 @@ export type Database = {
         Row: InviteLinkRow;
         Insert: InviteLinkInsert;
         Update: InviteLinkUpdate;
+        Relationships: [];
+      };
+      wishes: {
+        Row: WishRow;
+        Insert: WishInsert;
+        Update: WishUpdate;
         Relationships: [];
       };
     };

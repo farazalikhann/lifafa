@@ -1,0 +1,58 @@
+import type { Metadata, Viewport } from "next";
+import type { ReactElement } from "react";
+import { notFound, redirect } from "next/navigation";
+import WishOwnerView from "@/components/wish/editor/WishOwnerView";
+import { serverSiteOrigin } from "@/lib/serverSiteOrigin";
+import { currentMakerId, ownWish, playableWish } from "@/lib/wish/server";
+
+type Query = Record<string, string | string[] | undefined>;
+
+export const metadata: Metadata = {
+  title: "Tumhari birthday wish · Lifafa",
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = { themeColor: "#2b0a17" };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * /wishes/<id>: the signed-in maker's page for one of their saved wishes
+ * (components/wish/editor/WishOwnerView.tsx). Signed out, to sign in and back;
+ * anyone else's wish is not found, as RLS returns nothing (migration 0025).
+ */
+export default async function WishOwnerPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Query>;
+}): Promise<ReactElement> {
+  const { id } = await params;
+
+  if (!UUID.test(id)) {
+    notFound();
+  }
+
+  if ((await currentMakerId()) === null) {
+    redirect(`/login?redirectTo=${encodeURIComponent(`/wishes/${id}`)}`);
+  }
+
+  const wish = await ownWish(id);
+
+  if (wish === null) {
+    notFound();
+  }
+
+  const query = await searchParams;
+
+  return (
+    <WishOwnerView
+      id={wish.id}
+      wish={await playableWish(wish)}
+      link={`${await serverSiteOrigin()}/w/${wish.code}`}
+      paid={wish.isPaid}
+      justSaved={query.saved === "1"}
+    />
+  );
+}

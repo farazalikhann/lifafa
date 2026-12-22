@@ -57,17 +57,30 @@ function Stars(): ReactElement {
  * SOUND starts with the arrow, the first moment the person has tapped (browsers
  * allow nothing sooner), unless they turned it off; under reduced motion it
  * starts off. Everything stops while the tab is hidden.
+ *
+ * A PAGE of its own (the demo, /w/<code>) gets a <main> whose "Band karo" goes
+ * to closeHref. Over another page (the editor's "Preview dekho") it is a dialog
+ * instead, closed by onClose.
  */
 export default function WishPlayer({
   wish,
-  closeHref,
-  createHref,
+  closeHref = "/wishes",
+  onClose,
+  createHref = null,
+  notice,
+  replyNote,
 }: {
   wish: WishData;
-  /** Where "Band karo" (and Escape) goes. */
-  closeHref: string;
-  /** Where "Apna lifafa banao" goes. */
-  createHref: string;
+  /** Where "Band karo" (and Escape) goes on a page of its own. */
+  closeHref?: string;
+  /** Shown over another page: "Band karo" and Escape call this instead of going anywhere. */
+  onClose?: () => void;
+  /** Where "Apna lifafa banao" goes; null leaves it out. */
+  createHref?: string | null;
+  /** A short strip under the top bar, such as "Preview, abhi share nahi hua". */
+  notice?: string;
+  /** What the finale says once a reaction or reply is chosen. */
+  replyNote?: string;
 }): ReactElement {
   const router = useRouter();
   const theme = WISH_THEMES[wish.theme];
@@ -134,6 +147,13 @@ export default function WishPlayer({
     }
   }, [index, round]);
 
+  /* Over another page, the dialog takes the focus as it opens, so the keyboard starts inside it. */
+  useEffect(() => {
+    if (onClose !== undefined) {
+      layer?.focus({ preventScroll: true });
+    }
+  }, [onClose, layer]);
+
   const next = useCallback(() => setIndex((current) => Math.min(current + 1, scenes.length - 1)), [scenes.length]);
 
   const replay = useCallback(() => {
@@ -143,8 +163,13 @@ export default function WishPlayer({
 
   const close = useCallback(() => {
     music.current?.stop();
-    router.push(closeHref);
-  }, [router, closeHref]);
+
+    if (onClose !== undefined) {
+      onClose();
+    } else {
+      router.push(closeHref);
+    }
+  }, [router, closeHref, onClose]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -180,12 +205,18 @@ export default function WishPlayer({
 
   const props: SceneProps = { wish, theme, reduced, hidden, next };
   const key = `${round}-${index}`;
+  const overlay = onClose !== undefined;
+  /* Over the editor, a dialog: a page has one <main>, and the editor holds it. */
+  const Root = overlay ? "div" : "main";
 
   return (
-    <main
+    <Root
       ref={setLayer}
       className={styles.player}
       lang="hi-Latn"
+      role={overlay ? "dialog" : undefined}
+      aria-modal={overlay ? true : undefined}
+      tabIndex={overlay ? -1 : undefined}
       aria-label={`${wish.to.trim() || "Tumhare"} liye birthday wish`}
       data-hidden={hidden ? "true" : undefined}
       style={{ "--pb": theme.pb, "--pb2": theme.pb2, "--pi": theme.pi, "--pa": theme.pa, "--ps": theme.ps } as CSSProperties}
@@ -210,10 +241,18 @@ export default function WishPlayer({
         >
           {soundOn ? "Sound on" : "Sound off"}
         </button>
-        <Link href={closeHref} prefetch={false} className={styles.pbtn} onClick={() => music.current?.stop()}>
-          Band karo
-        </Link>
+        {overlay ? (
+          <button type="button" className={styles.pbtn} onClick={close}>
+            Band karo
+          </button>
+        ) : (
+          <Link href={closeHref} prefetch={false} className={styles.pbtn} onClick={() => music.current?.stop()}>
+            Band karo
+          </Link>
+        )}
       </div>
+
+      {notice !== undefined ? <p className={styles.notice}>{notice}</p> : null}
 
       <WishLayerContext.Provider value={layer}>
         <div ref={stageRef} className={styles.stage}>
@@ -232,12 +271,12 @@ export default function WishPlayer({
           ) : scene === "letter" ? (
             <LetterScene key={key} {...props} />
           ) : (
-            <FinaleScene key={key} {...props} onReplay={replay} createHref={createHref} />
+            <FinaleScene key={key} {...props} onReplay={replay} createHref={createHref} replyNote={replyNote} />
           )}
         </div>
       </WishLayerContext.Provider>
 
       {ready && scene === "finale" && !reduced ? <Confetti key={key} colours={confettiColours} /> : null}
-    </main>
+    </Root>
   );
 }

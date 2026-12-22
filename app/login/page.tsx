@@ -64,6 +64,18 @@ function isCreatePath(path: string): boolean {
   return path === "/create" || path.startsWith("/create?");
 }
 
+/**
+ * Whether a return path goes to the birthday wishes: the editor (saving a
+ * draft kept in this browser, ?save=1) or the maker's page for one wish.
+ */
+function wishPath(path: string): "save" | "view" | null {
+  if (path !== "/wishes" && !path.startsWith("/wishes/") && !path.startsWith("/wishes?")) {
+    return null;
+  }
+
+  return /[?&]save=1(&|$)/.test(path) ? "save" : "view";
+}
+
 export default async function LoginPage({
   searchParams,
 }: {
@@ -104,6 +116,8 @@ export default async function LoginPage({
     in the browser, so the order is right from the first paint.
   */
   const inApp = inAppBrowser((await headers()).get("user-agent") ?? "");
+  /* A birthday wish's maker: its own words, and the email code only in an app's browser (SignInForm). */
+  const forWish = forCard ? null : wishPath(redirectTo);
 
   return (
     <main className="relative flex min-h-screen flex-col">
@@ -143,10 +157,14 @@ export default async function LoginPage({
           ) : (
           <>
           <h1 className="font-[family-name:var(--font-display)] text-[2rem] leading-[1.15] font-semibold tracking-[-0.02em] text-balance text-[var(--lifafa-cream)]">
-            Sign in to Lifafa
+            {forWish === "save" ? "Sign in karo, wish save karo" : forWish === "view" ? "Sign in karo" : "Sign in to Lifafa"}
           </h1>
-          <p className="mt-3 text-sm leading-relaxed text-[var(--lifafa-muted)]">
-            Your invitations, your guest list, and every reply as it arrives.
+          <p className="mt-3 text-sm leading-relaxed text-[var(--lifafa-muted)]" lang={forWish === null ? undefined : "hi-Latn"}>
+            {forWish === "save"
+              ? "Tumhari birthday wish isi browser mein rakhi hai. Sign in ke baad editor pe wapas aaoge aur wo save ho jayegi."
+              : forWish === "view"
+                ? "Apni birthday wish dekhne aur badalne ke liye sign in karo."
+                : "Your invitations, your guest list, and every reply as it arrives."}
           </p>
 
           <div className="mt-8">
@@ -154,6 +172,7 @@ export default async function LoginPage({
               redirectTo={withCarriedCard(redirectTo, handoff)}
               initialError={params.error ?? null}
               inApp={inApp}
+              stayHere={forWish === "save"}
             />
           </div>
           </>

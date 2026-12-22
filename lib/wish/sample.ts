@@ -7,7 +7,25 @@ function samplePhoto(sky: string, ground: string, sun: string, hill: string): st
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-/** The sample wish on /wishes/demo: Ayesha's 21st, from Rehan. */
+/**
+ * The three drawn sample photos, by number. A wish that keeps one stores
+ * "sample:<n>" in place of a file (lib/wish/stored.ts), so what was
+ * previewed is what is saved.
+ */
+export const SAMPLE_PHOTOS: readonly { src: string; caption: string }[] = [
+  { src: samplePhoto("#ffb3c6", "#ff7a9c", "#fff1c1", "#7a1a3a"), caption: "Pehli chai saath mein" },
+  { src: samplePhoto("#a8d8ff", "#5a8fd8", "#ffffff", "#163a5c"), caption: "Woh baarish wali shaam" },
+  { src: samplePhoto("#ffd8a8", "#ff9a5c", "#fff4d6", "#5a250c"), caption: "Goa trip, finally" },
+];
+
+/** The picture behind "sample:<n>", or null for anything else. */
+export function samplePhotoSrc(ref: string): string | null {
+  const match = /^sample:([1-3])$/.exec(ref);
+
+  return match === null ? null : SAMPLE_PHOTOS[Number(match[1]) - 1].src;
+}
+
+/** The sample wish on /wishes/demo, and where the editor starts: Ayesha's 21st, from Rehan. */
 export const SAMPLE_WISH: WishData = {
   to: "Ayesha",
   from: "Rehan",
@@ -15,11 +33,7 @@ export const SAMPLE_WISH: WishData = {
   date: null,
   theme: "gulab",
   music: "lori",
-  photos: [
-    { src: samplePhoto("#ffb3c6", "#ff7a9c", "#fff1c1", "#7a1a3a"), caption: "Pehli chai saath mein" },
-    { src: samplePhoto("#a8d8ff", "#5a8fd8", "#ffffff", "#163a5c"), caption: "Woh baarish wali shaam" },
-    { src: samplePhoto("#ffd8a8", "#ff9a5c", "#fff4d6", "#5a250c"), caption: "Goa trip, finally" },
-  ],
+  photos: SAMPLE_PHOTOS,
   reasons: ["Tumhari hansi sabse pyaari hai", "Bina kahe sab samajh jaate ho", "Mushkil mein sabse pehle tum aate ho"],
   letter: LETTER_TEMPLATES.hing("Ayesha"),
 };

@@ -130,6 +130,46 @@
   text-decoration: none;
 }
 
+/* "Preview, abhi share nahi hua": the owner looking at a wish not yet shared. */
+.notice {
+  position: relative;
+  z-index: 4;
+  align-self: center;
+  margin: 0 14px 4px;
+  padding: 6px 14px;
+  border: 1px solid color-mix(in srgb, var(--pa) 70%, transparent);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--pa) 24%, var(--pb));
+  color: var(--pi);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* /w/<code> for anyone but its maker before it is shared: "Ye lifafa abhi tayyar nahi hai". */
+.notReady {
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+}
+
+.notReady h1 {
+  max-width: 16ch;
+  font-size: clamp(28px, 8vw, 40px);
+  text-wrap: balance;
+}
+
+.notReady p {
+  max-width: 32ch;
+  margin: 0;
+  opacity: 0.85;
+}
+
+.notReadyHeart {
+  width: 72px;
+}
+
 /* ── The stage and what every scene shares ───────────────────────────── */
 
 .stage {

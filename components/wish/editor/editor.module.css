@@ -1,0 +1,699 @@
+/*
+  The birthday wish editor (WishEditor.tsx) and the maker's page for a saved
+  wish (app/wishes/[id]): the approved demo's look (wishes/dilnama-demo.html),
+  a wine header over a rose page, light or dark with the phone's setting.
+*/
+
+.page {
+  --bg: #fff5f7;
+  --ink: #2b0a17;
+  --mut: #7a4a5a;
+  --acc: #b3134b;
+  --on-acc: #ffffff;
+  --card: #ffffff;
+  --line: #f1cbd6;
+  --wine: #2b0a17;
+  --err: #a1123f;
+
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 var(--font-nunito), system-ui, sans-serif;
+  color-scheme: light;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+  .page {
+    --bg: #1a0710;
+    --ink: #ffe9ef;
+    --mut: #d9a9b8;
+    --acc: #ff7a9c;
+    /* Dark text on the light rose: white on it would be too faint to read. */
+    --on-acc: #2b0a17;
+    --card: #2a0d1b;
+    --line: #4a1a2e;
+    --err: #ff9db5;
+
+    color-scheme: dark;
+  }
+}
+
+.page *,
+.page *::before,
+.page *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.page :where(h1, h2, h3) {
+  margin: 0;
+  font-family: var(--font-yeseva), Georgia, serif;
+  font-weight: 400;
+  line-height: 1.08;
+}
+
+.page :where(button, input, textarea) {
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+}
+
+.page :where(button) {
+  cursor: pointer;
+}
+
+.page :where(button:disabled) {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.page :focus-visible {
+  outline: 3px solid var(--acc);
+  outline-offset: 2px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── The header ──────────────────────────────────────────────────────── */
+
+.top {
+  position: relative;
+  padding: clamp(22px, 4vw, 48px) max(5vw, 16px) clamp(70px, 9vw, 110px);
+  overflow: hidden;
+  background: var(--wine);
+  color: #ffe3ea;
+}
+
+.topNav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 1240px;
+  margin: 0 auto 26px;
+}
+
+.logo {
+  display: inline-flex;
+  border-radius: 6px;
+  color: #ffffff;
+}
+
+.top h1 {
+  max-width: 1240px;
+  margin: 0 auto;
+  color: #ffffff;
+  font-size: clamp(32px, 6vw, 52px);
+  text-wrap: balance;
+}
+
+.top p {
+  max-width: 1240px;
+  margin: 10px auto 0;
+  color: #ffc2d1;
+  font-size: 17px;
+}
+
+/* ── The form and the phone beside it ────────────────────────────────── */
+
+.wrap {
+  position: relative;
+  display: grid;
+  gap: 24px;
+  max-width: 1240px;
+  margin: -64px auto 0;
+  padding: 0 max(5vw, 16px) 40px;
+}
+
+@media (min-width: 880px) {
+  .wrap {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    align-items: start;
+  }
+}
+
+.card {
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: 0 18px 40px -24px #2b0a1766;
+  scroll-margin-top: 12px;
+}
+
+/* The form's words wait for this browser's draft: the same box, quietly, from the server's HTML. */
+.skeleton {
+  display: grid;
+  gap: 14px;
+}
+
+.skeleton i {
+  display: block;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--line);
+  opacity: 0.55;
+}
+
+.skeleton i:first-child {
+  width: 60%;
+  height: 34px;
+}
+
+.steps {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 18px;
+  padding: 0 0 4px;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.steps button {
+  flex: none;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--mut);
+  font-weight: 700;
+}
+
+.steps button[aria-current="step"] {
+  border-color: var(--acc);
+  background: var(--acc);
+  color: var(--on-acc);
+}
+
+.step h2 {
+  margin-bottom: 6px;
+  font-size: clamp(24px, 3.4vw, 32px);
+}
+
+.lead {
+  margin: 0 0 16px;
+  color: var(--mut);
+}
+
+.label {
+  display: block;
+  margin: 14px 0 6px;
+  font-weight: 700;
+}
+
+.in {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+}
+
+.in:focus {
+  border-color: var(--acc);
+  outline: none;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 0 14px;
+}
+
+.note {
+  margin: 6px 0 0;
+  color: var(--mut);
+  font-size: 14px;
+}
+
+.fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 10px;
+}
+
+.opt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.optOn {
+  border-color: var(--acc);
+}
+
+/* The whole box is the radio button; "Suno" sits above it. */
+.opt input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.opt:has(input:focus-visible) {
+  outline: 3px solid var(--acc);
+  outline-offset: 2px;
+}
+
+.sw {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 46px;
+  padding: 6px;
+  border-radius: 10px;
+}
+
+.sw b {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.opt small {
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.play {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--acc);
+  color: var(--on-acc);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.drop {
+  position: relative;
+  display: block;
+  margin: 0 0 14px;
+  padding: 18px;
+  border: 2px dashed var(--line);
+  border-radius: 16px;
+  color: var(--acc);
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+
+.drop small {
+  display: block;
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.drop:focus-within {
+  outline: 3px solid var(--acc);
+  outline-offset: 2px;
+}
+
+.dropOff {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* Kept in the page so the keyboard can reach it; the label is what shows. */
+.drop input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ph {
+  display: grid;
+  gap: 10px;
+}
+
+.phi {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 44px;
+  gap: 10px;
+  align-items: center;
+}
+
+.phi img {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  background: var(--line);
+  object-fit: cover;
+}
+
+.x {
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--mut);
+  font-size: 20px;
+}
+
+.rs {
+  display: grid;
+  gap: 10px;
+}
+
+.rsi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.ghost {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--acc);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--acc);
+  font-weight: 700;
+}
+
+.tpl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.tpl button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 99px;
+  background: var(--bg);
+  font-weight: 700;
+}
+
+.letter {
+  min-height: 190px;
+  font-family: var(--font-caveat), cursive;
+  font-size: 22px;
+  line-height: 1.35;
+  resize: vertical;
+}
+
+.cnt {
+  color: var(--mut);
+  font-size: 13px;
+  text-align: right;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--acc);
+  color: var(--on-acc);
+  font-size: 17px;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.alt {
+  border: 1.5px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+}
+
+.grow {
+  flex: 1;
+}
+
+.hide {
+  visibility: hidden;
+}
+
+/*
+  A phone: Peeche and Aage side by side, Preview dekho on its own row under
+  them, so no button is squeezed onto two lines. Step 1 has no Peeche at all.
+*/
+@media (max-width: 559.98px) {
+  .nav > .btn {
+    flex: 1 1 0;
+    padding: 0 14px;
+  }
+
+  .nav > .hide {
+    display: none;
+  }
+
+  .nav > .wide {
+    flex-basis: 100%;
+  }
+}
+
+/* The second group of a step (Music, after the looks): room above it. */
+.gap {
+  margin-top: 22px;
+}
+
+.fieldset > legend.label {
+  margin: 0 0 8px;
+  padding: 0;
+}
+
+.save {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.save .btn {
+  width: 100%;
+}
+
+.status {
+  margin: 10px 0 0;
+  color: var(--mut);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.error {
+  margin: 10px 0 0;
+  color: var(--err);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.status:empty,
+.error:empty {
+  margin: 0;
+}
+
+.sample {
+  margin: 14px 0 0;
+  color: var(--mut);
+  font-size: 13px;
+}
+
+.side {
+  display: grid;
+  gap: 18px;
+}
+
+@media (min-width: 880px) {
+  .side {
+    position: sticky;
+    top: 20px;
+  }
+
+  .phone {
+    width: min(100%, 300px);
+  }
+}
+
+.phone {
+  width: min(100%, 250px);
+  margin: 0 auto;
+  aspect-ratio: 9 / 17;
+  padding: 10px;
+  border-radius: 38px;
+  background: #160509;
+  box-shadow:
+    0 30px 60px -30px #2b0a17aa,
+    inset 0 0 0 2px #3d1424;
+}
+
+.scr {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 24px 18px;
+  overflow: hidden;
+  border-radius: 30px;
+  background: radial-gradient(circle at 50% 30%, var(--pb2), var(--pb));
+  color: var(--pi);
+  text-align: center;
+}
+
+.scr .k {
+  margin: 0;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.8;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scr h3 {
+  margin: 4px 0 18px;
+  font-size: 22px;
+}
+
+.scr svg {
+  width: 120px;
+}
+
+.scr .m {
+  position: absolute;
+  bottom: 16px;
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.how {
+  margin: 0;
+  color: var(--mut);
+  font-size: 15px;
+}
+
+.how b {
+  color: var(--ink);
+}
+
+/* ── The maker's page for one saved wish ─────────────────────────────── */
+
+.stepTitle {
+  margin-bottom: 6px;
+  font-size: clamp(22px, 3vw, 28px);
+}
+
+.note a {
+  color: var(--acc);
+  font-weight: 800;
+  text-underline-offset: 3px;
+}
+
+.saved {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--acc) 12%, transparent);
+  font-weight: 700;
+}
+
+.link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  border: 1.5px dashed var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+}
+
+.link code {
+  flex: 1 1 220px;
+  overflow-wrap: anywhere;
+  font: 700 15px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  user-select: all;
+}
+
+.lock {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: var(--line);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 22px 0 14px;
+}
+
+.actions .btn {
+  padding: 0 18px;
+}
+
+.facts {
+  display: grid;
+  gap: 4px;
+  margin: 14px 0 0;
+  padding: 0;
+  color: var(--mut);
+  font-size: 15px;
+  list-style: none;
+}
+
+.facts b {
+  color: var(--ink);
+}

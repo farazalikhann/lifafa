@@ -28,6 +28,10 @@ const InAppLoginPrompt = dynamic(() => import("@/components/browser/InAppLoginPr
  * right from the first paint), Google refuses to sign anyone in, so the email
  * code comes first and Google second, as "Open in Chrome for Google" (or
  * Safari), which opens the existing prompt (InAppLoginPrompt).
+ *
+ * `stayHere` leaves that second way out: the birthday wish editor keeps its
+ * draft in this browser (lib/wish/draft.ts), and another browser would not
+ * have it, so there the email code is the way in.
  */
 
 /** Messages for the reasons the callback route can hand back. */
@@ -107,6 +111,7 @@ export default function SignInForm({
   redirectTo,
   initialError,
   inApp,
+  stayHere = false,
 }: {
   /** Where to land after signing in. A path, already validated by the caller. */
   redirectTo: string;
@@ -114,6 +119,8 @@ export default function SignInForm({
   initialError: string | null;
   /** Instagram's or Facebook's browser, read from the request's user agent; null elsewhere. */
   inApp: InAppBrowser | null;
+  /** In an app's browser, no "Open in Chrome for Google": what is being saved lives in this browser. */
+  stayHere?: boolean;
 }): ReactElement {
   const [isRedirecting, setIsRedirecting] = useState(false);
   /** Elsewhere, the email code opens at a tap on "Get a code on email". */
@@ -317,6 +324,11 @@ export default function SignInForm({
             </button>
           )}
           <Hint id="signin-email-hint">No password. We email you a 6-digit code.</Hint>
+        </>
+      ) : stayHere ? (
+        <>
+          <EmailCodeForm redirectTo={redirectTo} primary autoFocus={false} />
+          <Hint id="signin-email-hint">Works right here. We email you a 6-digit code.</Hint>
         </>
       ) : (
         <>

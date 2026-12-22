@@ -83,6 +83,31 @@ export const WISH_MUSIC: Readonly<Record<WishMusicId, WishMusic>> = {
 export const WISH_THEME_IDS = Object.keys(WISH_THEMES) as WishThemeId[];
 export const WISH_MUSIC_IDS = Object.keys(WISH_MUSIC) as WishMusicId[];
 
+/** What the editor (components/wish/editor/) lets a maker write, and what a saved wish is held to (lib/wish/stored.ts). */
+export const WISH_LIMITS = {
+  /** Either name. */
+  name: 24,
+  photos: 6,
+  caption: 40,
+  reasons: 5,
+  reason: 70,
+  letter: 800,
+  /** The longest side of a photo once the browser has shrunk it. */
+  photoSide: 900,
+} as const;
+
+/** The editor's "Idea do": a reason to start from, one not already used. */
+export const WISH_REASON_IDEAS: readonly string[] = [
+  "Tumhari hansi sabse pyaari hai",
+  "Bina kahe sab samajh jaate ho",
+  "Mushkil mein sabse pehle tum aate ho",
+  "Tumhare saath chai ka swaad alag hai",
+  "Tum mujhe behtar insaan banate ho",
+  "Tumhari bakwaas sunne mein bhi maza aata hai",
+  "Tumhare saath chup rehna bhi achha lagta hai",
+  "Tum mera sabse safe jagah ho",
+];
+
 export type LetterTemplateId = "hing" | "eng" | "shayari";
 
 /** Letters to start from, each with the birthday person's name in it. */
