@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normaliseCouponCode } from "@/lib/coupons/lookup";
-import { dbFailure, dbSuccess, type DbResult } from "@/lib/db/result";
+import { dbFailure, dbSuccess, postgresError, type DbResult } from "@/lib/db/result";
 import type { CouponRow, CouponType } from "@/types/database";
 
 /**
@@ -32,9 +32,16 @@ export interface AdminCoupon {
   ownerName: string | null;
   commissionPerSale: number | null;
   createdAt: string;
+  /**
+   * The account a personal code is for (coupons.user_id, 0027: the 16% offer
+   * made at a sign-in), and that account's email when it could be read; both
+   * null on a code anyone may use.
+   */
+  userId: string | null;
+  userEmail: string | null;
 }
 
-function toAdminCoupon(row: CouponRow): AdminCoupon {
+function toAdminCoupon(row: CouponRow, emails?: ReadonlyMap<string, string>): AdminCoupon {
   return {
     id: row.id,
     code: row.code,
@@ -48,7 +55,46 @@ function toAdminCoupon(row: CouponRow): AdminCoupon {
     ownerName: row.owner_name,
     commissionPerSale: row.commission_per_sale,
     createdAt: row.created_at,
+    userId: row.user_id ?? null,
+    userEmail: emails?.get(row.user_id ?? "") ?? null,
   };
+}
+
+/** Whether a failure is "0027 has not been applied": coupons has no user_id yet. */
+function missingUserColumn(cause: unknown): boolean {
+  const pg = postgresError(cause);
+
+  return pg !== null && (pg.code === "42703" || pg.code === "PGRST204") && pg.message.includes("user_id");
+}
+
+/**
+ * The email addresses of these accounts, for the personal codes' owners
+ * (coupon_owner_emails, 0027). An empty map when they cannot be read: the list
+ * then shows the account id instead, and nothing else fails.
+ */
+async function ownerEmails(userIds: readonly string[]): Promise<Map<string, string>> {
+  const emails = new Map<string, string>();
+
+  if (userIds.length === 0) {
+    return emails;
+  }
+
+  const { data, error } = await createAdminClient().rpc("coupon_owner_emails", {
+    p_user_ids: [...new Set(userIds)],
+  });
+
+  if (error !== null) {
+    console.error("[admin] could not read the personal codes' owners:", error);
+    return emails;
+  }
+
+  for (const row of data ?? []) {
+    if (row.email !== null) {
+      emails.set(row.user_id, row.email);
+    }
+  }
+
+  return emails;
 }
 
 /**
@@ -63,16 +109,69 @@ function toAdminCoupon(row: CouponRow): AdminCoupon {
 export async function listCoupons(): Promise<DbResult<AdminCoupon[]>> {
   const admin = createAdminClient();
 
-  const { data, error } = await admin
+  /*
+    The codes made by hand only. The personal codes (0027), one for every
+    account that signs in, are listed apart (listPersonalCoupons): there will
+    soon be far more of them than of these, and in one unpaged read they would
+    push the hand-made codes past PostgREST's row limit.
+  */
+  let { data, error } = await admin
     .from("coupons")
     .select("*")
+    .is("user_id", null)
     .order("created_at", { ascending: false });
+
+  /* Before 0027 there are no personal codes, and no column to ask about. */
+  if (error !== null && missingUserColumn(error)) {
+    ({ data, error } = await admin
+      .from("coupons")
+      .select("*")
+      .order("created_at", { ascending: false }));
+  }
 
   if (error !== null) {
     return dbFailure("admin/listCoupons", error, "Could not load the coupons.");
   }
 
-  return dbSuccess((data ?? []).map(toAdminCoupon));
+  return dbSuccess((data ?? []).map((row) => toAdminCoupon(row)));
+}
+
+/** The newest personal codes, and how many there are in all. */
+export interface PersonalCoupons {
+  coupons: AdminCoupon[];
+  total: number;
+}
+
+/** How many personal codes the admin list shows, newest first. */
+const PERSONAL_SHOWN = 100;
+
+/**
+ * The personal 16% codes made at sign-ins (coupons.user_id, 0027), newest
+ * first, each with its owner's email. Empty before 0027 is applied.
+ */
+export async function listPersonalCoupons(): Promise<DbResult<PersonalCoupons>> {
+  const { data, error, count } = await createAdminClient()
+    .from("coupons")
+    .select("*", { count: "exact" })
+    .not("user_id", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(PERSONAL_SHOWN);
+
+  if (error !== null) {
+    if (missingUserColumn(error)) {
+      return dbSuccess({ coupons: [], total: 0 });
+    }
+
+    return dbFailure("admin/listPersonalCoupons", error, "Could not load the personal codes.");
+  }
+
+  const rows = data ?? [];
+  const emails = await ownerEmails(rows.flatMap((row) => (row.user_id == null ? [] : [row.user_id])));
+
+  return dbSuccess({
+    coupons: rows.map((row) => toAdminCoupon(row, emails)),
+    total: count ?? rows.length,
+  });
 }
 
 /** One code by its code, or null. */
@@ -97,7 +196,14 @@ async function getCoupon(
     return dbFailure("admin/getCoupon", error, "Could not load this coupon.");
   }
 
-  return dbSuccess(data === null ? null : toAdminCoupon(data));
+  if (data === null) {
+    return dbSuccess(null);
+  }
+
+  /* A personal code is shown with its owner. */
+  const emails = data.user_id == null ? undefined : await ownerEmails([data.user_id]);
+
+  return dbSuccess(toAdminCoupon(data, emails));
 }
 
 /* ─────────────────────── The affiliate report ─────────────────────── */

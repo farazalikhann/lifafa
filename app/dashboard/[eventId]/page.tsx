@@ -9,6 +9,9 @@ import HeadcountSummary from "@/components/dashboard/HeadcountSummary";
 import InviteLinksPanel from "@/components/dashboard/InviteLinksPanel";
 import MetaPurchase from "@/components/dashboard/MetaPurchase";
 import PaymentBanner from "@/components/dashboard/PaymentBanner";
+import PersonalOfferBar from "@/components/offers/PersonalOfferBar";
+import { currentPersonalBanner } from "@/lib/coupons/personal";
+import { razorpayKeyId } from "@/lib/razorpay/keys";
 import ReminderPanel from "@/components/dashboard/ReminderPanel";
 import RepliesOffNotice from "@/components/dashboard/RepliesOffNotice";
 import SavedNotice from "@/components/dashboard/SavedNotice";
@@ -130,13 +133,15 @@ export default async function DashboardPage({
     the event this host's (the guest list is the host's own through RLS too).
   */
   const lookUp = UUID.test(eventId);
-  const [eventResult, guestsEarly, reviewEarly, origin, linksEarly] = await Promise.all([
+  const [eventResult, guestsEarly, reviewEarly, origin, linksEarly, personal] = await Promise.all([
     getEventById(eventId),
     lookUp ? getGuestsForEvent(eventId) : null,
     lookUp ? isUnderReview(eventId) : false,
     serverSiteOrigin(),
     /* Invite links per function: off, with nothing to show, unless an admin turned them on. */
     lookUp ? getInviteLinks(eventId) : null,
+    /* The account's personal offer while it is on: its bar over the page (lib/coupons/personal.ts). */
+    razorpayKeyId() !== null ? currentPersonalBanner() : null,
   ]);
 
   if (!eventResult.ok) {
@@ -245,6 +250,9 @@ export default async function DashboardPage({
 
   return (
     <div className="min-h-screen">
+      {personal !== null ? (
+        <PersonalOfferBar offer={personal} inner="mx-auto max-w-[1100px] px-5 py-1.5 sm:px-6 lg:px-8" />
+      ) : null}
       <header className="sticky top-0 z-10 border-b border-[var(--lifafa-hairline)] bg-[var(--lifafa-ink)]/85 backdrop-blur">
         {/*
           Wraps rather than crushing four things onto one line.

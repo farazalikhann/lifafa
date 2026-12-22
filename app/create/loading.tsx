@@ -5,6 +5,7 @@ import GalleryFirstScreen from "@/components/wizard/GalleryFirstScreen";
 import { galleryShown } from "@/lib/cards/arrange";
 import { galleryArrangement } from "@/lib/cards/gallery";
 import { advertisedOffer } from "@/lib/coupons/offer";
+import { currentPersonalBanner } from "@/lib/coupons/personal";
 import { razorpayKeyId } from "@/lib/razorpay/keys";
 import { COLLECTION_PARAM, collectionNamed } from "@/lib/galleryCollection";
 import { tickerReviews } from "@/lib/reviews/pinned";
@@ -45,10 +46,17 @@ export default async function CreateLoading(): Promise<ReactElement> {
       The same arrangement and the same reviews' ticker the page draws a
       moment later (one read of each per request, kept between them).
     */
-    const [arrangement, reviews, offer] = await Promise.all([
+    /*
+      And the offers over it, as the page draws them: WEDDING8, and the
+      signed-in account's personal offer in its place while that is on (read
+      once per request, kept for the page; nothing is asked for a visitor
+      with no session).
+    */
+    const [arrangement, reviews, offer, personal] = await Promise.all([
       galleryArrangement(),
       tickerReviews(),
       razorpayKeyId() !== null ? advertisedOffer() : Promise.resolve(null),
+      razorpayKeyId() !== null ? currentPersonalBanner() : Promise.resolve(null),
     ]);
 
     return (
@@ -56,6 +64,7 @@ export default async function CreateLoading(): Promise<ReactElement> {
         arrangement={galleryShown(arrangement)}
         reviews={reviews}
         offer={offer}
+        personal={personal}
         welcome={query.has(AFTER_SIGN_IN_PARAM)}
         collection={collectionNamed(query.get(COLLECTION_PARAM))}
       />

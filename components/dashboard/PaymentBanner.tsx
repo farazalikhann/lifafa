@@ -1,6 +1,8 @@
 import type { ReactElement } from "react";
 import PublishButton from "@/components/dashboard/PublishButton";
 import { liveOffer } from "@/lib/coupons/offer";
+import { currentPersonalOffer, personalOfferOn } from "@/lib/coupons/personal";
+import { getTemplate } from "@/templates/registry";
 import { isRazorpayTestMode, razorpayKeyId } from "@/lib/razorpay/keys";
 import { formatPrice } from "@/lib/pricing";
 import { PAYMENT_UNDER_REVIEW_MESSAGE } from "@/lib/paymentReview";
@@ -78,8 +80,25 @@ export default async function PaymentBanner({
   }
 
   const configured = razorpayKeyId() !== null;
-  /* The offer over the coupon field, decided now by the server (lib/coupons/offer.ts). */
-  const offer = configured ? await liveOffer() : null;
+  /*
+    The offer over the coupon field, decided now by the server
+    (lib/coupons/offer.ts), and the account's personal offer
+    (lib/coupons/personal.ts), whose code the field starts with, applied to
+    this card's price, while WEDDING8's banner waits for it to end.
+  */
+  const [offer, personal] = configured
+    ? await Promise.all([liveOffer(), currentPersonalOffer()])
+    : [null, null];
+  const personalApplied =
+    personal === null
+      ? null
+      : personalOfferOn(personal, {
+          eventId,
+          pricePaise,
+          collection: getTemplate(templateId).collection,
+        });
+  /* The offer's countdown goes with its code; a code that does not apply to this card is not put in. */
+  const personalBanner = personalApplied === null ? null : (personal?.banner ?? null);
 
   if (variant === "checkout") {
     return (
@@ -90,6 +109,8 @@ export default async function PaymentBanner({
             pricePaise={pricePaise}
             templateId={templateId}
             offer={offer}
+            personal={personalBanner}
+            personalApplied={personalApplied}
             variant="checkout"
           />
         ) : (
@@ -124,6 +145,8 @@ export default async function PaymentBanner({
               pricePaise={pricePaise}
               templateId={templateId}
               offer={offer}
+              personal={personalBanner}
+              personalApplied={personalApplied}
             />
           ) : (
             /*

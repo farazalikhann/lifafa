@@ -37,8 +37,11 @@ function hasExpired(iso: string | null): boolean {
 
 export default function CouponsTable({
   coupons,
+  empty = { title: "No codes yet.", hint: "Create one with the form above." },
 }: {
   coupons: readonly AdminCoupon[];
+  /** What an empty table says. */
+  empty?: { title: string; hint: string };
 }): ReactElement {
   return (
     <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
@@ -71,11 +74,7 @@ export default function CouponsTable({
 
         <tbody>
           {coupons.length === 0 ? (
-            <EmptyRow
-              colSpan={7}
-              title="No codes yet."
-              hint="Create one with the form above."
-            />
+            <EmptyRow colSpan={7} title={empty.title} hint={empty.hint} />
           ) : (
             coupons.map((coupon) => {
               const expired = hasExpired(coupon.expiresAt);
@@ -102,7 +101,16 @@ export default function CouponsTable({
                   </td>
 
                   <td className="px-4 py-2.5 text-zinc-600">
-                    {coupon.type === "affiliate" ? (
+                    {coupon.userId !== null ? (
+                      /* A personal code (the sign-in offer), with the account it is for. */
+                      <>
+                        Personal
+                        <span className="text-zinc-500">
+                          {" "}
+                          · {coupon.userEmail ?? coupon.userId}
+                        </span>
+                      </>
+                    ) : coupon.type === "affiliate" ? (
                       <>
                         Affiliate
                         {coupon.ownerName === null ? null : (

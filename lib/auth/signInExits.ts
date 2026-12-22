@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { User } from "@supabase/supabase-js";
 import { metaPixelEnabled, NEW_ACCOUNT_COOKIE } from "@/lib/metaPixel";
-import { SIGNED_IN_COOKIE } from "@/lib/clarity";
+import { PERSONAL_OFFER_MADE_COOKIE, SIGNED_IN_COOKIE } from "@/lib/clarity";
 import { AFTER_SIGN_IN_PARAM } from "@/lib/wizardSteps";
 
 /**
@@ -93,7 +93,7 @@ export function exits(origin: string, destination: string) {
       in a cookie holding nothing but "1", which the next host page reads and
       clears (lib/metaPixel.ts). Not when there is no pixel to tell.
     */
-    succeed(newAccount: boolean): NextResponse {
+    succeed(newAccount: boolean, offerMade = false): NextResponse {
       /*
         To the dashboard, marked as straight from a sign in: a host with no
         invitations is sent on from there to make one (app/dashboard/page.tsx),
@@ -114,6 +114,19 @@ export function exits(origin: string, destination: string) {
         sameSite: "lax",
         secure: origin.startsWith("https:"),
       });
+
+      /*
+        A personal offer made by this sign-in (lib/coupons/personal.ts), for
+        Clarity's personal_offer_created, read and cleared the same way.
+      */
+      if (offerMade) {
+        response.cookies.set(PERSONAL_OFFER_MADE_COOKIE, "1", {
+          maxAge: 600,
+          path: "/",
+          sameSite: "lax",
+          secure: origin.startsWith("https:"),
+        });
+      }
 
       if (newAccount && metaPixelEnabled()) {
         response.cookies.set(NEW_ACCOUNT_COOKIE, "1", {

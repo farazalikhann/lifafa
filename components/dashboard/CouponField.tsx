@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, type FormEvent, type ReactElement } from "react";
-import { useOfferCountdown } from "@/hooks/useOfferCountdown";
+import { useEffect, useState, type FormEvent, type ReactElement } from "react";
+import { personalOfferEvent } from "@/components/offers/PersonalOfferBar";
+import { useOfferCountdown, useOfferLeft } from "@/hooks/useOfferCountdown";
 import { previewCoupon } from "@/lib/db/payments";
 import { formatTimeLeft, type OfferBanner } from "@/lib/offers";
+import type { PersonalOfferBanner } from "@/lib/personalOffer";
 import { formatInr } from "@/lib/pricing";
 
 /**
@@ -48,6 +50,7 @@ export default function CouponField({
   /** True while the checkout is opening, so the field cannot be edited mid-flight. */
   locked,
   offer = null,
+  personal = null,
 }: {
   eventId: string;
   applied: AppliedCoupon | null;
@@ -60,12 +63,48 @@ export default function CouponField({
    * count down, and take the banner away when the count reaches its end.
    */
   offer?: OfferBanner | null;
+  /**
+   * The account's personal offer while it is on (lib/coupons/personal.ts),
+   * whose code the field starts with, already applied (`applied`, from the
+   * server). At its end the code comes out of the field and the price goes
+   * back to the card's own. While it is on, the offer banner above stays away.
+   */
+  personal?: PersonalOfferBanner | null;
 }): ReactElement {
-  const [code, setCode] = useState("");
+  /* What the field shows: the code the page started with applied, if any. */
+  const [code, setCode] = useState(applied?.code ?? "");
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /* The offer's Apply was pressed: the banner gives way to the field it filled. */
   const [offerTaken, setOfferTaken] = useState(false);
+  /* The personal offer's time left, on the server's clock; 0 once it has ended. */
+  const personalLeft = useOfferLeft(personal);
+  const personalOn = personal !== null && personalLeft !== 0;
+
+  /* The page started with the personal code applied: counted once, for Clarity. */
+  useEffect(() => {
+    if (personal !== null && applied?.code === personal.code) {
+      personalOfferEvent("personal_offer_applied", personal.code);
+    }
+  }, [personal, applied]);
+
+  /*
+    THE OFFER HAS ENDED. Its code comes out of the field and stops being the
+    applied one, so the price and the button go back to the card's own price,
+    and the order is never asked for with it (the server would refuse it now:
+    lib/coupons/usable.ts). A different code the host chose stays.
+  */
+  useEffect(() => {
+    if (personal === null || personalLeft !== 0) {
+      return;
+    }
+
+    if (applied?.code === personal.code) {
+      onApplied(null);
+    }
+
+    setCode((current) => (current.trim().toUpperCase() === personal.code ? "" : current));
+  }, [personal, personalLeft, applied, onApplied]);
 
   /** Asks the server what a code is worth here, and settles on it or says why not. */
   const apply = async (value: string): Promise<void> => {
@@ -90,6 +129,10 @@ export default function CouponField({
         discountPaise: result.discountPaise,
         finalPaise: result.finalPaise,
       });
+
+      if (personal !== null && result.code === personal.code) {
+        personalOfferEvent("personal_offer_applied", personal.code);
+      }
 
       /* Shown back uppercase, as stored, so the host sees what was matched. */
       setCode(result.code);
@@ -149,8 +192,11 @@ export default function CouponField({
     onApplied(null);
   };
 
-  /* Not once a code is applied, nor once its own Apply has been pressed. */
-  const showOffer = offer !== null && applied === null && !offerTaken;
+  /*
+    Not once a code is applied, nor once its own Apply has been pressed, nor
+    while the account's personal offer is on: it comes back when that ends.
+  */
+  const showOffer = offer !== null && applied === null && !offerTaken && !personalOn;
 
   return (
     <form onSubmit={handleApply} className="w-full">

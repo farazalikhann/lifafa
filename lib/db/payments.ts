@@ -165,7 +165,7 @@ export async function previewCoupon(
     return { ok: false, error: owned.error };
   }
 
-  const lookup = await findUsableCoupon(code, eventId, owned.collection);
+  const lookup = await findUsableCoupon(code, eventId, owned.collection, owned.hostId);
 
   if (lookup.kind !== "ok") {
     return { ok: false, error: couponRefusalMessage(lookup.kind) };
@@ -415,7 +415,7 @@ export async function createPaymentOrder(
   let quote: CouponQuote | null = null;
 
   if (rawCouponCode !== null && normaliseCouponCode(rawCouponCode).length > 0) {
-    const lookup = await findUsableCoupon(rawCouponCode, eventId, owned.collection);
+    const lookup = await findUsableCoupon(rawCouponCode, eventId, owned.collection, owned.hostId);
 
     if (lookup.kind !== "ok") {
       return dbFailure(
@@ -626,7 +626,7 @@ export async function activateWithFreeCoupon(
     );
   }
 
-  const lookup = await findUsableCoupon(rawCouponCode, eventId, owned.collection);
+  const lookup = await findUsableCoupon(rawCouponCode, eventId, owned.collection, owned.hostId);
 
   if (lookup.kind !== "ok") {
     return dbFailure(
@@ -732,9 +732,12 @@ function wishCouponMessage(kind: string): string {
       return "That code has expired.";
     case "exhausted":
       return "That code has already been fully used.";
+    case "wrong_account":
+      return "This code is for another account.";
     case "wrong_event":
     case "flat_on_ai":
     case "flat_on_wish":
+    case "personal_on_wish":
     case "free":
       return "This code does not work on birthday wishes.";
     default:
@@ -851,7 +854,7 @@ export async function previewWishCoupon(
     return { ok: false, error: owned.error };
   }
 
-  const lookup = await findUsableCoupon(code, null, "wish");
+  const lookup = await findUsableCoupon(code, null, "wish", owned.hostId);
 
   if (lookup.kind !== "ok") {
     return { ok: false, error: wishCouponMessage(lookup.kind) };
@@ -912,7 +915,7 @@ export async function createWishPaymentOrder(
   let quote: CouponQuote | null = null;
 
   if (rawCouponCode !== null && normaliseCouponCode(rawCouponCode).length > 0) {
-    const lookup = await findUsableCoupon(rawCouponCode, null, "wish");
+    const lookup = await findUsableCoupon(rawCouponCode, null, "wish", owned.hostId);
 
     if (lookup.kind !== "ok") {
       return dbFailure(

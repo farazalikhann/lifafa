@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { isAuthPKCECodeVerifierMissingError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { exits, isNewAccount, safeDestination } from "@/lib/auth/signInExits";
+import { makeSigninOffer } from "@/lib/coupons/personal";
 
 /**
  * Where a return from Google lands.
@@ -72,5 +73,12 @@ export async function GET(request: NextRequest) {
     return fail("expired");
   }
 
-  return succeed(isNewAccount(data.user));
+  /*
+    The personal offer, made now if this account has never had one
+    (lib/coupons/personal.ts). Never in the way: on any failure the sign-in
+    goes on without it.
+  */
+  const offer = await makeSigninOffer(data.user);
+
+  return succeed(isNewAccount(data.user), offer?.created === true);
 }

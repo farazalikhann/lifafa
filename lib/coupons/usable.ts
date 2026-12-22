@@ -22,6 +22,12 @@ import type { CouponRow } from "@/types/database";
  * collection. A code made for one invitation is not for a wish either, since
  * a wish has no event id to match it.
  *
+ * A PERSONAL CODE IS ITS ACCOUNT'S ALONE (coupons.user_id, 0027): the 16% a
+ * person is given when they first sign in (lib/coupons/personal.ts). Any other
+ * account is refused, asked right after "inactive" so that someone else's code
+ * never says more about itself than whose it is. It is for wedding cards of
+ * every collection, and not for a birthday wish.
+ *
  * Compared with `now` here and with the database's own clock in
  * redeem_coupon()'s WHERE clause (0010). Two clocks, allowed to disagree by the
  * width of a request: this one decides what the host is shown and charged, and
@@ -30,7 +36,7 @@ import type { CouponRow } from "@/types/database";
 export function couponRefusal(
   coupon: Pick<
     CouponRow,
-    "is_active" | "expires_at" | "max_uses" | "used_count" | "event_id" | "discount_type"
+    "is_active" | "expires_at" | "max_uses" | "used_count" | "event_id" | "discount_type" | "user_id"
   >,
   now: Date,
   /** The invitation the code is being used on; null where there is none (the offer banner). */
@@ -40,9 +46,27 @@ export function couponRefusal(
    * "wish" for a birthday wish; null where there is none.
    */
   collection: TemplateConfig["collection"] | "wish" | null,
-): "inactive" | "expired" | "exhausted" | "wrong_event" | "flat_on_ai" | "flat_on_wish" | null {
+  /** The signed-in account using it, read on the server; null where there is none. */
+  userId: string | null = null,
+):
+  | "inactive"
+  | "expired"
+  | "exhausted"
+  | "wrong_event"
+  | "wrong_account"
+  | "flat_on_ai"
+  | "flat_on_wish"
+  | "personal_on_wish"
+  | null {
   if (!coupon.is_active) {
     return "inactive";
+  }
+
+  /* A personal code works for its own account alone (coupons.user_id, 0027). */
+  const ownedBy = coupon.user_id ?? null;
+
+  if (ownedBy !== null && ownedBy !== userId) {
+    return "wrong_account";
   }
 
   /* A code made for one invitation (coupons.event_id, 0018) works on that one alone. */
@@ -66,6 +90,10 @@ export function couponRefusal(
 
   if (collection === "wish" && coupon.discount_type === "flat") {
     return "flat_on_wish";
+  }
+
+  if (collection === "wish" && ownedBy !== null) {
+    return "personal_on_wish";
   }
 
   return null;

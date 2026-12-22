@@ -27,6 +27,14 @@ import { quoteWithCoupon, RAZORPAY_MINIMUM_PAISE } from "../lib/coupons/quote.ts
 import { couponRefusal } from "../lib/coupons/usable.ts";
 import { CURRENT_OFFER, formatTimeLeft, offerBanner, offerOpen } from "../lib/offers.ts";
 import {
+  formatOfferClock,
+  isPersonalCodeFor,
+  PERSONAL_OFFER_LIFETIME_MS,
+  PERSONAL_OFFER_PERCENT,
+  personalCode,
+  personalCodeStem,
+} from "../lib/personalOffer.ts";
+import {
   AI_PRICE_PAISE,
   LOWEST_FLAT_COUPON_PRICE_PAISE,
   LOWEST_PRICE_PAISE,
@@ -317,11 +325,13 @@ assert.ok(
   "the webhook marks a payment paid before checking it",
 );
 assert.match(applyPayment, /coupon,\s*orderMadeAt: order\.created_at,/, "the webhook does not check the coupon's end date");
-assert.match(applyPayment, /\.from\("coupons"\)\s*\.select\("expires_at"\)/, "the webhook does not read the coupon's end date");
+assert.match(applyPayment, /\.from\("coupons"\)\s*\.select\("\*"\)/, "the webhook does not read the coupon's end date");
+assert.match(applyPayment, /endsAt: couponRow\?\.expires_at \?\? null,[\s\S]{0,200}ownerId: couponRow\?\.user_id \?\? null,/, "the webhook does not read whose code it is");
+assert.match(applyPayment, /orderMadeAt: order\.created_at,\s*hostId,\s*wish: wishId !== null,/, "the webhook does not check a personal code's account");
 
 /* The preview and the order ask the coupon's end date through the one rule. */
 const lookup = source("lib/coupons/lookup.ts");
-assert.match(lookup, /couponRefusal\(coupon, new Date\(\), eventId, collection\)/, "findUsableCoupon does not ask couponRefusal at this moment, about this card");
+assert.match(lookup, /couponRefusal\(coupon, new Date\(\), eventId, collection, userId\)/, "findUsableCoupon does not ask couponRefusal at this moment, about this card and account");
 assert.equal((payments.match(/findUsableCoupon\(/g) ?? []).length >= 2, true, "the preview or the order does not look the code up");
 for (const [name, from, to] of [
   ["previewCoupon", "export async function previewCoupon(", "async function requireUnpaidOwnedEvent("],
@@ -330,8 +340,8 @@ for (const [name, from, to] of [
 ]) {
   assert.match(
     between(payments, from, to),
-    /findUsableCoupon\(\w+, eventId, owned\.collection\)/,
-    `${name} does not check the code is still on, and for this card's collection`,
+    /findUsableCoupon\(\w+, eventId, owned\.collection, owned\.hostId\)/,
+    `${name} does not check the code is still on, and for this card's collection and account`,
   );
 }
 assert.match(payments, /collection: getTemplate\(event\.card_config\?\.templateId\)\.collection/, "the collection is not the saved template's");
@@ -402,9 +412,126 @@ assert.match(wishOrder, /wish_id: wishId,\s*razorpay_order_id: orderId,/, "the w
 const wishPreview = between(payments, "export async function previewWishCoupon(", "export async function createWishPaymentOrder(");
 assert.match(wishPreview, /if \(isTestPrice\(quote\.finalPaise\) && !owned\.mayPayTestPrice\)/, "previewWishCoupon does not refuse a test price");
 for (const [name, text] of [["previewWishCoupon", wishPreview], ["createWishPaymentOrder", wishOrder]]) {
-  assert.match(text, /findUsableCoupon\(\w+, null, "wish"\)/, `${name} does not check the code for a wish`);
+  assert.match(text, /findUsableCoupon\(\w+, null, "wish", owned\.hostId\)/, `${name} does not check the code for a wish`);
 }
 assert.match(payments, /pricePaise: WISH_PRICE_PAISE,\s*mayPayTestPrice: accountMayPayTestPrice\(user\)/, "a wish's price is not the constant, or the allowlist is not read off the session");
 assert.match(applyPayment, /wishId === null \? templatePricePaise\(event\?\.card_config\?\.templateId\) : WISH_PRICE_PAISE/, "the webhook does not check a wish's capture against its price");
 
 console.log("Server, wishes: the order and preview take no amount, refuse a test price and a free code; the webhook checks a wish against Rs 149.");
+
+/* ── The personal offer: 16% off one card, one hour from the first sign-in ── */
+
+/* The code: first name, else the email before the @, A to Z, at most 8 letters; then 16 and two digits. */
+const stems = [
+  ["Rahul Sharma", "someone@example.com", "RAHUL"],
+  [null, "rahul.sharma92@gmail.com", "RAHULSHA"],
+  ["  Zoë   Fernandes ", null, "ZOE"],
+  ["Christopherson Lee", null, "CHRISTOP"],
+  ["राहुल शर्मा", "rahul@example.com", "RAHUL"],
+  ["", "test@example.com", "TEST"],
+  [null, "2026@example.com", "LIFAFA"],
+  ["O'Brien-Smith", null, "OBRIENSM"],
+];
+for (const [name, email, stem] of stems) {
+  assert.equal(personalCodeStem(name, email), stem, `the code's letters for ${name} / ${email}`);
+}
+assert.equal(PERSONAL_OFFER_PERCENT, 16, "the personal offer is not 16%");
+assert.equal(PERSONAL_OFFER_LIFETIME_MS, 3_600_000, "the personal offer does not last exactly one hour");
+assert.equal(personalCode("RAHUL", 42), "RAHUL1642");
+assert.equal(personalCode("RAHUL", 7), "RAHUL1607");
+assert.equal(personalCode("RAHUL", 7, 3), "RAHUL16007");
+assert.equal(isPersonalCodeFor("RAHUL1642", "RAHUL"), true);
+assert.equal(isPersonalCodeFor("RAHUL16420", "RAHUL"), false);
+assert.equal(isPersonalCodeFor("RAHULS1642", "RAHUL"), false);
+for (const [, , stem] of stems) {
+  for (const code of [personalCode(stem, 0), personalCode(stem, 99), personalCode(stem, 999, 3)]) {
+    assert.match(code, /^[A-Z0-9-]{4,32}$/, `${code} breaks 0010's code check`);
+  }
+}
+
+/* The bar's clock: minutes and seconds, rounded down, so a code made just now reads 59:59. */
+assert.equal(formatOfferClock(3_552_000), "59:12");
+assert.equal(formatOfferClock(3_599_999), "59:59");
+assert.equal(formatOfferClock(3_600_000), "1:00:00");
+assert.equal(formatOfferClock(60_000), "1:00");
+assert.equal(formatOfferClock(1_000), "0:01");
+assert.equal(formatOfferClock(999), "0:00");
+
+/* As the sign-in stores it (lib/coupons/personal.ts): percent 16, one use, an hour on, one account. */
+const signedInAt = Date.parse("2026-12-23T10:00:00+05:30");
+const personal = {
+  ...coupon("RAHUL1642", "percent", PERSONAL_OFFER_PERCENT),
+  is_active: true,
+  max_uses: 1,
+  used_count: 0,
+  event_id: null,
+  user_id: "u1",
+  expires_at: new Date(signedInAt + PERSONAL_OFFER_LIFETIME_MS).toISOString(),
+};
+const at = (ms) => new Date(signedInAt + ms);
+
+/* The amounts: Rs 251.16 on Rs 299, Rs 587.16 on Rs 699, Rs 839.16 on Rs 999. Never a test price. */
+for (const [base, finalPaise] of [
+  [AI_PRICE_PAISE, 25116],
+  [TRADITIONS_PRICE_PAISE, 58716],
+  [PREMIUM_PRICE_PAISE, 83916],
+  [SHEESH_MAHAL_PRICE_PAISE, 83916],
+]) {
+  const quote = quoteWithCoupon(personal, base);
+  assert.equal(quote.finalPaise, finalPaise, `16% on ${base}`);
+  assert.equal(quote.discountPaise, base - finalPaise, `16% off ${base}`);
+  assert.equal(isTestPrice(quote.finalPaise), false, `16% on ${base} is a test price`);
+}
+
+/* Its account, on every collection, for the hour; nobody else, never a wish, never after. */
+for (const collection of ["ai", "traditions", "premium"]) {
+  assert.equal(couponRefusal(personal, at(0), "e1", collection, "u1"), null, `the owner is refused on ${collection}`);
+  assert.equal(couponRefusal(personal, at(PERSONAL_OFFER_LIFETIME_MS - 1000), "e1", collection, "u1"), null, `the owner is refused at 59:59 on ${collection}`);
+  assert.equal(couponRefusal(personal, at(0), "e1", collection, "u2"), "wrong_account", `another account may use it on ${collection}`);
+  assert.equal(couponRefusal(personal, at(0), "e1", collection, null), "wrong_account", `no account may use it on ${collection}`);
+  assert.equal(couponRefusal(personal, at(PERSONAL_OFFER_LIFETIME_MS), "e1", collection, "u1"), "expired", `it works at the end of its hour on ${collection}`);
+}
+assert.equal(couponRefusal(personal, at(PERSONAL_OFFER_LIFETIME_MS), "e1", "ai", "u2"), "wrong_account", "another account is told about the time, not whose it is");
+assert.equal(couponRefusal({ ...personal, used_count: 1 }, at(60_000), "e1", "ai", "u1"), "exhausted", "it works twice");
+assert.equal(couponRefusal(personal, at(60_000), null, "wish", "u1"), "personal_on_wish", "it works on a birthday wish");
+assert.equal(couponRefusal({ ...personal, is_active: false }, at(60_000), "e1", "ai", "u2"), "inactive");
+/* Every other code is anyone's, as before: no user_id, or a null one. */
+assert.equal(couponRefusal(wedding8, ist("2026-12-24T12:00:00"), "e1", "traditions", "u2"), null, "WEDDING8 became one account's");
+assert.equal(couponRefusal({ ...percent10, user_id: null }, noon, "e1", "traditions", null), null, "a code for anyone needs an account");
+
+/* At capture: an order with a personal code must be its account's, for a card. */
+const personalOrder = {
+  ...paid,
+  capturedPaise: 58716,
+  orderPaise: 58716,
+  discountPaise: 11184,
+  pricePaise: TRADITIONS_PRICE_PAISE,
+  coupon: { code: "RAHUL1642", endsAt: personal.expires_at, ownerId: "u1" },
+  orderMadeAt: at(30 * 60_000).toISOString(),
+  hostId: "u1",
+};
+assert.equal(captureRefusal(personalOrder), null, "the owner's order in its hour is refused");
+assert.match(captureRefusal({ ...personalOrder, hostId: "u2" }), /personal code for another account/, "another account's order with it publishes");
+assert.match(captureRefusal({ ...personalOrder, hostId: null }), /personal code for another account/, "an order with it for a missing card publishes");
+assert.match(captureRefusal({ ...personalOrder, wish: true }), /on a birthday wish/, "a wish paid with it publishes");
+assert.match(
+  captureRefusal({ ...personalOrder, orderMadeAt: at(PERSONAL_OFFER_LIFETIME_MS + 1000).toISOString() }),
+  /after it ended/,
+  "an order made with it after its hour publishes",
+);
+assert.equal(captureRefusal({ ...weddingOrder, orderMadeAt: ist("2026-12-24T18:00:00").toISOString(), hostId: "u2" }), null, "a code for anyone became one account's at capture");
+
+/* Made at both sign-ins, once per account; shown only while on. */
+for (const route of ["app/auth/callback/route.ts", "app/auth/email/route.ts"]) {
+  const text = source(route);
+  assert.match(text, /const offer = await makeSigninOffer\(data\.user\);\s*return succeed\(isNewAccount\(data\.user\), offer\?\.created === true\);/, `${route} does not make the offer after the sign-in`);
+}
+const personalServer = source("lib/coupons/personal.ts");
+assert.match(personalServer, /discount_type: "percent",\s*discount_value: PERSONAL_OFFER_PERCENT,\s*max_uses: 1,/, "the personal code is not 16%, once");
+assert.match(personalServer, /expires_at: new Date\(Date\.now\(\) \+ PERSONAL_OFFER_LIFETIME_MS\)\.toISOString\(\),/, "the personal code does not end an hour after the sign-in");
+assert.match(personalServer, /user_id: user\.id,/, "the personal code is not its account's");
+assert.match(personalServer, /if \(existing !== null\) \{\s*return \{ created: false \};/, "an account with a code is given another");
+assert.match(personalServer, /couponRefusal\(coupon, now, null, null, user\.id\) !== null/, "the bar shows a code the rules refuse");
+assert.match(source("supabase/migrations/0027_signin_offer.sql"), /create unique index if not exists coupons_user_id_key\s+on public\.coupons \(user_id\)\s+where user_id is not null;/, "0027 does not keep one code per account");
+
+console.log("Personal offer: RAHUL1642 from the name or email; Rs 251.16 on Rs 299, Rs 587.16 on Rs 699, Rs 839.16 on Rs 999; its account only, cards only, refused after its hour at preview, order and capture; made once per account at both sign-ins.");

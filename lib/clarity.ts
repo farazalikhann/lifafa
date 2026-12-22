@@ -344,10 +344,28 @@ export type ClarityEventName =
   */
   | "wish_pay_click"
   | "wish_paid"
-  | "wish_share_click";
+  | "wish_share_click"
+  /*
+    The personal 16% offer (lib/personalOffer.ts): made by a sign-in (marked
+    in PERSONAL_OFFER_MADE_COOKIE, sent from the first page Clarity runs on),
+    applied on the payment step (the code in the coupon field, put there by
+    the page or typed; components/dashboard/CouponField.tsx), and its hour
+    run out while a page showing it was open
+    (components/offers/PersonalOfferBar.tsx). Once each per page.
+  */
+  | "personal_offer_created"
+  | "personal_offer_applied"
+  | "personal_offer_expired";
 
 /** Set for a few minutes by a successful sign in; holds "1" and nothing else. */
 export const SIGNED_IN_COOKIE = "lifafa_signed_in";
+
+/**
+ * Set by the sign-in routes when that sign-in made the account's personal
+ * offer (lib/auth/signInExits.ts); read and cleared by the first page Clarity
+ * runs on, as SIGNED_IN_COOKIE is, for personal_offer_created.
+ */
+export const PERSONAL_OFFER_MADE_COOKIE = "lifafa_offer_made";
 
 /**
  * Sends one event, where Clarity runs. Clarity's tag may not have loaded yet

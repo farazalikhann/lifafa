@@ -94,6 +94,69 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+/** For a countdown with nothing to count: never ticks. */
+function subscribeNothing(): () => void {
+  return () => undefined;
+}
+
+/**
+ * The server's time now, to the whole second, ticking while `listen`; null
+ * until the page knows it. `serverNow`, when given, is what the server said
+ * its time was (syncServerClock).
+ */
+function useServerSecond(serverNow: number | null, listen: boolean): number | null {
+  useEffect(() => {
+    if (serverNow !== null) {
+      syncServerClock(serverNow);
+    }
+  }, [serverNow]);
+
+  return useSyncExternalStore(
+    listen ? subscribe : subscribeNothing,
+    () => (listen ? second : null),
+    () => null,
+  );
+}
+
+/**
+ * useOfferCountdown for an offer that may not be there (the personal offer,
+ * lib/personalOffer.ts): null when there is none, or while the server's time
+ * is not known yet; then the milliseconds left, 0 once it has ended, and 0
+ * from then on for that code. With no offer it does not tick at all.
+ *
+ * It ends when less than a second is left, as its clock is written in whole
+ * seconds rounded down (formatOfferClock): the last thing it shows is "0:01",
+ * and the code leaves the payment step a moment before the server stops
+ * taking it, never after.
+ */
+export function useOfferLeft(
+  offer: { code: string; endsAt: string; serverNow: number } | null,
+): number | null {
+  const now = useServerSecond(offer?.serverNow ?? null, offer !== null);
+  const endedCode = useRef<string | null>(null);
+
+  if (offer === null) {
+    return null;
+  }
+
+  if (endedCode.current === offer.code) {
+    return 0;
+  }
+
+  if (now === null) {
+    return null;
+  }
+
+  const exact = Date.parse(offer.endsAt) - now;
+  const left = exact < 1000 ? 0 : exact;
+
+  if (left === 0) {
+    endedCode.current = offer.code;
+  }
+
+  return left;
+}
+
 /** What the server said its time was, just now. The latest answer wins. */
 export function syncServerClock(serverNow: number): void {
   skew = serverNow - Date.now();
@@ -108,17 +171,7 @@ export function syncServerClock(serverNow: number): void {
  * stays 0: the offer is over and nothing starts it again.
  */
 export function useOfferCountdown(endsAt: string, serverNow: number | null): number | null {
-  useEffect(() => {
-    if (serverNow !== null) {
-      syncServerClock(serverNow);
-    }
-  }, [serverNow]);
-
-  const now = useSyncExternalStore(
-    subscribe,
-    () => second,
-    () => null,
-  );
+  const now = useServerSecond(serverNow, true);
   const ended = useRef(false);
 
   if (ended.current) {

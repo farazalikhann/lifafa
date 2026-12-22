@@ -4,7 +4,7 @@ import CouponForm from "@/components/admin/CouponForm";
 import CouponsTable from "@/components/admin/CouponsTable";
 import { ErrorNotice } from "@/components/admin/Feedback";
 import { requireAdminSession } from "@/lib/admin/auth";
-import { listCoupons } from "@/lib/admin/coupons";
+import { listCoupons, listPersonalCoupons } from "@/lib/admin/coupons";
 
 /**
  * Coupon and affiliate codes. Create, list, switch off.
@@ -20,7 +20,7 @@ export default async function AdminCouponsPage(): Promise<ReactElement> {
     lib/admin/auth.ts on why the gate is checked twice.
   */
   await requireAdminSession();
-  const result = await listCoupons();
+  const [result, personal] = await Promise.all([listCoupons(), listPersonalCoupons()]);
 
   return (
     <>
@@ -43,6 +43,36 @@ export default async function AdminCouponsPage(): Promise<ReactElement> {
             <CouponsTable coupons={result.data} />
           ) : (
             <ErrorNotice message={result.error} />
+          )}
+        </div>
+      </section>
+
+      {/*
+        The personal 16% codes, one per account, made at its first sign-in
+        (lib/coupons/personal.ts), each with the account it is for.
+      */}
+      <section className="mt-8">
+        <h2 className="text-sm font-semibold tracking-wide text-zinc-500 uppercase">
+          Personal sign-in codes
+        </h2>
+        <p className="mt-1 text-sm text-zinc-500">
+          16% off one wedding card, for one hour after an account first signs in. Only that account can use its code.
+          {personal.ok && personal.data.total > personal.data.coupons.length
+            ? ` Showing the newest ${personal.data.coupons.length} of ${personal.data.total}.`
+            : ""}
+        </p>
+
+        <div className="mt-3">
+          {personal.ok ? (
+            <CouponsTable
+              coupons={personal.data.coupons}
+              empty={{
+                title: "No personal codes yet.",
+                hint: "One is made the first time an account signs in.",
+              }}
+            />
+          ) : (
+            <ErrorNotice message={personal.error} />
           )}
         </div>
       </section>

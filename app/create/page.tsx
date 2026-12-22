@@ -14,6 +14,8 @@ import { getEventById } from "@/lib/db/events";
 import { isUnderReview } from "@/lib/db/paymentReview";
 import { advertisedOffer, liveOffer } from "@/lib/coupons/offer";
 import { GalleryOfferProvider } from "@/components/offers/GalleryOffer";
+import { PersonalOfferProvider } from "@/components/offers/PersonalOfferBar";
+import { currentPersonalBanner } from "@/lib/coupons/personal";
 import { COLLECTION_PARAM, collectionNamed } from "@/lib/galleryCollection";
 import { razorpayKeyId } from "@/lib/razorpay/keys";
 import { tickerReviews } from "@/lib/reviews/pinned";
@@ -108,11 +110,17 @@ export default async function CreatePage({
       (lib/reviews/pinned.ts): both kept on the server, read at once, and
       shared with loading.tsx's screen in this request.
     */
-    /* And the offer over the gallery, while one is on and payments are set up (lib/coupons/offer.ts). */
-    const [arrangement, reviews, offer] = await Promise.all([
+    /*
+      And the offer over the gallery, while one is on and payments are set up
+      (lib/coupons/offer.ts), and the signed-in account's personal offer, over
+      every step (lib/coupons/personal.ts; nothing is asked for a visitor
+      with no session).
+    */
+    const [arrangement, reviews, offer, personal] = await Promise.all([
       galleryArrangement(),
       tickerReviews(),
       razorpayKeyId() !== null ? advertisedOffer() : Promise.resolve(null),
+      razorpayKeyId() !== null ? currentPersonalBanner() : Promise.resolve(null),
     ]);
 
     return (
@@ -131,6 +139,7 @@ export default async function CreatePage({
         <GalleryArrangementProvider value={arrangement}>
           <ReviewTickerProvider value={reviews}>
           <GalleryOfferProvider value={offer}>
+          <PersonalOfferProvider value={personal}>
             <Wizard
               templateId={templateId}
               /*
@@ -145,10 +154,12 @@ export default async function CreatePage({
                     welcome={query[AFTER_SIGN_IN_PARAM] !== undefined}
                     collection={collectionNamed(queryGetter(query).get(COLLECTION_PARAM))}
                     offer={offer}
+                    personal={personal}
                   />
                 ) : undefined
               }
             />
+          </PersonalOfferProvider>
           </GalleryOfferProvider>
           </ReviewTickerProvider>
         </GalleryArrangementProvider>
@@ -165,10 +176,12 @@ export default async function CreatePage({
     own call gets this one). The two that do not depend on the event's owner
     are only shown after the event read below has found it this host's.
   */
-  const [result, underReview] = await Promise.all([
+  const [result, underReview, , personal] = await Promise.all([
     getEventById(eventId),
     UUID.test(eventId) ? isUnderReview(eventId) : Promise.resolve(false),
     razorpayKeyId() !== null ? liveOffer() : Promise.resolve(null),
+    /* The account's personal offer: its bar over the page, and its code applied in the coupon field (PaymentBanner reads the same one). */
+    razorpayKeyId() !== null ? currentPersonalBanner() : Promise.resolve(null),
   ]);
 
   if (!result.ok) {
@@ -192,6 +205,7 @@ export default async function CreatePage({
       event={result.data}
       /* Asked for the event this host's own session has just read. */
       underReview={underReview}
+      personal={personal}
     />
   );
 }

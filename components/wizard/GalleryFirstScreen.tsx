@@ -8,8 +8,9 @@ import ReviewTicker from "@/components/reviews/ReviewTicker";
 import SignedInWelcome from "@/components/create/SignedInWelcome";
 import { TemplateGalleryView } from "@/components/wizard/TemplateGalleryView";
 import WizardProgress from "@/components/wizard/WizardProgress";
-import GalleryOfferBar from "@/components/offers/GalleryOffer";
+import { CreateOfferBars } from "@/components/offers/PersonalOfferBar";
 import type { OfferBanner } from "@/lib/offers";
+import type { PersonalOfferBanner } from "@/lib/personalOffer";
 import type { GalleryShown } from "@/lib/cards/arrange";
 import type { CollectionFilter } from "@/lib/galleryCollection";
 import type { ShortReview } from "@/lib/reviews/public";
@@ -59,7 +60,8 @@ import { WIZARD_STEPS } from "@/lib/wizardSteps";
  * standing still: the wizard's starts moving from exactly here (ReviewTicker).
  *
  * While an offer is on, its slim line over the steps (GalleryOfferBar), as
- * the wizard's gallery draws it too.
+ * the wizard's gallery draws it too; the account's personal offer in its place
+ * while that is on (CreateOfferBars).
  */
 export default function GalleryFirstScreen({
   arrangement,
@@ -67,6 +69,7 @@ export default function GalleryFirstScreen({
   welcome = false,
   collection = "all",
   offer = null,
+  personal = null,
 }: {
   /** The gallery's order and tags (lib/cards/gallery.ts), as the wizard's gallery will have them. */
   arrangement: GalleryShown;
@@ -78,10 +81,12 @@ export default function GalleryFirstScreen({
   collection?: CollectionFilter;
   /** The offer, decided by the server for this request (lib/coupons/offer.ts); null for none. */
   offer?: OfferBanner | null;
+  /** The signed-in account's personal offer while it is on (lib/coupons/personal.ts); null for none. */
+  personal?: PersonalOfferBanner | null;
 }): ReactElement {
   return (
     <div className="min-h-screen">
-      {offer !== null ? <GalleryOfferBar offer={offer} /> : null}
+      <CreateOfferBars personal={personal} gallery={offer} />
       <header className="sticky top-0 z-10 border-b border-[var(--lifafa-hairline)] bg-[var(--lifafa-ink)]/90 backdrop-blur">
         <div className="mx-auto max-w-6xl px-4 pt-2.5 pb-1 sm:px-12 lg:px-[5.5rem] xl:px-8">
           <WizardProgress

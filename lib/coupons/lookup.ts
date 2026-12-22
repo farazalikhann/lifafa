@@ -50,10 +50,14 @@ export type CouponLookup =
   | { kind: "expired" }
   | { kind: "exhausted" }
   | { kind: "wrong_event" }
+  /** A personal code (coupons.user_id, 0027), typed by another account. */
+  | { kind: "wrong_account" }
   /** A flat amount, on a card in the AI Collection. */
   | { kind: "flat_on_ai" }
   /** A flat amount, on a birthday wish. */
   | { kind: "flat_on_wish" }
+  /** A personal code, on a birthday wish: it is for wedding cards. */
+  | { kind: "personal_on_wish" }
   /** The query itself failed. Distinct from "no such code". */
   | { kind: "error" };
 
@@ -102,6 +106,11 @@ export async function findUsableCoupon(
    * which refuses one too. Null where there is none.
    */
   collection: TemplateConfig["collection"] | "wish" | null,
+  /**
+   * The signed-in account asking, as the server's own session read it: a
+   * personal code is refused to every other account. Null where there is none.
+   */
+  userId: string | null = null,
 ): Promise<CouponLookup> {
   const code = normaliseCouponCode(rawCode);
 
@@ -131,7 +140,7 @@ export async function findUsableCoupon(
     lib/coupons/usable.ts, asked of the server's clock at this moment. The end
     date is compared in redeem_coupon()'s WHERE clause as well (0010).
   */
-  const refusal = couponRefusal(coupon, new Date(), eventId, collection);
+  const refusal = couponRefusal(coupon, new Date(), eventId, collection, userId);
 
   if (refusal !== null) {
     return { kind: refusal };
@@ -161,9 +170,12 @@ export function couponRefusalMessage(
       return "That code has already been fully used.";
     case "wrong_event":
       return "This code is not valid for this card.";
+    case "wrong_account":
+      return "This code is for another account.";
     case "flat_on_ai":
       return "This code does not work on Essentials Collection cards.";
     case "flat_on_wish":
+    case "personal_on_wish":
       return "This code does not work on birthday wishes.";
     case "error":
       return "Could not check that code, please try again.";

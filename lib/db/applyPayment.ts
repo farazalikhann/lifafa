@@ -207,12 +207,17 @@ export async function applyCapturedPayment(
       4. Was the order's coupon still on when the order was made? Its end date
          is read from the coupon row now; the order's time is the row's own.
     */
-    let coupon: { code: string; endsAt: string | null } | null = null;
+    let coupon: { code: string; endsAt: string | null; ownerId: string | null } | null = null;
 
     if (order.coupon_code !== null) {
+      /*
+        Every column, rather than a list naming user_id (0027): a list naming
+        it would fail every coupon order's capture until 0027 is applied. Read
+        as `couponRow.user_id ?? null`.
+      */
       const { data: couponRow, error: couponError } = await admin
         .from("coupons")
-        .select("expires_at")
+        .select("*")
         .eq("code", order.coupon_code)
         .maybeSingle();
 
@@ -221,7 +226,12 @@ export async function applyCapturedPayment(
         return { kind: "error", message: "coupons read failed" };
       }
 
-      coupon = { code: order.coupon_code, endsAt: couponRow?.expires_at ?? null };
+      coupon = {
+        code: order.coupon_code,
+        endsAt: couponRow?.expires_at ?? null,
+        /* 5. A personal code (the sign-in offer) is its own account's, and for cards only. */
+        ownerId: couponRow?.user_id ?? null,
+      };
     }
 
     const reason = captureRefusal({
@@ -232,6 +242,8 @@ export async function applyCapturedPayment(
       hostMayPayTestPrice: hostAllowed,
       coupon,
       orderMadeAt: order.created_at,
+      hostId,
+      wish: wishId !== null,
     });
 
     if (reason !== null) {

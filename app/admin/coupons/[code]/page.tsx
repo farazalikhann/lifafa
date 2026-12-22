@@ -135,10 +135,12 @@ export default async function AdminCouponPage({
       <div className="mt-3">
         <PageHeading
           title={coupon.code}
-          description={`${isAffiliate ? "Affiliate" : "Discount"} · ${describeDiscount(
+          description={`${coupon.userId !== null ? "Personal" : isAffiliate ? "Affiliate" : "Discount"} · ${describeDiscount(
             coupon.discountType,
             coupon.discountValue,
           )}${coupon.ownerName === null ? "" : ` · ${coupon.ownerName}`}${
+            coupon.userId === null ? "" : ` · for ${coupon.userEmail ?? coupon.userId}`
+          }${
             coupon.isActive ? "" : " · inactive"
           }`}
         />

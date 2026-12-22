@@ -433,6 +433,13 @@ export type CouponRow = {
    * and a row from it is a code for any invitation, as every code was before.
    */
   event_id?: string | null;
+  /**
+   * The one account that may use this code, or null for a code anyone may use
+   * (0027): today only the personal offer made at a sign-in
+   * (lib/coupons/personal.ts). Optional because a database without 0027 has no
+   * such column, and a row from it is a code for anyone.
+   */
+  user_id?: string | null;
 }
 
 /** A plain price reduction, or one that also owes somebody a commission. */
@@ -459,6 +466,8 @@ export type CouponInsert = {
   is_active?: boolean;
   owner_name?: string | null;
   commission_per_sale?: number | null;
+  /** The account a personal code is for (0027). Only lib/coupons/personal.ts sets it. */
+  user_id?: string | null;
 }
 
 /**
@@ -734,6 +743,14 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      /*
+        The email addresses of the accounts asked about, for the admin's
+        coupons list (0027). Service role only.
+      */
+      coupon_owner_emails: {
+        Args: { p_user_ids: string[] };
+        Returns: { user_id: string; email: string | null }[];
+      };
       event_by_invite_code: {
         Args: { p_invite_code: string };
         Returns: EventByInviteCodeRow[];

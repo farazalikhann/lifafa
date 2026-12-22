@@ -11,6 +11,9 @@ import { countEventsForHost, getEventsForHost } from "@/lib/db/events";
 import { eventsUnderReview } from "@/lib/db/paymentReview";
 import { AFTER_SIGN_IN_PARAM, NEW_CARD_HREF } from "@/lib/wizardSteps";
 import Logo from "@/components/Logo";
+import PersonalOfferBar from "@/components/offers/PersonalOfferBar";
+import { currentPersonalBanner } from "@/lib/coupons/personal";
+import { razorpayKeyId } from "@/lib/razorpay/keys";
 
 /**
  * The host's invitations, and the home a signed-in host comes back to.
@@ -43,9 +46,11 @@ export default async function DashboardIndexPage({
     Supabase before it could put a single row on screen — a second request's
     worth of waiting for a number that was already on its way.
   */
-  const [result, countResult] = await Promise.all([
+  const [result, countResult, personal] = await Promise.all([
     getEventsForHost(),
     countEventsForHost(),
+    /* The account's personal offer while it is on: its bar over the list (lib/coupons/personal.ts). */
+    razorpayKeyId() !== null ? currentPersonalBanner() : null,
   ]);
   const count = countResult.ok ? countResult.data : null;
 
@@ -79,6 +84,9 @@ export default async function DashboardIndexPage({
 
   return (
     <div className="min-h-screen">
+      {personal !== null ? (
+        <PersonalOfferBar offer={personal} inner="mx-auto max-w-[900px] px-5 py-1.5 sm:px-6" />
+      ) : null}
       <header className="sticky top-0 z-10 border-b border-[var(--lifafa-hairline)] bg-[var(--lifafa-ink)]/85 backdrop-blur">
         <div className="mx-auto flex max-w-[900px] items-center justify-between gap-4 px-5 py-3 sm:px-6">
           <Link

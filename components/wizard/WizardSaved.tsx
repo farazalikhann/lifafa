@@ -11,6 +11,8 @@ import SaveTimingReport from "@/components/wizard/SaveTimingReport";
 import PayCardPreview from "@/components/wizard/PayCardPreview";
 import PayPageShown from "@/components/wizard/PayPageShown";
 import { LOGIN_PLACEHOLDERS } from "@/lib/loginPlaceholders";
+import PersonalOfferBar from "@/components/offers/PersonalOfferBar";
+import type { PersonalOfferBanner } from "@/lib/personalOffer";
 
 /**
  * The end of the wizard, "Your card is ready": the payment page of a card
@@ -32,10 +34,17 @@ import { LOGIN_PLACEHOLDERS } from "@/lib/loginPlaceholders";
 export default function WizardSaved({
   event,
   underReview = false,
+  personal = null,
 }: {
   event: StoredEvent;
   /** A payment for it is being verified; see lib/paymentReview.ts. */
   underReview?: boolean;
+  /**
+   * The account's personal offer while it is on (lib/coupons/personal.ts): its
+   * bar over the page. The coupon field starts with its code applied
+   * (PaymentBanner).
+   */
+  personal?: PersonalOfferBanner | null;
 }): ReactElement {
   const names = resolveCoverNames(
     event.draft,
@@ -51,6 +60,9 @@ export default function WizardSaved({
       <SaveTimingReport eventId={event.id} />
       {/* The crafting screen can go now; Clarity pay_page_shown. */}
       <PayPageShown eventId={event.id} />
+      {personal !== null ? (
+        <PersonalOfferBar offer={personal} inner="mx-auto max-w-2xl px-4 py-1.5 sm:px-5" />
+      ) : null}
       <header className="border-b border-[var(--lifafa-hairline)] bg-[var(--lifafa-ink)]">
         <div className="mx-auto max-w-2xl px-4 pt-2.5 pb-1 sm:px-5">
           <WizardProgress

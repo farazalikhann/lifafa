@@ -9,6 +9,7 @@ import {
   clarityHostAllowed,
   claritySnippet,
   guardClarityNavigation,
+  PERSONAL_OFFER_MADE_COOKIE,
   SIGNED_IN_COOKIE,
 } from "@/lib/clarity";
 
@@ -42,6 +43,12 @@ export default function Clarity(): ReactElement | null {
     if (installed && document.cookie.split("; ").includes(`${SIGNED_IN_COOKIE}=1`)) {
       document.cookie = `${SIGNED_IN_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`;
       clarityEvent("login_success");
+    }
+
+    /* The sign-in made the account's personal offer (lib/coupons/personal.ts). */
+    if (installed && document.cookie.split("; ").includes(`${PERSONAL_OFFER_MADE_COOKIE}=1`)) {
+      document.cookie = `${PERSONAL_OFFER_MADE_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`;
+      clarityEvent("personal_offer_created");
     }
   }, [installed, pathname]);
 

@@ -80,6 +80,10 @@ export function mayPayTestPrice(
  *     in time and paid a little after the end is honoured: its price was quoted
  *     and fixed while the offer was on.
  *  4. A test price must have been paid by an account allowed one.
+ *  5. An order made with a personal code (coupons.user_id, 0027: the 16% given
+ *     at a sign-in) must have been made by that code's own account, and for a
+ *     wedding card, not a birthday wish. The order path refuses anything else
+ *     (lib/coupons/usable.ts); this holds an order that got past it.
  */
 export function captureRefusal(check: {
   /** Paise Razorpay captured, from the signed webhook. */
@@ -94,11 +98,17 @@ export function captureRefusal(check: {
   hostMayPayTestPrice: boolean;
   /**
    * The order's coupon and when it ended, from the coupons row; null for an
-   * order with no coupon, or a coupon with no end date.
+   * order with no coupon, or a coupon with no end date. `ownerId`: the one
+   * account a personal code is for (coupons.user_id), null or absent for a
+   * code anyone may use.
    */
-  coupon?: { code: string; endsAt: string | null } | null;
+  coupon?: { code: string; endsAt: string | null; ownerId?: string | null } | null;
   /** When the order was made, from the payments row. */
   orderMadeAt?: string | null;
+  /** Who made the order: the invitation's or the wish's host, from its row; null when it is gone. */
+  hostId?: string | null;
+  /** Whether the order is for a birthday wish rather than an invitation. */
+  wish?: boolean;
 }): string | null {
   if (check.capturedPaise !== check.orderPaise) {
     return `captured ${check.capturedPaise} paise against an order for ${check.orderPaise}`;
@@ -124,6 +134,18 @@ export function captureRefusal(check: {
 
   if (isTestPrice(check.orderPaise) && !check.hostMayPayTestPrice) {
     return `a test price of ${check.orderPaise} paise, paid by an account not on TEST_PRICE_EMAILS`;
+  }
+
+  const ownerId = check.coupon?.ownerId ?? null;
+
+  if (check.coupon != null && ownerId !== null) {
+    if (check.wish === true) {
+      return `the order used ${check.coupon.code}, a personal code, on a birthday wish`;
+    }
+
+    if (ownerId !== (check.hostId ?? null)) {
+      return `the order used ${check.coupon.code}, a personal code for another account`;
+    }
   }
 
   return null;

@@ -10,6 +10,7 @@ import CouponField, {
 import { initiateCheckout } from "@/lib/metaPixel";
 import { clarityEvent, claritySet } from "@/lib/clarity";
 import type { OfferBanner } from "@/lib/offers";
+import type { PersonalOfferApplied, PersonalOfferBanner } from "@/lib/personalOffer";
 import { formatPrice } from "@/lib/pricing";
 import { loadCheckoutScript } from "@/lib/razorpay/checkoutScript";
 import type { RazorpayFailure } from "@/types/razorpay";
@@ -86,6 +87,8 @@ export default function PublishButton({
   pricePaise,
   templateId,
   offer = null,
+  personal = null,
+  personalApplied = null,
   variant = "banner",
 }: {
   eventId: string;
@@ -95,6 +98,14 @@ export default function PublishButton({
   templateId: string;
   /** The offer over the coupon field, when the server says one is on (lib/coupons/offer.ts). */
   offer?: OfferBanner | null;
+  /**
+   * The account's personal offer while it is on (lib/coupons/personal.ts), and
+   * its code applied to this card's price, worked out by the server: the field
+   * starts with it, and lets it go when the offer ends (CouponField). Only for
+   * showing; the order prices the code again.
+   */
+  personal?: PersonalOfferBanner | null;
+  personalApplied?: PersonalOfferApplied | null;
   /**
    * "banner" on the dashboard; "checkout" on the payment page of a card just
    * saved (WizardSaved.tsx): one column, the full width, a large button that
@@ -112,7 +123,7 @@ export default function PublishButton({
     is the component that opens the checkout and it must send exactly the code
     that was applied. A code still being typed is not an applied code.
   */
-  const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
+  const [coupon, setCoupon] = useState<AppliedCoupon | null>(personalApplied);
 
   /*
     Whether this component is still on screen. A successful payment refreshes
@@ -322,6 +333,7 @@ export default function PublishButton({
             onApplied={setCoupon}
             locked={busy}
             offer={offer}
+            personal={personal}
           />
         </div>
       )}
