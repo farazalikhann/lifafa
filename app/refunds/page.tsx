@@ -28,7 +28,7 @@ export default function RefundsPage(): ReactElement {
   return (
     <LegalPage
       title="Cancellation and Refund Policy"
-      updated="28 October 2026"
+      updated="22 December 2026"
       summary={[
         "Changed your mind? You get a full refund if you ask within 48 hours of paying and no guest has opened the invitation link yet.",
         "After that, we refund only if something on our side fails and we cannot fix it, such as a double charge.",
@@ -53,6 +53,10 @@ export default function RefundsPage(): ReactElement {
           You get a full refund if you ask within 48 hours of paying, as long
           as no guest has opened the invitation link yet. You do not need to
           give a reason.
+        </P>
+        <P>
+          The same applies to a birthday wish: a full refund if you ask within
+          48 hours of paying and the link has not been opened yet.
         </P>
       </Section>
 

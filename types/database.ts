@@ -263,6 +263,33 @@ type WishInsert = {
 type WishUpdate = Partial<Pick<WishRow, "data" | "birthday_date" | "is_paid" | "payment_id">>;
 
 /**
+ * A reaction or a few words back from the birthday person (0028). Written
+ * with the service role only (lib/wish/replyActions.ts); a maker reads the
+ * replies to their own wishes through RLS.
+ */
+export type WishReplyRow = {
+  id: string;
+  wish_id: string;
+  /** A key of WISH_REACTIONS (lib/wish/replies.ts), or null. */
+  reaction: string | null;
+  /** Up to 200 characters, never blank, or null. At least one of the two is set. */
+  message: string | null;
+  /** When the maker was emailed about it; null when it came within 10 minutes of an emailed one. */
+  emailed_at: string | null;
+  created_at: string;
+};
+
+type WishReplyInsert = {
+  id?: string;
+  wish_id: string;
+  reaction?: string | null;
+  message?: string | null;
+};
+
+/** Only the email claim is ever undone (lib/wish/replyEmail.ts). */
+type WishReplyUpdate = { emailed_at?: string | null };
+
+/**
  * The shape event_by_invite_code() returns.
  *
  * Deliberately narrower than EventRow: the function projects only the
@@ -740,9 +767,23 @@ export type Database = {
         Update: WishUpdate;
         Relationships: [];
       };
+      wish_replies: {
+        Row: WishReplyRow;
+        Insert: WishReplyInsert;
+        Update: WishReplyUpdate;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
+      /*
+        True, and the reply marked emailed, when no reply to the same wish was
+        emailed in the last 10 minutes (0028). Service role only.
+      */
+      claim_wish_reply_email: {
+        Args: { p_reply_id: string };
+        Returns: boolean;
+      };
       /*
         The email addresses of the accounts asked about, for the admin's
         coupons list (0027). Service role only.

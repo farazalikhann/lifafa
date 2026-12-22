@@ -115,3 +115,36 @@ export async function playableWish(wish: SavedWish): Promise<WishData> {
 
   return wishFromStored(wish.stored, (path) => urls.get(path) ?? null);
 }
+
+/** The newest replies the owner's page lists; one more is read, to say there are older ones. */
+const REPLIES_SHOWN = 50;
+
+/**
+ * The replies to one of the signed-in maker's own wishes, newest first, read
+ * through RLS with their session (migration 0028): someone else's wish gives
+ * none. Null when they could not be read, as before 0028 is run.
+ */
+export async function wishReplies(
+  wishId: string,
+): Promise<{ replies: { id: string; reaction: string | null; message: string | null; createdAt: string }[]; more: boolean } | null> {
+  if (!UUID.test(wishId)) {
+    return null;
+  }
+
+  const { data, error } = await (await createClient())
+    .from("wish_replies")
+    .select("id, reaction, message, created_at")
+    .eq("wish_id", wishId)
+    .order("created_at", { ascending: false })
+    .limit(REPLIES_SHOWN + 1);
+
+  if (error !== null) {
+    console.error(`[wish] could not read the replies to wish ${wishId}:`, error);
+    return null;
+  }
+
+  return {
+    replies: data.slice(0, REPLIES_SHOWN).map((row) => ({ id: row.id, reaction: row.reaction, message: row.message, createdAt: row.created_at })),
+    more: data.length > REPLIES_SHOWN,
+  };
+}

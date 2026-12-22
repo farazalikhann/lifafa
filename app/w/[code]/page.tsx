@@ -79,7 +79,9 @@ function NotReady(): ReactElement {
  * /w/<code>: the birthday person's page, their wish in full (WishPlayer).
  * Read with the service key (lib/wish/server.ts), so the page decides who
  * sees it: anyone once it is paid for; before that only its maker, signed in,
- * with a strip saying it is not shared yet. Never Clarity, the pixel or the
+ * with a strip saying it is not shared yet. On a paid wish the finale's
+ * reactions and reply are saved and its maker told (lib/wish/replyActions.ts),
+ * unless the one tapping is the maker. Never Clarity, the pixel or the
  * WhatsApp button (lib/clarity.ts, lib/metaPixel.ts, components/help/WhatsAppFloat.tsx).
  */
 export default async function WishLinkPage({ params }: { params: Promise<{ code: string }> }): Promise<ReactElement> {
@@ -93,7 +95,11 @@ export default async function WishLinkPage({ params }: { params: Promise<{ code:
     return <NotReady />;
   }
 
-  const wish = await playableWish(view.wish);
+  /* Paid: the birthday person's replies are saved; the maker's own taps on their own link never are. */
+  const [wish, own] = await Promise.all([
+    playableWish(view.wish),
+    view.kind === "wish" ? currentMakerId().then((id) => id === view.wish.hostId) : Promise.resolve(false),
+  ]);
 
   return view.kind === "preview" ? (
     <WishPlayer
@@ -101,9 +107,14 @@ export default async function WishLinkPage({ params }: { params: Promise<{ code:
       closeHref={`/wishes/${view.wish.id}`}
       createHref={null}
       notice="Preview, abhi share nahi hua"
-      replyNote="Ye sirf preview hai, jawab kahin nahi gaya."
+      reply={{ kind: "preview" }}
     />
   ) : (
-    <WishPlayer wish={wish} closeHref="/" createHref="/wishes/create" />
+    <WishPlayer
+      wish={wish}
+      closeHref="/"
+      createHref="/wishes/create"
+      reply={own ? { kind: "own" } : { kind: "send", code: view.wish.code }}
+    />
   );
 }

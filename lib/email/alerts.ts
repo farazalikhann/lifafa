@@ -1,42 +1,65 @@
 /**
- * An email to the owner, for the few things that cannot wait to be noticed on
- * a dashboard: today, a payment the webhook took and would not apply.
+ * Email, through Resend's HTTP API with fetch, so there is no package to add.
  *
- * SENT THROUGH RESEND'S HTTP API with fetch, so there is no package to add.
+ *   sendOwnerAlert  to the owner, for the few things that cannot wait to be
+ *                   noticed on a dashboard: a payment the webhook took and
+ *                   would not apply, a help message.
+ *   sendEmail       to anyone: a maker told that their birthday wish was
+ *                   answered (lib/wish/replyEmail.ts).
+ *
  * Three variables, all server only (see .env.example):
  *
  *   RESEND_API_KEY       the key, from resend.com. Unset, nothing is sent.
- *   PAYMENT_ALERT_EMAIL  where it goes: the owner's address. Unset, nothing
- *                        is sent.
+ *   PAYMENT_ALERT_EMAIL  where an owner alert goes: the owner's address.
+ *                        Unset, no alert is sent.
  *   ALERT_EMAIL_FROM     who it is from. Must be an address on a domain
  *                        verified with Resend. Unset, Resend's own test
  *                        sender is used, which delivers only to the address
- *                        the Resend account itself was opened with.
+ *                        the Resend account itself was opened with, so a
+ *                        maker's email is refused.
  *
- * NEVER THROWS AND NEVER BLOCKS. This is called from the payment webhook,
- * whose job is to answer Razorpay; an alert that could not be sent is logged,
- * with the whole of what it would have said, and the webhook carries on. The
- * log line is therefore the record of last resort: everything in the email is
- * in it.
+ * NEVER THROWS AND NEVER BLOCKS for long. These are called from the payment
+ * webhook and from after(), whose answers must not wait on an email; one that
+ * could not be sent is logged and the caller carries on. An owner alert is
+ * logged with the whole of what it would have said, so the log line is its
+ * record of last resort; a maker's email is logged without its contents,
+ * which are kept in the database already.
  */
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const RESEND_TEST_SENDER = "Lifafa alerts <onboarding@resend.dev>";
-/* An alert that has not gone in this long is not going to; the webhook must not wait on it. */
+/* An email that has not gone in this long is not going to; nobody must wait on it. */
 const SEND_TIMEOUT_MS = 8000;
 
-export async function sendOwnerAlert(
-  subject: string,
-  lines: readonly string[],
-): Promise<boolean> {
-  const text = lines.join("\n");
-  const key = (process.env.RESEND_API_KEY ?? "").trim();
-  const to = (process.env.PAYMENT_ALERT_EMAIL ?? "").trim();
+export interface Email {
+  to: string;
+  subject: string;
+  text: string;
+  /** The sender's name, put before ALERT_EMAIL_FROM's address: "Lifafa". Unset, ALERT_EMAIL_FROM as it is. */
+  fromName?: string;
+}
+
+/** ALERT_EMAIL_FROM, or Resend's test sender; with fromName, the same address under that name. */
+function sender(fromName: string | undefined): string {
   const from = (process.env.ALERT_EMAIL_FROM ?? "").trim() || RESEND_TEST_SENDER;
 
-  if (key.length === 0 || to.length === 0) {
-    console.error(
-      `[alert] NOT EMAILED (${key.length === 0 ? "RESEND_API_KEY" : "PAYMENT_ALERT_EMAIL"} is not set). ${subject}\n${text}`,
-    );
+  if (fromName === undefined) {
+    return from;
+  }
+
+  const address = /<([^>]+)>/.exec(from)?.[1] ?? from;
+
+  return `${fromName} <${address}>`;
+}
+
+/**
+ * Sends one plain-text email. True once Resend has taken it.
+ * logAs: what a failure is logged as (an owner alert gives its whole text).
+ */
+export async function sendEmail(email: Email, logAs: string): Promise<boolean> {
+  const key = (process.env.RESEND_API_KEY ?? "").trim();
+
+  if (key.length === 0) {
+    console.error(`[email] NOT SENT (RESEND_API_KEY is not set). ${logAs}`);
     return false;
   }
 
@@ -47,20 +70,34 @@ export async function sendOwnerAlert(
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ from, to: [to], subject, text }),
+      body: JSON.stringify({ from: sender(email.fromName), to: [email.to], subject: email.subject, text: email.text }),
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
 
     if (!response.ok) {
-      console.error(
-        `[alert] NOT EMAILED (Resend answered ${response.status}: ${(await response.text()).slice(0, 300)}). ${subject}\n${text}`,
-      );
+      console.error(`[email] NOT SENT (Resend answered ${response.status}: ${(await response.text()).slice(0, 300)}). ${logAs}`);
       return false;
     }
 
     return true;
   } catch (cause: unknown) {
-    console.error(`[alert] NOT EMAILED (${String(cause)}). ${subject}\n${text}`);
+    console.error(`[email] NOT SENT (${String(cause)}). ${logAs}`);
     return false;
   }
+}
+
+export async function sendOwnerAlert(
+  subject: string,
+  lines: readonly string[],
+): Promise<boolean> {
+  const text = lines.join("\n");
+  const to = (process.env.PAYMENT_ALERT_EMAIL ?? "").trim();
+  const logAs = `[alert] ${subject}\n${text}`;
+
+  if (to.length === 0) {
+    console.error(`[email] NOT SENT (PAYMENT_ALERT_EMAIL is not set). ${logAs}`);
+    return false;
+  }
+
+  return sendEmail({ to, subject, text }, logAs);
 }

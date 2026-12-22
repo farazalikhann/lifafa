@@ -1008,7 +1008,7 @@ export default function WishEditor({
 
       {preview && previewWish !== null ? (
         <div data-clarity-mask="true">
-          <WishPlayer wish={previewWish} onClose={closePreview} replyNote="Ye sirf preview hai, jawab kahin nahi gaya." />
+          <WishPlayer wish={previewWish} onClose={closePreview} reply={{ kind: "preview" }} />
         </div>
       ) : null}
     </div>

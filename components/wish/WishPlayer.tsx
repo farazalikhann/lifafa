@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { holdMetaPixel } from "@/lib/metaPixel";
+import type { WishReplyMode } from "@/lib/wish/replies";
 import { WISH_THEMES, wishScenes, type WishData, type WishSceneId } from "@/lib/wish/wish";
 import Confetti from "@/components/wish/Confetti";
 import { usePageHidden, useReducedMotion } from "@/components/wish/hooks";
@@ -74,7 +75,7 @@ export default function WishPlayer({
   onClose,
   createHref = null,
   notice,
-  replyNote,
+  reply,
   footer,
 }: {
   wish: WishData;
@@ -86,8 +87,8 @@ export default function WishPlayer({
   createHref?: string | null;
   /** A short strip under the top bar, such as "Preview, abhi share nahi hua". */
   notice?: string;
-  /** What the finale says once a reaction or reply is chosen. */
-  replyNote?: string;
+  /** What the finale does with a reaction or reply: saved on a paid /w, only described elsewhere (lib/wish/replies.ts). */
+  reply: WishReplyMode;
   /** Under the stage, always in view: the demo's bar. */
   footer?: ReactNode;
 }): ReactElement {
@@ -285,7 +286,7 @@ export default function WishPlayer({
           ) : scene === "letter" ? (
             <LetterScene key={key} {...props} />
           ) : (
-            <FinaleScene key={key} {...props} onReplay={replay} createHref={createHref} replyNote={replyNote} />
+            <FinaleScene key={key} {...props} onReplay={replay} createHref={createHref} reply={reply} />
           )}
         </div>
       </WishLayerContext.Provider>

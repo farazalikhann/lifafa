@@ -8,7 +8,8 @@ import { wishReviewState } from "@/lib/db/paymentReview";
 import { WISH_CONTENT } from "@/lib/metaPixel";
 import { WISH_PRICE_PAISE } from "@/lib/pricing";
 import { serverSiteOrigin } from "@/lib/serverSiteOrigin";
-import { currentMakerId, ownWish, playableWish } from "@/lib/wish/server";
+import { isWishReactionKey, replyTimeIst, wishReactionLabel, type WishReplyItem } from "@/lib/wish/replies";
+import { currentMakerId, ownWish, playableWish, wishReplies } from "@/lib/wish/server";
 
 type Query = Record<string, string | string[] | undefined>;
 
@@ -54,14 +55,28 @@ export default async function WishOwnerPage({
   /*
     Read beside each other: the photos' addresses, the link's origin, (unpaid)
     whether a payment is held for review, and (paid) the payment that paid for
-    it in the last two days, for the ads' Purchase.
+    it in the last two days, for the ads' Purchase, and the birthday person's
+    replies (0028).
   */
-  const [playable, origin, review, confirmed] = await Promise.all([
+  const [playable, origin, review, confirmed, replies] = await Promise.all([
     playableWish(wish),
     serverSiteOrigin(),
     wish.isPaid ? Promise.resolve("clear" as const) : wishReviewState(wish.id),
     wish.isPaid ? recentWishRazorpayPayment(wish.id) : Promise.resolve(null),
+    wish.isPaid ? wishReplies(wish.id) : Promise.resolve(null),
   ]);
+  /* Written out here, in India time, so the page and the browser never disagree about a time. */
+  const now = new Date();
+  const listed: WishReplyItem[] | null =
+    replies === null
+      ? null
+      : replies.replies.map((reply) => ({
+          id: reply.id,
+          reaction: reply.reaction !== null && isWishReactionKey(reply.reaction) ? wishReactionLabel(reply.reaction) : null,
+          message: reply.message,
+          at: reply.createdAt,
+          when: replyTimeIst(reply.createdAt, now),
+        }));
 
   return (
     <>
@@ -73,6 +88,8 @@ export default async function WishOwnerPage({
         underReview={review === "review"}
         pricePaise={WISH_PRICE_PAISE}
         justSaved={query.saved === "1"}
+        replies={listed}
+        moreReplies={replies?.more ?? false}
       />
       {confirmed === null ? null : (
         <MetaPurchase

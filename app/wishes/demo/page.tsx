@@ -70,6 +70,7 @@ export default async function WishDemoPage({ searchParams }: { searchParams: Pro
         wish={demoWish(await searchParams)}
         closeHref="/wishes"
         createHref="/wishes/create"
+        reply={{ kind: "demo" }}
         footer={
           <div className={styles.demoBar} lang="en" data-wish-demo-bar="">
             <Link href="/wishes/create" prefetch={false} className={styles.demoBarLink}>

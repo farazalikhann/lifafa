@@ -1,41 +1,119 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent, type ReactElement } from "react";
+import { useRef, useState, type FormEvent, type ReactElement } from "react";
 import type { SceneProps } from "@/components/wish/scenes/types";
 import styles from "@/components/wish/wish.module.css";
+import { WISH_REACTIONS, WISH_REPLY_MAX, type WishReactionKey, type WishReplyMode } from "@/lib/wish/replies";
+import { sendWishReply } from "@/lib/wish/replyActions";
 
-const REACTIONS = ["Dil khush ho gaya", "Rula diya yaar", "Best gift ever"];
+const NOT_SAVED = "Abhi bhej nahi paye. Internet check karke dobara try karo.";
 
 /**
  * Scene 6: happy birthday (the player adds the confetti), and a way to answer: a reaction or
- * a few words back. Nothing is saved or sent yet; the page only says what
- * would happen (replyNote).
+ * a few words back. What happens to the answer is the page's choice (reply, lib/wish/replies.ts):
+ * on a paid /w/<code> it is saved and its maker told, with "Bhej diya!" once it is; the demo
+ * and the maker's previews only say what would happen.
  */
 export default function FinaleScene({
   wish,
   onReplay,
   createHref,
-  replyNote,
+  reply,
 }: SceneProps & {
   /** "Phir se dekho": the wish again from the start. */
   onReplay: () => void;
   /** "Apna lifafa banao": where a visitor makes their own; null leaves it out. */
   createHref: string | null;
-  /** Said once a reaction or reply is chosen; the demo's own words when not given. */
-  replyNote?: string;
+  reply: WishReplyMode;
 }): ReactElement {
-  const [reaction, setReaction] = useState<number | null>(null);
-  const [reply, setReply] = useState("");
-  const [sent, setSent] = useState(false);
+  const [reaction, setReaction] = useState<WishReactionKey | null>(null);
+  const [words, setWords] = useState("");
+  /* What the line under the reply box says; empty until there is an answer. */
+  const [status, setStatus] = useState("");
+  const [sending, setSending] = useState(false);
+  /* A second tap while one is on its way is not a second reply. */
+  const busy = useRef(false);
+  /* The reaction last saved, put back when a new one fails. */
+  const saved = useRef<WishReactionKey | null>(null);
   const from = wish.from.trim();
 
-  const send = (event: FormEvent<HTMLFormElement>): void => {
+  /** What the demo and the previews say instead of sending. */
+  const note = (): string => {
+    switch (reply.kind) {
+      case "demo":
+        return `Asli lifafe mein ye jawab ${from || "banane wale"} ko milta hai. Abhi demo hai.`;
+      case "own":
+        return "Ye tumhara apna lifafa hai, isliye jawab save nahi hua.";
+      default:
+        return "Ye sirf preview hai, jawab kahin nahi gaya.";
+    }
+  };
+
+  /** Sends one answer on a paid wish. True once it is saved. */
+  const send = async (picked: WishReactionKey | null, message: string | null): Promise<boolean> => {
+    if (reply.kind !== "send" || busy.current) {
+      return false;
+    }
+
+    busy.current = true;
+    setSending(true);
+    setStatus("Bhej rahe hain...");
+
+    try {
+      const result = await sendWishReply(reply.code, picked, message);
+
+      setStatus(result.ok ? (from ? `Bhej diya! ${from} ko mil jayega` : "Bhej diya! Unhe mil jayega") : result.error);
+      return result.ok;
+    } catch {
+      setStatus(NOT_SAVED);
+      return false;
+    } finally {
+      busy.current = false;
+      setSending(false);
+    }
+  };
+
+  const react = (key: WishReactionKey): void => {
+    if (reply.kind !== "send") {
+      setReaction(key);
+      setStatus(note());
+      return;
+    }
+
+    if (busy.current || key === saved.current) {
+      return;
+    }
+
+    setReaction(key);
+    void send(key, null).then((ok) => {
+      if (ok) {
+        saved.current = key;
+      } else {
+        setReaction(saved.current);
+      }
+    });
+  };
+
+  const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
 
-    if (reply.trim().length > 0) {
-      setSent(true);
+    const message = words.trim();
+
+    if (message.length === 0) {
+      return;
     }
+
+    if (reply.kind !== "send") {
+      setStatus(note());
+      return;
+    }
+
+    void send(null, message).then((ok) => {
+      if (ok) {
+        setWords("");
+      }
+    });
   };
 
   return (
@@ -45,34 +123,28 @@ export default function FinaleScene({
       <p className={styles.from}>Ye lifafa {from || "Koi apna"} ne sirf tumhare liye banaya</p>
 
       <div className={styles.reactions} role="group" aria-label="Reaction">
-        {REACTIONS.map((label, index) => (
-          <button
-            key={label}
-            type="button"
-            aria-pressed={reaction === index}
-            onClick={() => {
-              setReaction(index);
-              setSent(true);
-            }}
-          >
+        {WISH_REACTIONS.map(({ key, label }) => (
+          <button key={key} type="button" aria-pressed={reaction === key} onClick={() => react(key)}>
             {label}
           </button>
         ))}
       </div>
 
-      <form className={styles.reply} onSubmit={send}>
+      <form className={styles.reply} onSubmit={submit} aria-busy={sending}>
         <input
-          value={reply}
-          maxLength={200}
+          value={words}
+          maxLength={WISH_REPLY_MAX}
           placeholder={`${from || "Koi apna"} ko jawab likho`}
           aria-label="Jawab"
-          onChange={(event) => setReply(event.target.value)}
+          onChange={(event) => setWords(event.target.value)}
         />
-        <button type="submit">Bhejo</button>
+        <button type="submit" disabled={sending}>
+          Bhejo
+        </button>
       </form>
 
       <p className={styles.sent} aria-live="polite">
-        {sent ? (replyNote ?? `Asli site par ye jawab ${from || "unhe"} ko WhatsApp pe milega. Abhi demo hai.`) : ""}
+        {status}
       </p>
 
       <div className={styles.row}>
