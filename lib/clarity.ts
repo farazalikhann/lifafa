@@ -334,7 +334,17 @@ export type ClarityEventName =
   | "wish_editor_open"
   | "wish_preview_click"
   | "wish_save_click"
-  | "wish_saved";
+  | "wish_saved"
+  /*
+    Paying for and sharing a saved wish, on its page (/wishes/<id>):
+    "Pay Rs 149 aur share karo" pressed (components/wish/editor/WishPayBox.tsx),
+    the page showing the wish paid after a payment from that tab
+    (WishOwnerView.tsx), and "Copy link" or "WhatsApp pe bhejo" pressed, the
+    session's wish_share_via tag saying which (WishShareBox.tsx).
+  */
+  | "wish_pay_click"
+  | "wish_paid"
+  | "wish_share_click";
 
 /** Set for a few minutes by a successful sign in; holds "1" and nothing else. */
 export const SIGNED_IN_COOKIE = "lifafa_signed_in";

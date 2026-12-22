@@ -1,6 +1,7 @@
 /**
  * Checks that a checkout charges the server's own price, that a test price is
- * for allowlisted accounts only, and that a payment must match its order.
+ * for allowlisted accounts only, and that a payment must match its order: for
+ * an invitation, and for a birthday wish (Rs 149, percent codes only).
  *
  *   node scripts/check-checkout-price.mjs      (also run by npm run check:pixel)
  *
@@ -32,6 +33,7 @@ import {
   PREMIUM_PRICE_PAISE,
   SHEESH_MAHAL_PRICE_PAISE,
   TRADITIONS_PRICE_PAISE,
+  WISH_PRICE_PAISE,
 } from "../lib/pricing.ts";
 
 /* ── The prices ─────────────────────────────────────────────────────────── */
@@ -341,3 +343,68 @@ const mirrored = /const TEST_PRICE_BELOW_PAISE = (\d+);/.exec(source("lib/metaPi
 assert.equal(Number(mirrored?.[1]), TEST_PRICE_BELOW_PAISE, "lib/metaPixel.ts has another test price line");
 
 console.log("Server: the order and preview take no amount and refuse a test price; one place makes orders; the webhook and the dashboard ask the rules.");
+
+/* ── A birthday wish: Rs 149, a percent code only, the same guards ──────── */
+
+assert.equal(WISH_PRICE_PAISE, 14900, "a wish does not cost Rs 149");
+assert.equal(isTestPrice(WISH_PRICE_PAISE), false, "a wish's price is a test price");
+assert.equal(LOWEST_PRICE_PAISE, AI_PRICE_PAISE, "a wish's price became an invitation's \"from\" price");
+
+/* A flat code is refused on a wish, a percent code works, a code made for one invitation does not. */
+assert.equal(couponRefusal(flat300, noon, null, "wish"), "flat_on_wish", "a flat code works on a wish");
+assert.equal(couponRefusal({ ...flat300, discount_value: 100 }, noon, null, "wish"), "flat_on_wish", "a small flat code works on a wish");
+assert.equal(couponRefusal(percent10, noon, null, "wish"), null, "a percent code is refused on a wish");
+assert.equal(couponRefusal({ ...percent10, event_id: "e1" }, noon, null, "wish"), "wrong_event", "one invitation's code works on a wish");
+assert.equal(couponRefusal({ ...flat300, is_active: false }, noon, null, "wish"), "inactive", "a dead flat code says so first on a wish");
+assert.equal(couponRefusal(wedding8, ist("2026-12-24T12:00:00"), null, "wish"), null, "WEDDING8 is refused on a wish");
+
+/* What a percent code leaves on Rs 149, rounded down to the paisa. Over a third off is a test price. */
+for (const [row, finalPaise, test] of [
+  [percent10, 13410, false],
+  [wedding8, 13708, false],
+  [coupon("THIRD", "percent", 33), 9983, false],
+  [coupon("HALF", "percent", 50), 7450, true],
+]) {
+  const quote = quoteWithCoupon(row, WISH_PRICE_PAISE);
+  assert.equal(quote.finalPaise, finalPaise, `${row.code} on a wish`);
+  assert.equal(isTestPrice(quote.finalPaise), test, `${row.code} on a wish: test price ${!test}`);
+}
+assert.equal(quoteWithCoupon(coupon("FREE100", "percent", 100), WISH_PRICE_PAISE).finalPaise, 0, "a full code on a wish");
+
+/* A wish's capture: the same rule, against the wish's price. */
+const wishPaid = { capturedPaise: WISH_PRICE_PAISE, orderPaise: WISH_PRICE_PAISE, discountPaise: 0, pricePaise: WISH_PRICE_PAISE, hostMayPayTestPrice: false };
+assert.equal(captureRefusal(wishPaid), null, "a wish's full payment is refused");
+assert.equal(captureRefusal({ ...wishPaid, capturedPaise: 13410, orderPaise: 13410, discountPaise: 1490 }), null, "a wish's coupon payment is refused");
+assert.match(captureRefusal({ ...wishPaid, capturedPaise: 100 }), /captured 100 paise/, "a short payment marks a wish paid");
+assert.match(captureRefusal({ ...wishPaid, capturedPaise: 7450, orderPaise: 7450, discountPaise: 7450 }), /test price/, "a visitor's test price marks a wish paid");
+
+console.log("Wishes: Rs 149, never a test price; flat codes and single-invitation codes refused, percent codes work; over a third off is a test price.");
+
+/* The wish's order and preview: the card's rules, in lib/db/payments.ts. */
+const paramsOf = (name) =>
+  between(payments, `export async function ${name}(`, "): Promise<")
+    .slice(`export async function ${name}(`.length)
+    .split(",")
+    .map((param) => param.trim().split(/[:=\s]/)[0])
+    .filter(Boolean);
+assert.deepEqual(paramsOf("createWishPaymentOrder"), ["wishId", "rawCouponCode"], "createWishPaymentOrder takes something other than a wish and a code");
+assert.deepEqual(paramsOf("previewWishCoupon"), ["wishId", "rawCode"], "previewWishCoupon takes something other than a wish and a code");
+
+const wishOrder = payments.slice(payments.indexOf("export async function createWishPaymentOrder("));
+assert.ok(wishOrder.length > 0 && payments.includes("export async function createWishPaymentOrder("), "createWishPaymentOrder is missing");
+assert.match(wishOrder, /const amount = quote\?\.finalPaise \?\? owned\.pricePaise;/, "the wish's order amount is not the server's price");
+assert.match(wishOrder, /orders\.create\(\{\s*amount,/, "Razorpay is told some other amount for a wish");
+assert.match(wishOrder, /if \(amount < RAZORPAY_MINIMUM_PAISE\)/, "a wish can be made free");
+assert.match(wishOrder, /if \(isTestPrice\(amount\) && !owned\.mayPayTestPrice\)/, "createWishPaymentOrder does not refuse a test price");
+assert.ok(wishOrder.indexOf("isTestPrice(amount)") < wishOrder.indexOf("orders.create("), "createWishPaymentOrder asks Razorpay before refusing a test price");
+assert.match(wishOrder, /wish_id: wishId,\s*razorpay_order_id: orderId,/, "the wish's order row does not name the wish");
+
+const wishPreview = between(payments, "export async function previewWishCoupon(", "export async function createWishPaymentOrder(");
+assert.match(wishPreview, /if \(isTestPrice\(quote\.finalPaise\) && !owned\.mayPayTestPrice\)/, "previewWishCoupon does not refuse a test price");
+for (const [name, text] of [["previewWishCoupon", wishPreview], ["createWishPaymentOrder", wishOrder]]) {
+  assert.match(text, /findUsableCoupon\(\w+, null, "wish"\)/, `${name} does not check the code for a wish`);
+}
+assert.match(payments, /pricePaise: WISH_PRICE_PAISE,\s*mayPayTestPrice: accountMayPayTestPrice\(user\)/, "a wish's price is not the constant, or the allowlist is not read off the session");
+assert.match(applyPayment, /wishId === null \? templatePricePaise\(event\?\.card_config\?\.templateId\) : WISH_PRICE_PAISE/, "the webhook does not check a wish's capture against its price");
+
+console.log("Server, wishes: the order and preview take no amount, refuse a test price and a free code; the webhook checks a wish against Rs 149.");

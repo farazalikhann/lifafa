@@ -1,4 +1,4 @@
-import { AI_PRICE_PAISE, PREMIUM_PRICE_PAISE, TRADITIONS_PRICE_PAISE, formatPrice } from "@/lib/pricing";
+import { AI_PRICE_PAISE, PREMIUM_PRICE_PAISE, TRADITIONS_PRICE_PAISE, WISH_PRICE_PAISE, formatPrice } from "@/lib/pricing";
 import { HELP_EMAIL } from "@/lib/site";
 
 /**
@@ -25,7 +25,7 @@ export const HELP_FAQ: readonly HelpFaq[] = [
   },
   {
     question: "How much does it cost?",
-    answer: `Essentials Collection designs are ${formatPrice(AI_PRICE_PAISE)}, Traditions Collection designs are ${formatPrice(TRADITIONS_PRICE_PAISE)} and Premium Collection designs are ${formatPrice(PREMIUM_PRICE_PAISE)}. It is a one-time payment, and one payment covers one event.`,
+    answer: `Essentials Collection designs are ${formatPrice(AI_PRICE_PAISE)}, Traditions Collection designs are ${formatPrice(TRADITIONS_PRICE_PAISE)} and Premium Collection designs are ${formatPrice(PREMIUM_PRICE_PAISE)}. It is a one-time payment, and one payment covers one event. A birthday wish costs ${formatPrice(WISH_PRICE_PAISE)}.`,
   },
   {
     question: "How do I share my invitation with guests?",

@@ -6,6 +6,7 @@ import {
   AI_PRICE_PAISE,
   PREMIUM_PRICE_PAISE,
   TRADITIONS_PRICE_PAISE,
+  WISH_PRICE_PAISE,
   formatPriceRs,
 } from "@/lib/pricing";
 import { marketingShare } from "@/lib/shareImage";
@@ -41,7 +42,8 @@ export default function RefundsPage(): ReactElement {
           An invitation costs {formatPriceRs(AI_PRICE_PAISE)} in the Essentials Collection,{" "}
           {formatPriceRs(TRADITIONS_PRICE_PAISE)} in the Traditions Collection or{" "}
           {formatPriceRs(PREMIUM_PRICE_PAISE)} in the
-          Premium Collection. One payment covers one event. The full terms are
+          Premium Collection. One payment covers one event. A birthday wish
+          costs {formatPriceRs(WISH_PRICE_PAISE)}. The full terms are
           in our <TextLink href="/terms">Terms and Conditions</TextLink>.
         </P>
       </Section>

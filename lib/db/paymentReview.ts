@@ -35,7 +35,7 @@ async function readUnderReview(
     return null;
   }
 
-  return new Set(data.map((row) => row.event_id));
+  return new Set(data.flatMap((row) => (row.event_id === null ? [] : [row.event_id])));
 }
 
 /** For a page: the ids, of those given, to show the verifying notice for. */
@@ -61,4 +61,29 @@ export async function reviewState(
   }
 
   return found.has(eventId) ? "review" : "clear";
+}
+
+/**
+ * The same question of a birthday wish (0026), for its page and its order
+ * path. Asked only after the wish was read under its maker's own session.
+ * Before 0026 there is no wish_id column and the read fails: "unknown", so no
+ * order is made, and a page shows no notice.
+ */
+export async function wishReviewState(
+  wishId: string,
+): Promise<"clear" | "review" | "unknown"> {
+  const { data, error } = await createAdminClient()
+    .from("payments")
+    .select("id")
+    .eq("wish_id", wishId)
+    .eq("status", "created")
+    .not("razorpay_payment_id", "is", null)
+    .limit(1);
+
+  if (error !== null) {
+    console.error("[db] wishReviewState:", error);
+    return "unknown";
+  }
+
+  return data.length > 0 ? "review" : "clear";
 }

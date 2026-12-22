@@ -83,7 +83,7 @@ export function isWishDate(value: string): boolean {
  */
 export function parseStoredWish(raw: unknown, ownerId: string): ParsedWish {
   if (typeof raw !== "object" || raw === null) {
-    return { ok: false, error: "Wish samajh nahi aayi. Page reload karke dobara try karo." };
+    return { ok: false, error: "Could not read the wish. Reload the page and try again." };
   }
 
   const input = raw as Record<string, unknown>;
@@ -91,37 +91,37 @@ export function parseStoredWish(raw: unknown, ownerId: string): ParsedWish {
   const from = name(input.from);
 
   if (to.length === 0) {
-    return { ok: false, error: "Pehle unka naam likho (step 1)." };
+    return { ok: false, error: "Write their name first (step 1)." };
   }
 
   if (from.length === 0) {
-    return { ok: false, error: "Pehle apna naam likho (step 1)." };
+    return { ok: false, error: "Write your name first (step 1)." };
   }
 
   if (to.length > WISH_LIMITS.name || from.length > WISH_LIMITS.name) {
-    return { ok: false, error: `Naam ${WISH_LIMITS.name} letters tak ho sakta hai.` };
+    return { ok: false, error: `A name can be up to ${WISH_LIMITS.name} characters.` };
   }
 
   const age = input.age ?? null;
 
   if (age !== null && !(typeof age === "number" && Number.isInteger(age) && age >= 1 && age <= 120)) {
-    return { ok: false, error: "Umar 1 se 120 ke beech likho, ya khaali chhod do." };
+    return { ok: false, error: "Enter an age from 1 to 120, or leave it empty." };
   }
 
   const date = input.date ?? null;
 
   if (date !== null && !(typeof date === "string" && isWishDate(date))) {
-    return { ok: false, error: "Birthday ki date sahi nahi hai." };
+    return { ok: false, error: "The birthday date is not valid." };
   }
 
   if (!WISH_THEME_IDS.includes(input.theme as WishThemeId) || !WISH_MUSIC_IDS.includes(input.music as WishMusicId)) {
-    return { ok: false, error: "Look ya music dobara chuno (step 2)." };
+    return { ok: false, error: "Choose the look and music again (step 2)." };
   }
 
   const photos = input.photos;
 
   if (!Array.isArray(photos) || photos.length > WISH_LIMITS.photos) {
-    return { ok: false, error: `${WISH_LIMITS.photos} photos tak daal sakte ho.` };
+    return { ok: false, error: `You can add up to ${WISH_LIMITS.photos} photos.` };
   }
 
   const seen = new Set<string>();
@@ -138,7 +138,7 @@ export function parseStoredWish(raw: unknown, ownerId: string): ParsedWish {
       text === null ||
       text.length > WISH_LIMITS.caption
     ) {
-      return { ok: false, error: "Photos dobara daalo (step 3)." };
+      return { ok: false, error: "Add the photos again (step 3)." };
     }
 
     seen.add(path);
@@ -148,19 +148,19 @@ export function parseStoredWish(raw: unknown, ownerId: string): ParsedWish {
   const reasons = input.reasons;
 
   if (!Array.isArray(reasons) || reasons.length > WISH_LIMITS.reasons || reasons.some((reason) => typeof reason !== "string")) {
-    return { ok: false, error: `${WISH_LIMITS.reasons} wajah tak likh sakte ho.` };
+    return { ok: false, error: `You can write up to ${WISH_LIMITS.reasons} reasons.` };
   }
 
   const storedReasons = (reasons as string[]).map((reason) => clean(reason, false).trim()).filter((reason) => reason.length > 0);
 
   if (storedReasons.some((reason) => reason.length > WISH_LIMITS.reason)) {
-    return { ok: false, error: `Har wajah ${WISH_LIMITS.reason} letters tak ho sakti hai.` };
+    return { ok: false, error: `Each reason can be up to ${WISH_LIMITS.reason} characters.` };
   }
 
   const letter = typeof input.letter === "string" ? clean(input.letter, true).trimEnd() : null;
 
   if (letter === null || letter.length > WISH_LIMITS.letter) {
-    return { ok: false, error: `Khat ${WISH_LIMITS.letter} letters tak ho sakta hai.` };
+    return { ok: false, error: `The letter can be up to ${WISH_LIMITS.letter} characters.` };
   }
 
   return {

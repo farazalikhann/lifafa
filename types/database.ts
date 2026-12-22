@@ -254,8 +254,13 @@ type WishInsert = {
   birthday_date?: string | null;
 }
 
-/** What a maker may change. The trigger keeps the rest whatever is sent. */
-type WishUpdate = Partial<Pick<WishRow, "data" | "birthday_date">>;
+/**
+ * What a maker may change: data and birthday_date. The trigger keeps the rest
+ * whatever is sent. is_paid and payment_id are the webhook's, written with the
+ * service role only (lib/db/applyPayment.ts); from a maker's session 0025's
+ * trigger puts them back.
+ */
+type WishUpdate = Partial<Pick<WishRow, "data" | "birthday_date" | "is_paid" | "payment_id">>;
 
 /**
  * The shape event_by_invite_code() returns.
@@ -290,7 +295,17 @@ export type EventByInviteCodeRow = {
  */
 type PaymentRow = {
   id: string;
-  event_id: string;
+  /**
+   * The invitation this order is for. Null on a birthday wish's order (0026),
+   * which names its wish in wish_id instead: exactly one of the two is set.
+   */
+  event_id: string | null;
+  /**
+   * The birthday wish this order is for (0026), or null for an invitation's.
+   * Undefined when read with "*" before 0026 is applied: read it as
+   * `row.wish_id ?? null`.
+   */
+  wish_id?: string | null;
   /** Null on a free row (0014): no Razorpay order was made. */
   razorpay_order_id: string | null;
   /** Null until a payment settles the order. */
@@ -346,7 +361,6 @@ type PaymentStatus = "created" | "paid" | "failed";
  */
 export type PaymentInsert = {
   id?: string;
-  event_id: string;
   razorpay_order_id: string;
   amount: number;
   status?: PaymentStatus;
@@ -359,7 +373,15 @@ export type PaymentInsert = {
   */
   coupon_code?: string | null;
   discount_amount?: number;
-}
+} & (
+  /*
+    What the order is for: an invitation, or a birthday wish (0026), never
+    both and never neither, as 0026's check says. An invitation's row names no
+    wish_id at all, so it inserts as it always has, with or without 0026.
+  */
+  | { event_id: string; wish_id?: never }
+  | { wish_id: string; event_id?: never }
+);
 
 /**
  * What the webhook may change, and nothing else may.

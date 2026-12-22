@@ -21,3 +21,7 @@
  */
 export const PAYMENT_UNDER_REVIEW_MESSAGE =
   "We received your payment and are verifying it. Your invitation will be live shortly. If it is not live within a few hours, contact support.";
+
+/** The same, on a birthday wish's page. */
+export const WISH_UNDER_REVIEW_MESSAGE =
+  "We received your payment and are verifying it. You can share the link shortly, so please do not pay again. If it is not ready within a few hours, contact support.";

@@ -146,10 +146,15 @@ export function wishLetter(wish: WishData): string {
   return letter.length > 0 ? letter : LETTER_TEMPLATES.hing(wish.to.trim() || "jaan");
 }
 
+/** India's offset from UTC, +5:30 all year: India keeps no daylight saving. */
+const IST_OFFSET_MS = 330 * 60_000;
+
 /**
- * When the page opens: midnight at the start of the birthday, on this device's
- * clock, while that is still ahead (and within a year); otherwise null, and
- * the page is open now.
+ * When the page opens: 00:00 India time at the start of the birthday, the
+ * same moment whatever time zone the phone is set to, while that is still
+ * ahead (and within a year); otherwise null, and the page is open now. The
+ * countdown measures to it from the phone's clock, which counts the same
+ * milliseconds in every zone.
  */
 export function wishUnlockAt(date: string | null, now: Date): Date | null {
   const match = date === null ? null : /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
@@ -158,7 +163,7 @@ export function wishUnlockAt(date: string | null, now: Date): Date | null {
     return null;
   }
 
-  const at = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 0, 0, 0);
+  const at = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) - IST_OFFSET_MS);
   const ahead = at.getTime() - now.getTime();
 
   return ahead > 0 && ahead < 370 * 86_400_000 ? at : null;

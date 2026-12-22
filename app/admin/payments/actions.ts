@@ -43,6 +43,15 @@ export async function publishReviewedPaymentAction(
 
   switch (outcome.kind) {
     case "published":
+      if (outcome.wishId !== null) {
+        /* A birthday wish (0026): its link opens for anyone now. Nothing in the gallery counts it. */
+        console.info(
+          `[admin] ${session.username} marked wish ${outcome.wishId} paid from reviewed payment ${outcome.paymentId}`,
+        );
+        revalidatePath("/admin/payments");
+        return { ok: true };
+      }
+
       console.info(
         `[admin] ${session.username} published event ${outcome.eventId} from reviewed payment ${outcome.paymentId}`,
       );
@@ -65,7 +74,9 @@ export async function publishReviewedPaymentAction(
         error:
           outcome.message === "events update failed"
             ? "The payment was recorded but the invitation could not be published. Activate it from Free activation."
-            : "Could not publish this invitation. Please try again.",
+            : outcome.message === "wishes update failed"
+              ? "The payment was recorded but the wish could not be marked paid. Resend the payment's webhook from Razorpay, which marks it."
+              : "Could not publish this invitation. Please try again.",
       };
   }
 }

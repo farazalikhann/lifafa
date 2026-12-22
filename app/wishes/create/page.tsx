@@ -7,8 +7,8 @@ import { currentMakerId, ownWish, wishPhotoUrls } from "@/lib/wish/server";
 type Query = Record<string, string | string[] | undefined>;
 
 export const metadata: Metadata = {
-  title: "Birthday wish banao · Lifafa",
-  description: "Apni birthday wish banao: naam, photos, wajah aur ek khat, ek private link mein.",
+  title: "Make a birthday wish · Lifafa",
+  description: "Make a birthday wish: names, photos, reasons and a letter, in one private link.",
   /* Not for search engines yet, and nothing on the site links here. */
   robots: { index: false, follow: false },
 };

@@ -28,6 +28,14 @@ export const PREMIUM_PRICE_PAISE = 99900;
 /** Sheesh Mahal's own, the premium price until it is decided: change this line alone to change it. */
 export const SHEESH_MAHAL_PRICE_PAISE = 99900;
 
+/**
+ * A birthday wish (/wishes): one price, whatever its look or music. Shown
+ * from this line everywhere (the wish's own page, the terms, the refund
+ * policy, the help answers) and charged from it by createWishPaymentOrder in
+ * lib/db/payments.ts. Not an invitation, so not in LOWEST_PRICE_PAISE below.
+ */
+export const WISH_PRICE_PAISE = 14900;
+
 /** The least any invitation costs: what "starting at" means. */
 export const LOWEST_PRICE_PAISE = Math.min(
   AI_PRICE_PAISE,

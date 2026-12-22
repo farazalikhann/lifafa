@@ -19,6 +19,7 @@ import styles from "@/components/wish/editor/editor.module.css";
 import { usePageHidden } from "@/components/wish/hooks";
 import { WishMusicPlayer } from "@/components/wish/music";
 import { clarityEvent } from "@/lib/clarity";
+import { formatPriceRs, WISH_PRICE_PAISE } from "@/lib/pricing";
 import { prepareWishPhotoUploads, saveWish, wishSignedIn } from "@/lib/wish/actions";
 import {
   clearDraft,
@@ -60,18 +61,18 @@ export interface WishEditSource {
   photoUrls: Record<string, string>;
 }
 
-const STEPS = ["1 Naam", "2 Look aur music", "3 Photos", "4 Kyun khaas", "5 Khat"] as const;
+const STEPS = ["1 Name", "2 Look and music", "3 Photos", "4 Reasons", "5 Letter"] as const;
 const LAST_STEP = STEPS.length - 1;
 const TEMPLATES: readonly { id: LetterTemplateId; label: string }[] = [
   { id: "hing", label: "Hinglish" },
   { id: "eng", label: "English" },
   { id: "shayari", label: "Shayari" },
 ];
-/** "Suno" plays this long, then stops by itself. */
+/** "Listen" plays this long, then stops by itself. */
 const LISTEN_MS = 8000;
 /** The draft is kept this long after the last change (and at once when the page is hidden). */
 const KEEP_MS = 250;
-const FAILED = "Save nahi ho paya. Internet check karke dobara try karo.";
+const FAILED = "Could not save. Check your internet and try again.";
 
 function newPhotoId(): string {
   try {
@@ -89,8 +90,9 @@ function isLocalPhoto(photo: DraftPhoto): boolean {
 /**
  * /wishes/create: the birthday wish editor. Five steps (name, look and
  * music, photos, reasons, letter) beside a small phone showing the first
- * screen, "Preview dekho" for the whole wish as the birthday person will see
- * it, and "Save karo aur link pao".
+ * screen, "Preview" for the whole wish as the birthday person will see it,
+ * and "Save and get the link". Buttons, labels and messages are English; the
+ * helper notes are Hinglish (lang="hi-Latn"), as is the wish itself.
  *
  * NO SIGN-IN TO START. The draft is kept in this browser as it is typed
  * (lib/wish/draft.ts): a reload, or a trip out of Instagram's browser to read
@@ -211,8 +213,8 @@ export default function WishEditor({
       if (lost > 0) {
         setPhotoNote(
           lost === 1
-            ? "Ek photo is browser mein nahi mili. Use dobara daal do."
-            : `${lost} photos is browser mein nahi mili. Unhe dobara daal do.`,
+            ? "One photo is missing from this browser. Please add it again."
+            : `${lost} photos are missing from this browser. Please add them again.`,
         );
       }
     })();
@@ -268,7 +270,7 @@ export default function WishEditor({
     setDraft((current) => (current === null ? current : typeof change === "function" ? change(current) : { ...current, ...change }));
   }, []);
 
-  /* ── Music: "Suno" ───────────────────────────────────────────────── */
+  /* ── Music: "Listen" ───────────────────────────────────────────────── */
 
   const stopListening = useCallback(() => {
     window.clearTimeout(listenTimer.current);
@@ -310,7 +312,7 @@ export default function WishEditor({
     (step: number) => {
       update({ step: Math.max(0, Math.min(LAST_STEP, step)) });
 
-      /* The new step from its top, when the form's top has gone above the screen (a phone, after "Aage"). */
+      /* The new step from its top, when the form's top has gone above the screen (a phone, after "Next"). */
       const card = cardRef.current;
 
       if (card !== null && card.getBoundingClientRect().top < 0) {
@@ -370,9 +372,9 @@ export default function WishEditor({
     setAdding(false);
 
     if (failed > 0) {
-      setPhotoNote(failed === 1 ? "Ek photo khul nahi payi. Koi aur photo chuno." : `${failed} photos khul nahi payi. Koi aur photos chuno.`);
+      setPhotoNote(failed === 1 ? "One photo could not be opened. Choose another one." : `${failed} photos could not be opened. Choose other photos.`);
     } else if (files.length > room) {
-      setPhotoNote(`${WISH_LIMITS.photos} photos tak hi aa sakti hain.`);
+      setPhotoNote(`You can add up to ${WISH_LIMITS.photos} photos.`);
     }
   };
 
@@ -446,7 +448,7 @@ export default function WishEditor({
     (current: WishDraft) => {
       done.current = true;
       writeDraft(key, current);
-      setBusy("Sign in pe le ja rahe hain…");
+      setBusy("Taking you to sign in…");
 
       const back = `/wishes/create?save=1${edit === null ? "" : `&edit=${edit.id}`}`;
 
@@ -470,13 +472,13 @@ export default function WishEditor({
         const blob = blobs.current.get(photo.id) ?? (await getPhoto(photo.id));
 
         if (blob === null) {
-          return { ok: false, error: "Ek photo is browser mein nahi mili. Use hata ke dobara daalo (step 3)." };
+          return { ok: false, error: "A photo is missing from this browser. Remove it and add it again (step 3)." };
         }
 
         pictures.push(blob);
       }
 
-      setBusy("Photos bhej rahe hain…");
+      setBusy("Uploading photos…");
 
       const prepared = await prepareWishPhotoUploads(pending.length);
 
@@ -491,7 +493,7 @@ export default function WishEditor({
       for (let index = 0; index < pending.length; index += 1) {
         const { path, token } = prepared.uploads[index];
 
-        setBusy(`Photos bhej rahe hain (${index + 1}/${pending.length})…`);
+        setBusy(`Uploading photos (${index + 1}/${pending.length})…`);
 
         const { error } = await bucket.uploadToSignedUrl(path, token, pictures[index], {
           contentType: "image/jpeg",
@@ -500,7 +502,7 @@ export default function WishEditor({
 
         if (error !== null) {
           console.error("[wish] photo upload failed:", error);
-          return { ok: false, error: "Photo nahi ja payi. Internet check karke dobara try karo." };
+          return { ok: false, error: "A photo did not upload. Check your internet and try again." };
         }
 
         const id = pending[index].id;
@@ -536,7 +538,7 @@ export default function WishEditor({
 
       saving.current = true;
       setSaveError(null);
-      setBusy("Ek second…");
+      setBusy("One moment…");
       stopListening();
 
       let leaving = false;
@@ -544,7 +546,7 @@ export default function WishEditor({
       try {
         if (!(await wishSignedIn())) {
           if (auto) {
-            setSaveError("Sign in nahi hua. Save karne ke liye button dobara dabao.");
+            setSaveError("You are not signed in yet. Tap the button again to save.");
           } else {
             leaving = true;
             toSignIn(current);
@@ -573,7 +575,7 @@ export default function WishEditor({
             return;
           }
 
-          setBusy("Save ho raha hai…");
+          setBusy("Saving…");
 
           const result = await saveWish(edit?.id ?? null, wish.wish);
 
@@ -583,7 +585,7 @@ export default function WishEditor({
             leaving = true;
             clearDraft(key);
             void deletePhotos(sent.draft.photos.filter(isLocalPhoto).map((photo) => photo.id));
-            setBusy("Save ho gaya. Tumhara lifafa khul raha hai…");
+            setBusy("Saved. Opening your wish…");
             router.replace(`/wishes/${result.id}?saved=1`);
             return;
           }
@@ -640,8 +642,8 @@ export default function WishEditor({
     } else {
       setSaveError(
         edit === null
-          ? "Tumhara draft is browser mein nahi mila. Wish dobara bharo, phir Save dabao."
-          : "Sign in ho gaya. Badlav karke Save dabao.",
+          ? "Your draft is not in this browser. Fill in the wish again, then tap Save."
+          : "You are signed in. Make your changes and tap Save.",
       );
     }
   }, [draft, resumeSave, save, edit]);
@@ -653,7 +655,7 @@ export default function WishEditor({
   const locked = busy !== null;
 
   return (
-    <div className={styles.page} lang="hi-Latn">
+    <div className={styles.page}>
       <div inert={preview} aria-hidden={preview ? true : undefined}>
         <header className={styles.top}>
           <nav className={styles.topNav} aria-label="Lifafa">
@@ -661,8 +663,8 @@ export default function WishEditor({
               <Logo />
             </Link>
           </nav>
-          <h1>{edit === null ? "Birthday wish banao, ek link mein bhejo" : "Apni birthday wish badlo"}</h1>
-          <p>
+          <h1>{edit === null ? "Make a birthday wish, send it as one link" : "Edit your birthday wish"}</h1>
+          <p lang="hi-Latn">
             {edit === null
               ? "Form bharo, music chuno, aur dekho unko kya dikhega."
               : "Badlav karke dobara save karo. Link wahi rahega."}
@@ -670,9 +672,9 @@ export default function WishEditor({
         </header>
 
         <main className={styles.wrap}>
-          <section ref={cardRef} className={styles.card} aria-label="Birthday wish banao" data-clarity-mask="true">
+          <section ref={cardRef} className={styles.card} aria-label="Make a birthday wish" data-clarity-mask="true">
             {draft === null ? (
-              <div className={styles.skeleton} role="status" aria-label="Khul raha hai">
+              <div className={styles.skeleton} role="status" aria-label="Loading">
                 <i />
                 <i />
                 <i />
@@ -699,12 +701,12 @@ export default function WishEditor({
 
                   {step === 0 ? (
                     <div className={styles.step}>
-                      <h2>Kiska birthday hai?</h2>
-                      <p className={styles.lead}>Naam wahi likho jo tum unhe bulate ho.</p>
+                      <h2>Whose birthday is it?</h2>
+                      <p className={styles.lead} lang="hi-Latn">Naam wahi likho jo tum unhe bulate ho.</p>
                       <div className={styles.two}>
                         <div>
                           <label className={styles.label} htmlFor="wish-to">
-                            Unka naam
+                            Their name
                           </label>
                           <input
                             id="wish-to"
@@ -717,7 +719,7 @@ export default function WishEditor({
                         </div>
                         <div>
                           <label className={styles.label} htmlFor="wish-from">
-                            Tumhara naam
+                            Your name
                           </label>
                           <input
                             id="wish-from"
@@ -730,7 +732,7 @@ export default function WishEditor({
                         </div>
                         <div>
                           <label className={styles.label} htmlFor="wish-age">
-                            Kitne saal ke ho rahe hain (optional)
+                            Age they are turning (optional)
                           </label>
                           <input
                             id="wish-age"
@@ -744,7 +746,7 @@ export default function WishEditor({
                         </div>
                         <div>
                           <label className={styles.label} htmlFor="wish-date">
-                            Birthday ki date (optional)
+                            Birthday date (optional)
                           </label>
                           <input
                             id="wish-date"
@@ -757,14 +759,15 @@ export default function WishEditor({
                           />
                         </div>
                       </div>
-                      <p className={styles.note}>
-                        Date doge to page us din raat 12 baje tak band rahega, pehle kholne pe countdown dikhega.
+                      <p className={styles.note} lang="hi-Latn">
+                        Date doge to page us din raat 12 baje (India time) tak band rahega, pehle kholne pe countdown
+                        dikhega.
                       </p>
                     </div>
                   ) : step === 1 ? (
                     <div className={styles.step}>
-                      <h2>Look aur music chuno</h2>
-                      <p className={styles.lead}>Page ka rang aur background music. Suno daba ke sun lo.</p>
+                      <h2>Choose a look and music</h2>
+                      <p className={styles.lead} lang="hi-Latn">Page ka rang aur background music. Listen daba ke sun lo.</p>
                       <fieldset className={styles.fieldset}>
                         <legend className={styles.srOnly}>Look</legend>
                         <div className={styles.pick}>
@@ -807,18 +810,18 @@ export default function WishEditor({
                                 onChange={() => update({ music: id })}
                               />
                               {WISH_MUSIC[id].name}
-                              <small>{WISH_MUSIC[id].description}</small>
+                              <small lang="hi-Latn">{WISH_MUSIC[id].description}</small>
                               <button
                                 type="button"
                                 className={styles.play}
                                 aria-pressed={listening === id}
-                                aria-label={`${WISH_MUSIC[id].name}: ${listening === id ? "Ruko" : "Suno"}`}
+                                aria-label={`${WISH_MUSIC[id].name}: ${listening === id ? "Stop" : "Listen"}`}
                                 onClick={(event) => {
                                   event.preventDefault();
                                   listen(id);
                                 }}
                               >
-                                {listening === id ? "Ruko" : "Suno"}
+                                {listening === id ? "Stop" : "Listen"}
                               </button>
                             </label>
                           ))}
@@ -827,12 +830,12 @@ export default function WishEditor({
                     </div>
                   ) : step === 2 ? (
                     <div className={styles.step}>
-                      <h2>Yaadein daalo</h2>
-                      <p className={styles.lead}>6 photos tak. Har photo ek taara banegi jise wo tap karke kholenge.</p>
+                      <h2>Add photos</h2>
+                      <p className={styles.lead} lang="hi-Latn">6 photos tak. Har photo ek taara banegi jise wo tap karke kholenge.</p>
                       <label
                         className={`${styles.drop} ${draft.photos.filter((photo) => !isSamplePhoto(photo.id)).length >= WISH_LIMITS.photos ? styles.dropOff : ""}`}
                       >
-                        {adding ? "Photos taiyaar ho rahi hain…" : "Photos chuno"}
+                        {adding ? "Getting the photos ready…" : "Choose photos"}
                         <small>
                           {draft.photos.filter((photo) => !isSamplePhoto(photo.id)).length} / {WISH_LIMITS.photos}
                         </small>
@@ -849,7 +852,7 @@ export default function WishEditor({
                       </p>
                       <div className={styles.ph}>
                         {draft.photos.length === 0 ? (
-                          <p className={styles.note}>Abhi koi photo nahi. Photos ke bina yaadon wala part skip ho jayega.</p>
+                          <p className={styles.note} lang="hi-Latn">Abhi koi photo nahi. Photos ke bina yaadon wala part skip ho jayega.</p>
                         ) : (
                           draft.photos.map((photo, index) => (
                             <div key={photo.id} className={styles.phi}>
@@ -870,7 +873,7 @@ export default function WishEditor({
                                   }));
                                 }}
                               />
-                              <button type="button" className={styles.x} aria-label={`Photo ${index + 1} hatao`} onClick={() => removePhoto(photo)}>
+                              <button type="button" className={styles.x} aria-label={`Remove photo ${index + 1}`} onClick={() => removePhoto(photo)}>
                                 ×
                               </button>
                             </div>
@@ -880,16 +883,16 @@ export default function WishEditor({
                     </div>
                   ) : step === 3 ? (
                     <div className={styles.step}>
-                      <h2>Wo tumhare liye khaas kyun hain?</h2>
-                      <p className={styles.lead}>5 wajah tak. Har wajah ek lantern mein jayegi.</p>
+                      <h2>Why are they special to you?</h2>
+                      <p className={styles.lead} lang="hi-Latn">5 wajah tak. Har wajah ek lantern mein jayegi.</p>
                       <div className={styles.rs}>
                         {draft.reasons.map((reason, index) => (
                           <div key={index} className={styles.rsi}>
                             <input
                               className={styles.in}
                               maxLength={WISH_LIMITS.reason}
-                              placeholder={`Wajah ${index + 1}`}
-                              aria-label={`Wajah ${index + 1}`}
+                              placeholder={`Reason ${index + 1}`}
+                              aria-label={`Reason ${index + 1}`}
                               value={reason}
                               onChange={(event) => {
                                 const text = event.target.value;
@@ -903,7 +906,7 @@ export default function WishEditor({
                             <button
                               type="button"
                               className={styles.ghost}
-                              aria-label={`Wajah ${index + 1}: idea do`}
+                              aria-label={`Reason ${index + 1}: suggest one`}
                               onClick={() =>
                                 update((current) => {
                                   const pool = WISH_REASON_IDEAS.filter((idea) => !current.reasons.includes(idea));
@@ -913,7 +916,7 @@ export default function WishEditor({
                                 })
                               }
                             >
-                              Idea do
+                              Suggest
                             </button>
                           </div>
                         ))}
@@ -921,8 +924,8 @@ export default function WishEditor({
                     </div>
                   ) : (
                     <div className={styles.step}>
-                      <h2>Dil ki baat likho</h2>
-                      <p className={styles.lead}>Ye khat lifafe mein band hoke jayega. Shuru karne ke liye ek template le lo.</p>
+                      <h2>Write your letter</h2>
+                      <p className={styles.lead} lang="hi-Latn">Ye khat lifafe mein band hoke jayega. Shuru karne ke liye ek template le lo.</p>
                       <div className={styles.tpl} role="group" aria-label="Template">
                         {TEMPLATES.map((template) => (
                           <button
@@ -937,7 +940,7 @@ export default function WishEditor({
                       <textarea
                         className={`${styles.in} ${styles.letter}`}
                         maxLength={WISH_LIMITS.letter}
-                        aria-label="Khat"
+                        aria-label="Letter"
                         aria-describedby="wish-letter-count"
                         value={draft.letter}
                         onChange={(event) => update({ letter: event.target.value })}
@@ -950,15 +953,15 @@ export default function WishEditor({
 
                   <div className={styles.nav}>
                     <button type="button" className={`${styles.btn} ${styles.alt} ${step === 0 ? styles.hide : ""}`} onClick={() => goStep(step - 1)}>
-                      Peeche
+                      Back
                     </button>
                     {step < LAST_STEP ? (
                       <button type="button" className={`${styles.btn} ${styles.alt} ${styles.grow}`} onClick={() => goStep(step + 1)}>
-                        Aage
+                        Next
                       </button>
                     ) : null}
                     <button type="button" className={`${styles.btn} ${step < LAST_STEP ? styles.alt : ""} ${styles.grow} ${styles.wide}`} onClick={openPreview}>
-                      Preview dekho
+                      Preview
                     </button>
                   </div>
                 </fieldset>
@@ -968,7 +971,7 @@ export default function WishEditor({
                     clarityEvent("wish_save_click");
                     void save(false);
                   }}>
-                    {edit === null ? "Save karo aur link pao" : "Badlav save karo"}
+                    {edit === null ? "Save and get the link" : "Save changes"}
                   </button>
                   <p className={styles.status} role="status">
                     {busy ?? ""}
@@ -979,13 +982,13 @@ export default function WishEditor({
                     </p>
                   ) : null}
                   {forgetful ? (
-                    <p className={styles.note}>
+                    <p className={styles.note} lang="hi-Latn">
                       Ye browser draft yaad nahi rakh pa raha. Page band karne se pehle save kar lo.
                     </p>
                   ) : null}
                 </div>
 
-                {edit === null ? <p className={styles.sample}>Sample naam, photos aur text bhare hain, apne daal do.</p> : null}
+                {edit === null ? <p className={styles.sample} lang="hi-Latn">Sample naam, photos aur text bhare hain, apne daal do.</p> : null}
               </>
             )}
           </section>
@@ -993,11 +996,11 @@ export default function WishEditor({
           <aside className={styles.side} aria-label="Preview">
             <MiniPreview to={draft?.to ?? ""} theme={theme} music={draft?.music ?? "lori"} />
             <button type="button" className={styles.btn} disabled={draft === null} onClick={openPreview}>
-              Pura preview dekho
+              See the full preview
             </button>
-            <p className={styles.how}>
-              <b>Save ke baad:</b> tumhe ek private link milega. Payment ke baad wo link WhatsApp pe bhej sakte ho, aur
-              wahi khulega jo preview mein dikha.
+            <p className={styles.how} lang="hi-Latn">
+              <b>Save ke baad:</b> tumhe ek private link milega. {formatPriceRs(WISH_PRICE_PAISE)} ke payment ke baad wo
+              link WhatsApp pe bhej sakte ho, aur wahi khulega jo preview mein dikha.
             </p>
           </aside>
         </main>

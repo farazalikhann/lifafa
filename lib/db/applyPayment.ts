@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { captureRefusal, isTestPrice } from "@/lib/checkoutPrice";
 import { hostMayPayTestPrice } from "@/lib/testPriceAccess";
+import { WISH_PRICE_PAISE } from "@/lib/pricing";
 import { templatePricePaise } from "@/templates/registry";
 
 /**
@@ -31,6 +32,8 @@ import { templatePricePaise } from "@/templates/registry";
 export type CaptureOutcome =
   /** This delivery is what marked the invitation paid. */
   | { kind: "applied"; eventId: string }
+  /** This delivery is what marked a birthday wish paid (0026). */
+  | { kind: "wish_applied"; wishId: string }
   /** A row was found, already paid. A repeat delivery; nothing to do. */
   | { kind: "duplicate" }
   /** No payments row carries this order id. Logged, then ignored. */
@@ -43,7 +46,10 @@ export type CaptureOutcome =
    */
   | {
       kind: "mismatch";
-      eventId: string;
+      /** The invitation the order was for; null on a birthday wish's order. */
+      eventId: string | null;
+      /** The birthday wish the order was for; null on an invitation's. */
+      wishId: string | null;
       /** Who made the invitation, for the alert. Null when the event is gone. */
       hostId: string | null;
       reason: string;
@@ -128,7 +134,12 @@ export async function applyCapturedPayment(
   */
   const { data: order, error: orderError } = await admin
     .from("payments")
-    .select("event_id, amount, discount_amount, status, coupon_code, created_at")
+    /*
+      Every column, rather than a list naming wish_id: that column exists
+      only once 0026 is applied, and a list naming it would fail every
+      invitation's capture until then. Read as `order.wish_id ?? null`.
+    */
+    .select("*")
     .eq("razorpay_order_id", orderId)
     .maybeSingle();
 
@@ -138,18 +149,42 @@ export async function applyCapturedPayment(
   }
 
   if (order !== null && order.status === "created") {
-    const { data: event, error: eventReadError } = await admin
-      .from("events")
-      .select("host_id, card_config")
-      .eq("id", order.event_id)
-      .maybeSingle();
+    /*
+      What was paid for: an invitation, as always, or a birthday wish (0026),
+      whose price is the one constant and whose maker is its host_id. The
+      checks that follow are the same for both.
+    */
+    const wishId = order.wish_id ?? null;
+
+    const { data: event, error: eventReadError } =
+      wishId === null && order.event_id !== null
+        ? await admin
+            .from("events")
+            .select("host_id, card_config")
+            .eq("id", order.event_id)
+            .maybeSingle()
+        : { data: null, error: null };
 
     if (eventReadError !== null) {
       console.error("[razorpay] could not read the event:", eventReadError);
       return { kind: "error", message: "events read failed" };
     }
 
-    const pricePaise = templatePricePaise(event?.card_config?.templateId);
+    const { data: wish, error: wishReadError } =
+      wishId === null
+        ? { data: null, error: null }
+        : await admin.from("wishes").select("host_id").eq("id", wishId).maybeSingle();
+
+    if (wishReadError !== null) {
+      console.error("[razorpay] could not read the wish:", wishReadError);
+      return { kind: "error", message: "wishes read failed" };
+    }
+
+    const hostId = wishId === null ? (event?.host_id ?? null) : (wish?.host_id ?? null);
+    const subjectGone = wishId === null ? event === null : wish === null;
+
+    const pricePaise =
+      wishId === null ? templatePricePaise(event?.card_config?.templateId) : WISH_PRICE_PAISE;
 
     /*
       3. Was a test price paid by an account allowed one? createPaymentOrder
@@ -159,7 +194,7 @@ export async function applyCapturedPayment(
     let hostAllowed = true;
 
     if (isTestPrice(order.amount)) {
-      const allowed = event === null ? false : await hostMayPayTestPrice(event.host_id);
+      const allowed = hostId === null ? false : await hostMayPayTestPrice(hostId);
 
       if (allowed === null) {
         return { kind: "error", message: "host read failed" };
@@ -193,7 +228,7 @@ export async function applyCapturedPayment(
       capturedPaise,
       orderPaise: order.amount,
       discountPaise: order.discount_amount ?? 0,
-      pricePaise: event === null ? null : pricePaise,
+      pricePaise: subjectGone ? null : pricePaise,
       hostMayPayTestPrice: hostAllowed,
       coupon,
       orderMadeAt: order.created_at,
@@ -211,7 +246,8 @@ export async function applyCapturedPayment(
       return {
         kind: "mismatch",
         eventId: order.event_id,
-        hostId: event?.host_id ?? null,
+        wishId,
+        hostId,
         reason,
         capturedPaise,
         orderPaise: order.amount,
@@ -231,7 +267,8 @@ export async function applyCapturedPayment(
     })
     .eq("razorpay_order_id", orderId)
     .eq("status", "created")
-    .select("id, event_id, coupon_code");
+    /* Every column, for wish_id, as above. */
+    .select("*");
 
   if (paymentError !== null) {
     console.error("[razorpay] could not update the payment row:", paymentError);
@@ -247,18 +284,87 @@ export async function applyCapturedPayment(
     */
     const { data: existing } = await admin
       .from("payments")
-      .select("id")
+      .select("*")
       .eq("razorpay_order_id", orderId)
       .maybeSingle();
 
-    return existing === null ? { kind: "unknown" } : { kind: "duplicate" };
+    if (existing === null) {
+      return { kind: "unknown" };
+    }
+
+    /*
+      A birthday wish whose row was settled by an earlier delivery that then
+      failed to mark the wish (it answered 500 so Razorpay would send this
+      one). Marked now; a wish already marked matches nothing and nothing
+      happens. An invitation's repeat is answered as it always was.
+    */
+    const settledWish = existing.wish_id ?? null;
+
+    if (
+      settledWish !== null &&
+      existing.status === "paid" &&
+      existing.razorpay_payment_id === paymentId
+    ) {
+      const healed = await publishWishSettled(settledWish, paymentId, existing.coupon_code);
+
+      if (healed.kind === "error") {
+        return healed;
+      }
+    }
+
+    return { kind: "duplicate" };
+  }
+
+  const settled = updated[0];
+  const settledWish = settled.wish_id ?? null;
+
+  if (settledWish !== null) {
+    return publishWishSettled(settledWish, paymentId, settled.coupon_code);
+  }
+
+  /* 0026's check: a row with no wish has an event. Said for the type. */
+  if (settled.event_id === null) {
+    console.error(`[razorpay] order ${orderId} names neither an event nor a wish.`);
+    return { kind: "error", message: "payment row names nothing" };
   }
 
   return publishSettled(
-    updated[0].event_id,
+    settled.event_id,
     paymentId,
-    updated[0].coupon_code,
+    settled.coupon_code,
   );
+}
+
+/**
+ * The second half of settling a birthday wish's order: the wish is marked
+ * paid, then its coupon's use counted, as publishSettled does for an event.
+ *
+ * The service role, as for an event: 0025's trigger puts is_paid and
+ * payment_id back for anyone else. The condition is in the UPDATE, so of two
+ * deliveries exactly one marks the wish, and only that one counts the coupon.
+ */
+async function publishWishSettled(
+  wishId: string,
+  paymentId: string,
+  couponCode: string | null,
+): Promise<{ kind: "wish_applied"; wishId: string } | { kind: "error"; message: string }> {
+  const { data: marked, error } = await createAdminClient()
+    .from("wishes")
+    .update({ is_paid: true, payment_id: paymentId })
+    .eq("id", wishId)
+    .eq("is_paid", false)
+    .select("id");
+
+  if (error !== null) {
+    console.error(`[razorpay] payment ${paymentId} recorded but wish ${wishId} was not marked paid:`, error);
+    return { kind: "error", message: "wishes update failed" };
+  }
+
+  if (marked.length > 0 && couponCode !== null) {
+    await countCouponUse(couponCode, paymentId);
+  }
+
+  return { kind: "wish_applied", wishId };
 }
 
 /**
@@ -299,7 +405,14 @@ async function markUnderReview(
 
 /** What settling a payment under review by hand did. */
 export type ReviewOutcome =
-  | { kind: "published"; eventId: string; paymentId: string }
+  | {
+      kind: "published";
+      /** The invitation published; null when the payment was a birthday wish's. */
+      eventId: string | null;
+      /** The birthday wish marked paid; null when the payment was an invitation's. */
+      wishId: string | null;
+      paymentId: string;
+    }
   /** No such row, or it is no longer under review: settled by someone else. */
   | { kind: "gone" }
   | { kind: "error"; message: string };
@@ -325,7 +438,8 @@ export async function publishReviewedPayment(
     .eq("id", paymentRowId)
     .eq("status", "created")
     .not("razorpay_payment_id", "is", null)
-    .select("event_id, coupon_code, razorpay_payment_id");
+    /* Every column, for wish_id (0026), as in applyCapturedPayment. */
+    .select("*");
 
   if (error !== null) {
     console.error("[admin] could not settle the reviewed payment:", error);
@@ -338,6 +452,20 @@ export async function publishReviewedPayment(
     return { kind: "gone" };
   }
 
+  const wishId = row.wish_id ?? null;
+
+  if (wishId !== null) {
+    const marked = await publishWishSettled(wishId, row.razorpay_payment_id, row.coupon_code);
+
+    return marked.kind === "wish_applied"
+      ? { kind: "published", eventId: null, wishId, paymentId: row.razorpay_payment_id }
+      : { kind: "error", message: marked.message };
+  }
+
+  if (row.event_id === null) {
+    return { kind: "error", message: "payment row names nothing" };
+  }
+
   const outcome = await publishSettled(
     row.event_id,
     row.razorpay_payment_id,
@@ -345,7 +473,7 @@ export async function publishReviewedPayment(
   );
 
   return outcome.kind === "applied"
-    ? { kind: "published", eventId: row.event_id, paymentId: row.razorpay_payment_id }
+    ? { kind: "published", eventId: row.event_id, wishId: null, paymentId: row.razorpay_payment_id }
     : { kind: "error", message: outcome.message };
 }
 

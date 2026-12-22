@@ -20,8 +20,9 @@ import {
 import { isTestPrice } from "@/lib/checkoutPrice";
 import { accountMayPayTestPrice } from "@/lib/testPriceAccess";
 import { eventEndDate } from "@/lib/eventLock";
-import { reviewState } from "@/lib/db/paymentReview";
-import { PAYMENT_UNDER_REVIEW_MESSAGE } from "@/lib/paymentReview";
+import { reviewState, wishReviewState } from "@/lib/db/paymentReview";
+import { PAYMENT_UNDER_REVIEW_MESSAGE, WISH_UNDER_REVIEW_MESSAGE } from "@/lib/paymentReview";
+import { WISH_PRICE_PAISE } from "@/lib/pricing";
 import { dbFailure, dbSuccess, postgresError, type DbResult } from "@/lib/db/result";
 import type { PaymentInsert } from "@/types/database";
 
@@ -700,4 +701,322 @@ function freeCouponRefusalMessage(outcome: string | null): string {
     default:
       return "Could not activate the invitation, please try again.";
   }
+}
+
+/* ─────────────────────────── Birthday wishes ─────────────────────────── */
+
+/*
+  A BIRTHDAY WISH IS PAID FOR ON THE SAME PATH AS AN INVITATION, and these two
+  functions are the card's two above, asked of a wish: the same session and
+  ownership check first, the coupon row read again at each request, the
+  amount worked out here and never taken from the browser, the same test-price
+  guard before Razorpay is asked, Razorpay asked in this file only, and the
+  order written to public.payments for the same webhook to settle
+  (lib/db/applyPayment.ts). They are written out beside the card's rather
+  than folded into them, so that the card's checkout is not changed at all.
+
+  What differs: the price is one constant (WISH_PRICE_PAISE), a flat code is
+  refused (lib/coupons/usable.ts, "wish"), a code that would make it free is
+  refused too (there is no free path for a wish), and the words name a
+  birthday wish rather than a card.
+*/
+
+/** The wish page's sentence for each reason a code is refused. */
+function wishCouponMessage(kind: string): string {
+  switch (kind) {
+    case "unknown":
+      return "That code was not recognised. Check it for typos.";
+    case "inactive":
+      return "That code is no longer available.";
+    case "expired":
+      return "That code has expired.";
+    case "exhausted":
+      return "That code has already been fully used.";
+    case "wrong_event":
+    case "flat_on_ai":
+    case "flat_on_wish":
+    case "free":
+      return "This code does not work on birthday wishes.";
+    default:
+      return "Could not check that code, please try again.";
+  }
+}
+
+/** The display name Google sign-in leaves in user_metadata, or null. */
+function accountName(metadata: Record<string, unknown> | undefined): string | null {
+  const raw = metadata?.full_name ?? metadata?.name;
+
+  return typeof raw === "string" && raw.trim().length > 0 ? raw.trim() : null;
+}
+
+/**
+ * "Is this wish yours, and is it still unpaid?", asked as requireUnpaidOwnedEvent
+ * asks it of an invitation: under the maker's own session, so wishes_select_own
+ * (0025) decides whether the row is visible, with host_id matched beside it.
+ */
+async function requireUnpaidOwnedWish(
+  wishId: string,
+): Promise<
+  | {
+      ok: true;
+      hostId: string;
+      hostEmail: string | null;
+      hostName: string | null;
+      /** WISH_PRICE_PAISE: the one source of a wish's price, never the browser. */
+      pricePaise: number;
+      /** As for an invitation: a confirmed email on TEST_PRICE_EMAILS, off the session. */
+      mayPayTestPrice: boolean;
+    }
+  | { ok: false; error: string }
+> {
+  if (!WISH_ID.test(wishId)) {
+    return { ok: false, error: "This wish was not found." };
+  }
+
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError !== null || user === null) {
+    return { ok: false, error: "Sign in to pay for this wish." };
+  }
+
+  const { data: wish, error: wishError } = await supabase
+    .from("wishes")
+    .select("id, is_paid")
+    .eq("id", wishId)
+    .eq("host_id", user.id)
+    .maybeSingle();
+
+  if (wishError !== null) {
+    console.error("[db] requireUnpaidOwnedWish:", wishError);
+    return { ok: false, error: "Could not load the wish. Please try again." };
+  }
+
+  /* The same answer whether it does not exist or is someone else's. */
+  if (wish === null) {
+    return { ok: false, error: "This wish was not found." };
+  }
+
+  if (wish.is_paid) {
+    return { ok: false, error: "This wish is already paid for." };
+  }
+
+  /*
+    Paid for and held for review (lib/paymentReview.ts): never charged again.
+    A read that fails refuses too, as for an invitation.
+  */
+  const review = await wishReviewState(wish.id);
+
+  if (review === "review") {
+    return { ok: false, error: WISH_UNDER_REVIEW_MESSAGE };
+  }
+
+  if (review === "unknown") {
+    return { ok: false, error: "Could not load the wish. Please try again." };
+  }
+
+  return {
+    ok: true,
+    hostId: user.id,
+    hostEmail: user.email ?? null,
+    hostName: accountName(user.user_metadata as Record<string, unknown> | undefined),
+    pricePaise: WISH_PRICE_PAISE,
+    mayPayTestPrice: accountMayPayTestPrice(user),
+  };
+}
+
+const WISH_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * Prices a wish with a typed code, without committing to anything: the wish's
+ * previewCoupon. A wish id and a code string, and nothing else.
+ */
+export async function previewWishCoupon(
+  wishId: string,
+  rawCode: string,
+): Promise<CouponPreview> {
+  const code = normaliseCouponCode(rawCode);
+
+  if (code.length === 0) {
+    return { ok: false, error: "Enter a code first." };
+  }
+
+  const owned = await requireUnpaidOwnedWish(wishId);
+
+  if (!owned.ok) {
+    return { ok: false, error: owned.error };
+  }
+
+  const lookup = await findUsableCoupon(code, null, "wish");
+
+  if (lookup.kind !== "ok") {
+    return { ok: false, error: wishCouponMessage(lookup.kind) };
+  }
+
+  const quote = quoteWithCoupon(lookup.coupon, owned.pricePaise);
+
+  if (quote.finalPaise < RAZORPAY_MINIMUM_PAISE) {
+    return { ok: false, error: wishCouponMessage("free") };
+  }
+
+  if (isTestPrice(quote.finalPaise) && !owned.mayPayTestPrice) {
+    console.warn(
+      `[payments] test-price code ${quote.code} refused for wish ${wishId}: the account is not on TEST_PRICE_EMAILS.`,
+    );
+    return { ok: false, error: wishCouponMessage("inactive") };
+  }
+
+  return {
+    ok: true,
+    code: quote.code,
+    basePaise: quote.basePaise,
+    discountPaise: quote.discountPaise,
+    finalPaise: quote.finalPaise,
+  };
+}
+
+/**
+ * Creates a Razorpay order for one birthday wish and records it: the wish's
+ * createPaymentOrder, with the same rules (see the note on that function).
+ * THE AMOUNT IS NEVER AN ARGUMENT: WISH_PRICE_PAISE, less the stored coupon.
+ */
+export async function createWishPaymentOrder(
+  wishId: string,
+  rawCouponCode: string | null = null,
+): Promise<DbResult<CheckoutOrder>> {
+  const keyId = razorpayKeyId();
+
+  if (keyId === null) {
+    return dbFailure(
+      "createWishPaymentOrder/config",
+      new Error("NEXT_PUBLIC_RAZORPAY_KEY_ID is not set."),
+      "Payments are not set up yet.",
+    );
+  }
+
+  const owned = await requireUnpaidOwnedWish(wishId);
+
+  if (!owned.ok) {
+    return dbFailure(
+      "createWishPaymentOrder/wish",
+      new Error(`Wish ${wishId} is not available for payment`),
+      owned.error,
+    );
+  }
+
+  /* Read again now, whatever the preview said. */
+  let quote: CouponQuote | null = null;
+
+  if (rawCouponCode !== null && normaliseCouponCode(rawCouponCode).length > 0) {
+    const lookup = await findUsableCoupon(rawCouponCode, null, "wish");
+
+    if (lookup.kind !== "ok") {
+      return dbFailure(
+        "createWishPaymentOrder/coupon",
+        new Error(`Coupon ${normaliseCouponCode(rawCouponCode)}: ${lookup.kind}`),
+        wishCouponMessage(lookup.kind),
+      );
+    }
+
+    quote = quoteWithCoupon(lookup.coupon, owned.pricePaise);
+  }
+
+  const amount = quote?.finalPaise ?? owned.pricePaise;
+  const discountAmount = quote?.discountPaise ?? 0;
+  const couponCode = quote?.code ?? null;
+
+  /* No free path for a wish: a code that would make it free is refused. */
+  if (amount < RAZORPAY_MINIMUM_PAISE) {
+    return dbFailure(
+      "createWishPaymentOrder/free",
+      new Error(`Coupon ${couponCode ?? "(none)"} makes wish ${wishId} free`),
+      wishCouponMessage("free"),
+    );
+  }
+
+  /* The same test-price guard as an invitation's, before Razorpay is asked. */
+  if (isTestPrice(amount) && !owned.mayPayTestPrice) {
+    return dbFailure(
+      "createWishPaymentOrder/test-price",
+      new Error(
+        `Coupon ${couponCode ?? "(none)"} leaves a test price of ${amount} paise on wish ${wishId}, for an account not on TEST_PRICE_EMAILS`,
+      ),
+      wishCouponMessage("inactive"),
+    );
+  }
+
+  let orderId: string;
+
+  try {
+    const razorpay = createRazorpayClient();
+
+    const order = await razorpay.orders.create({
+      amount,
+      currency: INVITATION_CURRENCY,
+      /* A uuid is 36 characters, inside Razorpay's 40. */
+      receipt: wishId,
+      /* For a person reading Razorpay's dashboard; the webhook never reads them. */
+      notes: {
+        wish_id: wishId,
+        host_id: owned.hostId,
+        ...(couponCode === null ? {} : { coupon_code: couponCode }),
+      },
+    });
+
+    orderId = order.id;
+  } catch (cause: unknown) {
+    return dbFailure(
+      "createWishPaymentOrder/razorpay",
+      cause,
+      "Could not start the payment. Please try again.",
+    );
+  }
+
+  /* The admin client, reached only now, with the maker identified and the wish theirs. */
+  const row: PaymentInsert = {
+    wish_id: wishId,
+    razorpay_order_id: orderId,
+    amount,
+    status: "created",
+    coupon_code: couponCode,
+    discount_amount: discountAmount,
+  };
+
+  const { error: insertError } = await createAdminClient().from("payments").insert(row);
+
+  if (insertError !== null) {
+    const pg = postgresError(insertError);
+
+    if (
+      pg !== null &&
+      (pg.code === UNDEFINED_COLUMN || pg.code === SCHEMA_CACHE_MISS) &&
+      pg.message.includes("wish_id")
+    ) {
+      console.error(
+        "[db] createWishPaymentOrder: payments.wish_id does not exist. Apply supabase/migrations/0026_wish_payments.sql.",
+      );
+    }
+
+    /* An unrecorded order could be paid and never settled: refused, and left to expire. */
+    return dbFailure(
+      "createWishPaymentOrder/insert",
+      insertError,
+      "Could not start the payment. Please try again.",
+    );
+  }
+
+  return dbSuccess({
+    orderId,
+    amount,
+    currency: INVITATION_CURRENCY,
+    keyId,
+    couponCode,
+    discountAmount,
+    hostEmail: owned.hostEmail,
+    hostName: owned.hostName,
+  });
 }

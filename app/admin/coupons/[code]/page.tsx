@@ -40,12 +40,22 @@ function PaymentRow({ payment }: { payment: CouponPayment }): ReactElement {
   return (
     <tr className="border-b border-zinc-100 last:border-b-0">
       <td className="px-4 py-2.5">
-        <Link
-          href={`/admin/events/${payment.eventId}`}
-          className="rounded font-medium text-blue-700 underline decoration-transparent underline-offset-2 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
-        >
-          {payment.eventTitle}
-        </Link>
+        {payment.kind === "wish" || payment.eventId === null ? (
+          /* A birthday wish (0026) has no admin page: marked as one, by name alone. */
+          <span className="font-medium text-zinc-900">
+            <span className="mr-1.5 rounded-full bg-pink-100 px-2 py-0.5 text-xs font-medium text-pink-800">
+              Wish
+            </span>
+            {payment.eventTitle}
+          </span>
+        ) : (
+          <Link
+            href={`/admin/events/${payment.eventId}`}
+            className="rounded font-medium text-blue-700 underline decoration-transparent underline-offset-2 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
+          >
+            {payment.eventTitle}
+          </Link>
+        )}
       </td>
       <td className="px-4 py-2.5">
         <span

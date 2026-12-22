@@ -2,13 +2,15 @@ import type { Metadata, Viewport } from "next";
 import type { ReactElement } from "react";
 import { notFound, redirect } from "next/navigation";
 import WishOwnerView from "@/components/wish/editor/WishOwnerView";
+import { wishReviewState } from "@/lib/db/paymentReview";
+import { WISH_PRICE_PAISE } from "@/lib/pricing";
 import { serverSiteOrigin } from "@/lib/serverSiteOrigin";
 import { currentMakerId, ownWish, playableWish } from "@/lib/wish/server";
 
 type Query = Record<string, string | string[] | undefined>;
 
 export const metadata: Metadata = {
-  title: "Tumhari birthday wish · Lifafa",
+  title: "Your birthday wish · Lifafa",
   robots: { index: false, follow: false },
 };
 
@@ -46,12 +48,21 @@ export default async function WishOwnerPage({
 
   const query = await searchParams;
 
+  /* Read beside each other: the photos' addresses, the link's origin, and (unpaid) whether a payment is held for review. */
+  const [playable, origin, review] = await Promise.all([
+    playableWish(wish),
+    serverSiteOrigin(),
+    wish.isPaid ? Promise.resolve("clear" as const) : wishReviewState(wish.id),
+  ]);
+
   return (
     <WishOwnerView
       id={wish.id}
-      wish={await playableWish(wish)}
-      link={`${await serverSiteOrigin()}/w/${wish.code}`}
+      wish={playable}
+      link={`${origin}/w/${wish.code}`}
       paid={wish.isPaid}
+      underReview={review === "review"}
+      pricePaise={WISH_PRICE_PAISE}
       justSaved={query.saved === "1"}
     />
   );

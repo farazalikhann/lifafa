@@ -241,24 +241,24 @@ export function wishFromDraft(draft: WishDraft): DraftCheck {
   const from = draft.from.trim();
 
   if (to.length === 0) {
-    return { ok: false, error: "Pehle unka naam likho.", step: 0 };
+    return { ok: false, error: "Write their name first.", step: 0 };
   }
 
   if (from.length === 0) {
-    return { ok: false, error: "Apna naam bhi likho.", step: 0 };
+    return { ok: false, error: "Write your name too.", step: 0 };
   }
 
   const ageText = draft.age.trim();
   const age = ageText === "" ? null : Number(ageText);
 
   if (age !== null && !(Number.isInteger(age) && age >= 1 && age <= 120)) {
-    return { ok: false, error: "Umar 1 se 120 ke beech likho, ya khaali chhod do.", step: 0 };
+    return { ok: false, error: "Enter an age from 1 to 120, or leave it empty.", step: 0 };
   }
 
   const photos = draft.photos.map((photo) => ({ path: isSamplePhoto(photo.id) ? photo.id : photo.path, caption: photo.caption.trim() }));
 
   if (photos.some((photo) => photo.path === null)) {
-    return { ok: false, error: "Kuch photos abhi upload nahi hui.", step: 2 };
+    return { ok: false, error: "Some photos have not uploaded yet.", step: 2 };
   }
 
   return {

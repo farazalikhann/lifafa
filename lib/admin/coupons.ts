@@ -105,7 +105,10 @@ async function getCoupon(
 /** One payment made with a code, as the report lists it. */
 export interface CouponPayment {
   id: string;
-  eventId: string;
+  /** What the order was for: an invitation, or a birthday wish (0026). */
+  kind: "card" | "wish";
+  /** The invitation; null on a birthday wish's order. */
+  eventId: string | null;
   /** The event's title, or the best name available. */
   eventTitle: string;
   /** Paise actually charged, after the discount. */
@@ -171,9 +174,8 @@ export async function getCouponReport(
 
   const { data, error } = await admin
     .from("payments")
-    .select(
-      "id, event_id, amount, discount_amount, status, created_at, paid_at, razorpay_payment_id",
-    )
+    /* Every column: wish_id exists only once 0026 is applied, and naming it before would fail this report. */
+    .select("*")
     .eq("coupon_code", coupon.code)
     .order("created_at", { ascending: false });
 
@@ -197,18 +199,22 @@ export async function getCouponReport(
   */
   const titles = await eventTitles(
     admin,
-    rows.map((row) => row.event_id),
+    rows.flatMap((row) => (row.event_id === null ? [] : [row.event_id])),
   );
 
   const payments: CouponPayment[] = rows.map((row) => ({
     id: row.id,
+    kind: (row.wish_id ?? null) === null ? "card" : "wish",
     eventId: row.event_id,
     /*
       payments.event_id cascades on delete, so a payment whose event is gone
       does not exist — but a page that throws on a shape it did not expect is
       worse than one that says so.
     */
-    eventTitle: titles.get(row.event_id) ?? "(deleted event)",
+    eventTitle:
+      (row.wish_id ?? null) !== null
+        ? "Birthday wish"
+        : (titles.get(row.event_id ?? "") ?? "(deleted event)"),
     amountPaise: row.amount,
     discountPaise: row.discount_amount,
     status: row.status,

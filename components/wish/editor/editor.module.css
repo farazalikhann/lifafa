@@ -697,3 +697,145 @@
 .facts b {
   color: var(--ink);
 }
+
+/* ── Paying for the wish (WishPayBox.tsx) and sharing it (WishShareBox.tsx) ── */
+
+.pay {
+  margin: 16px 0 0;
+  padding: 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--acc) 5%, var(--card));
+}
+
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+  margin: 0;
+}
+
+.price b {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.price s {
+  color: var(--mut);
+  font-size: 16px;
+}
+
+.price span {
+  flex-basis: 100%;
+  color: var(--mut);
+  font-size: 14px;
+}
+
+.coupon {
+  margin: 14px 0 0;
+}
+
+.couponLabel {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.couponRow {
+  display: flex;
+  gap: 8px;
+}
+
+.couponIn {
+  flex: 1 1 0;
+  min-width: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.couponIn::placeholder {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.couponBtn {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+
+.couponOk {
+  margin: 8px 0 0;
+  color: var(--acc);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.payBtn {
+  width: 100%;
+  min-height: 56px;
+  margin-top: 16px;
+  padding: 8px 16px;
+  white-space: normal;
+}
+
+.fine {
+  margin: 10px 0 0;
+  color: var(--mut);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.fine a {
+  color: inherit;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+.textBtn {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.share {
+  margin: 8px 0 0;
+}
+
+.shareRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* Each button wants 200px, so on a phone they stack full width and the
+   labels never clip; on a wide screen they sit side by side. */
+.shareRow .btn {
+  flex: 1 1 200px;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+/* WhatsApp's own green, so the maker knows where it goes; dark text in dark mode keeps it readable. */
+.wa {
+  background: #1a7f45;
+  color: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  .wa {
+    background: #25d366;
+    color: #0b2a17;
+  }
+}

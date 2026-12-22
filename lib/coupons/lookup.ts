@@ -52,6 +52,8 @@ export type CouponLookup =
   | { kind: "wrong_event" }
   /** A flat amount, on a card in the AI Collection. */
   | { kind: "flat_on_ai" }
+  /** A flat amount, on a birthday wish. */
+  | { kind: "flat_on_wish" }
   /** The query itself failed. Distinct from "no such code". */
   | { kind: "error" };
 
@@ -96,9 +98,10 @@ export async function findUsableCoupon(
   eventId: string | null,
   /**
    * The collection that invitation's template is in, from the saved row: a
-   * flat code is refused on the AI Collection. Null where there is none.
+   * flat code is refused on the AI Collection. "wish" for a birthday wish,
+   * which refuses one too. Null where there is none.
    */
-  collection: TemplateConfig["collection"] | null,
+  collection: TemplateConfig["collection"] | "wish" | null,
 ): Promise<CouponLookup> {
   const code = normaliseCouponCode(rawCode);
 
@@ -160,6 +163,8 @@ export function couponRefusalMessage(
       return "This code is not valid for this card.";
     case "flat_on_ai":
       return "This code does not work on Essentials Collection cards.";
+    case "flat_on_wish":
+      return "This code does not work on birthday wishes.";
     case "error":
       return "Could not check that code, please try again.";
   }

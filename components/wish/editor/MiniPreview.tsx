@@ -20,7 +20,7 @@ export default function MiniPreview({
   const t = WISH_THEMES[theme];
 
   return (
-    <div className={styles.phone} role="img" aria-label="Chhota preview">
+    <div className={styles.phone} role="img" aria-label="Small preview" lang="hi-Latn">
       <div
         className={styles.scr}
         style={{ "--pb": t.pb, "--pb2": t.pb2, "--pi": t.pi, "--pa": t.pa, "--ps": t.ps } as CSSProperties}

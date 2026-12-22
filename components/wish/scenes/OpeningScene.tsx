@@ -125,6 +125,14 @@ export default function OpeningScene({
 
   /* Only ever drawn in the browser (the player waits for its fonts), so the clock may be read here. */
   const [unlockAt] = useState(() => wishUnlockAt(wish.date, new Date()));
+  /* The opening is 00:00 India time; a phone set to another zone is told so. */
+  const [inIndia] = useState(() => {
+    try {
+      return ["Asia/Kolkata", "Asia/Calcutta"].includes(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    } catch {
+      return true;
+    }
+  });
   const [peeked, setPeeked] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const locked = unlockAt !== null && !peeked && now < unlockAt.getTime();
@@ -371,7 +379,8 @@ export default function OpeningScene({
 
       {locked && unlockAt !== null ? (
         <div className={styles.countdown}>
-          Ye {unlockAt.toLocaleDateString("en-IN", { day: "numeric", month: "long" })} raat 12 baje khulega
+          Ye {unlockAt.toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" })} raat 12
+          baje{inIndia ? "" : " (India time)"} khulega
           <b role="timer">
             {hours}h {minutes}m {seconds}s
           </b>

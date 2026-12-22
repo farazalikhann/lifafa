@@ -7,6 +7,7 @@ import {
   AI_PRICE_PAISE,
   PREMIUM_PRICE_PAISE,
   TRADITIONS_PRICE_PAISE,
+  WISH_PRICE_PAISE,
   formatPriceRs,
 } from "@/lib/pricing";
 import { marketingShare } from "@/lib/shareImage";
@@ -26,6 +27,7 @@ const MAIL = HELP_MAILTO;
 const ESSENTIALS = formatPriceRs(AI_PRICE_PAISE);
 const TRADITIONS = formatPriceRs(TRADITIONS_PRICE_PAISE);
 const PREMIUM = formatPriceRs(PREMIUM_PRICE_PAISE);
+const WISH = formatPriceRs(WISH_PRICE_PAISE);
 
 export default function TermsPage(): ReactElement {
   return (
@@ -77,6 +79,7 @@ export default function TermsPage(): ReactElement {
           items={[
             `An invitation in the Essentials Collection costs ${ESSENTIALS}. An invitation in the Traditions Collection costs ${TRADITIONS}. An invitation in the Premium Collection costs ${PREMIUM}. Prices are in Indian rupees, and the price of your invitation is shown before you pay.`,
             "One payment covers one event. It cannot be moved to, or reused for, a different event.",
+            `A birthday wish costs ${WISH}. One payment covers one wish, and its link stays the same when you edit it.`,
             "An invitation needs at least one event date before it can be paid for.",
             "Payments are taken by Razorpay. We never see your card, UPI or bank details.",
             "A coupon code lowers the price as shown at checkout. A code that covers the whole price activates the invitation without a payment.",

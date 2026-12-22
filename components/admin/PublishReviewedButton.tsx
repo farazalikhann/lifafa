@@ -23,10 +23,13 @@ type Phase = "idle" | "confirming" | "saving" | "done";
 export default function PublishReviewedButton({
   paymentRowId,
   alreadyLive,
+  wish = false,
 }: {
   paymentRowId: string;
   /** The invitation is live already; the press only settles the payment's row. */
   alreadyLive: boolean;
+  /** A birthday wish's payment (0026): the press marks the wish paid, and the words say so. */
+  wish?: boolean;
 }): ReactElement {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("idle");
@@ -62,7 +65,7 @@ export default function PublishReviewedButton({
   if (phase === "done") {
     return (
       <p role="status" className="text-sm font-medium text-green-700">
-        {alreadyLive ? "Marked as settled." : "Published."}
+        {alreadyLive ? "Marked as settled." : wish ? "Wish marked paid." : "Published."}
       </p>
     );
   }
@@ -74,7 +77,7 @@ export default function PublishReviewedButton({
         onClick={() => setPhase("confirming")}
         className={PRIMARY}
       >
-        {alreadyLive ? "Mark as settled" : "Publish event"}
+        {alreadyLive ? "Mark as settled" : wish ? "Mark wish paid" : "Publish event"}
       </button>
     );
   }
@@ -84,9 +87,13 @@ export default function PublishReviewedButton({
   return (
     <div className="flex max-w-md flex-col gap-2 rounded-md border border-zinc-300 bg-zinc-50 p-3">
       <p className="text-sm text-zinc-700">
-        {alreadyLive
-          ? "The invitation is already live. This records the payment as paid and takes it off this list."
-          : "The invitation becomes active straight away and guests can open it. The payment is recorded as paid, as it stands."}
+        {wish
+          ? alreadyLive
+            ? "The wish is already paid. This records the payment as paid and takes it off this list."
+            : "The wish's link opens for anyone straight away. The payment is recorded as paid, as it stands."
+          : alreadyLive
+            ? "The invitation is already live. This records the payment as paid and takes it off this list."
+            : "The invitation becomes active straight away and guests can open it. The payment is recorded as paid, as it stands."}
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -101,7 +108,9 @@ export default function PublishReviewedButton({
             ? "Publishing…"
             : alreadyLive
               ? "Confirm"
-              : "Confirm and publish"}
+              : wish
+                ? "Confirm and mark paid"
+                : "Confirm and publish"}
         </button>
         <button
           type="button"

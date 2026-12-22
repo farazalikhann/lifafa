@@ -157,7 +157,7 @@ export default async function LoginPage({
           ) : (
           <>
           <h1 className="font-[family-name:var(--font-display)] text-[2rem] leading-[1.15] font-semibold tracking-[-0.02em] text-balance text-[var(--lifafa-cream)]">
-            {forWish === "save" ? "Sign in karo, wish save karo" : forWish === "view" ? "Sign in karo" : "Sign in to Lifafa"}
+            {forWish === "save" ? "Sign in to save your wish" : forWish === "view" ? "Sign in to see your wish" : "Sign in to Lifafa"}
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-[var(--lifafa-muted)]" lang={forWish === null ? undefined : "hi-Latn"}>
             {forWish === "save"

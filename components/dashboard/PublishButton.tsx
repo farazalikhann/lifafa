@@ -11,20 +11,12 @@ import { initiateCheckout } from "@/lib/metaPixel";
 import { clarityEvent, claritySet } from "@/lib/clarity";
 import type { OfferBanner } from "@/lib/offers";
 import { formatPrice } from "@/lib/pricing";
+import { loadCheckoutScript } from "@/lib/razorpay/checkoutScript";
 import type { RazorpayFailure } from "@/types/razorpay";
 import HelpLine from "@/components/legal/HelpLine";
 import WhatsAppLink, { WhatsAppIcon } from "@/components/legal/WhatsAppLink";
 import SecurePayment from "@/components/dashboard/SecurePayment";
 import { PRIMARY_BUTTON } from "@/components/wizard/wizardStyles";
-
-/**
- * Razorpay's checkout, loaded from Razorpay's own domain.
- *
- * The only supported way to open a checkout, and the reason no browser SDK
- * package is added: a wrapper on npm would still be fetching this same file at
- * runtime, while adding a dependency that can drift out of step with it.
- */
-const CHECKOUT_SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";
 
 /**
  * How long to wait before admitting the webhook has not landed yet.
@@ -42,39 +34,6 @@ const CONFIRM_GRACE_MS = 4000;
  * The refresh removes this banner, so without a pause the host would not see it.
  */
 const ACTIVATED_PAUSE_MS = 1500;
-
-/**
- * Loads checkout.js once per page, whatever asks for it.
- *
- * Module scope, not component state: a host who dismisses a checkout and opens
- * another should not download the script twice, and two buttons on one page
- * should not race to append two tags. The promise is the cache — a second
- * caller during the first load awaits the same one.
- *
- * Reset to null on failure, so a load that failed because the network was down
- * for a moment can be retried rather than cached as broken forever.
- */
-let scriptPromise: Promise<void> | null = null;
-
-function loadCheckoutScript(): Promise<void> {
-  if (window.Razorpay !== undefined) {
-    return Promise.resolve();
-  }
-
-  scriptPromise ??= new Promise<void>((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = CHECKOUT_SCRIPT;
-    script.async = true;
-    script.onload = () => resolve();
-    script.onerror = () => {
-      scriptPromise = null;
-      reject(new Error("Could not load the payment window."));
-    };
-    document.body.append(script);
-  });
-
-  return scriptPromise;
-}
 
 const AGREEMENT_LINK =
   "text-[var(--lifafa-cream)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lifafa-marigold)]";

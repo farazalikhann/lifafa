@@ -95,6 +95,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       refreshAfterPayment();
       return NextResponse.json({ ok: true, handled: true });
 
+    case "wish_applied":
+      /* A birthday wish (0026): its link now opens for anyone. Nothing in the gallery counts it. */
+      console.log(
+        `[razorpay] marked wish ${outcome.wishId} paid from payment ${captured.paymentId} (${captured.amount} paise).`,
+      );
+      return NextResponse.json({ ok: true, handled: true });
+
     case "duplicate":
       /*
         The same capture arriving twice, which is normal: Razorpay retries, and
@@ -129,7 +136,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         delivering it again would find the same thing.
       */
       console.error(
-        `[razorpay] AMOUNT MISMATCH on order ${captured.orderId} (payment ${captured.paymentId}, event ${outcome.eventId}): ${outcome.reason}. Nothing was published.`,
+        `[razorpay] AMOUNT MISMATCH on order ${captured.orderId} (payment ${captured.paymentId}, ${outcome.wishId === null ? `event ${outcome.eventId}` : `wish ${outcome.wishId}`}): ${outcome.reason}. Nothing was published.`,
       );
 
       /*
@@ -141,6 +148,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       if (outcome.firstNotice) {
         const review = {
           eventId: outcome.eventId,
+          wishId: outcome.wishId,
           hostId: outcome.hostId,
           orderId: captured.orderId,
           paymentId: captured.paymentId,

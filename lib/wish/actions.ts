@@ -9,7 +9,7 @@ import { isOwnPhotoFile, parseStoredWish, readStoredWish, WISH_PHOTO_BUCKET } fr
 import { WISH_LIMITS } from "@/lib/wish/wish";
 
 /**
- * Saving a birthday wish: the editor's "Save karo aur link pao"
+ * Saving a birthday wish: the editor's "Save and get the link"
  * (components/wish/editor/WishEditor.tsx).
  *
  * 1. prepareWishPhotoUploads: one signed upload address per new photo, in the
@@ -34,8 +34,8 @@ const CODE_TRIES = 4;
 const OLD_PHOTO_MS = 24 * 60 * 60 * 1000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const SIGN_IN = "Save karne ke liye pehle sign in karo.";
-const FAILED = "Save nahi ho paya. Internet check karke dobara try karo.";
+const SIGN_IN = "Sign in first to save your wish.";
+const FAILED = "Could not save. Check your internet and try again.";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -165,7 +165,7 @@ export async function saveWish(id: unknown, raw: unknown): Promise<SaveWishResul
 
   try {
     if (!(await photosArrived(files))) {
-      return { ok: false, error: "Kuch photos upload nahi hui. Dobara try karo.", missingPhotos: true };
+      return { ok: false, error: "Some photos did not upload. Please try again.", missingPhotos: true };
     }
 
     const supabase = await createClient();
@@ -199,7 +199,7 @@ export async function saveWish(id: unknown, raw: unknown): Promise<SaveWishResul
       }
 
       if ((data ?? []).length !== 1) {
-        return { ok: false, error: "Ye lifafa tumhare account mein nahi mila." };
+        return { ok: false, error: "This wish is not in your account." };
       }
 
       savedId = id;

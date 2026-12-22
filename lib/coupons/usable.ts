@@ -18,6 +18,10 @@ import type { CouponRow } from "@/types/database";
  * off) or nearly everything. A percent code works on every card. Asked last,
  * so a code nobody can use any more says that rather than this.
  *
+ * NOR FOR A BIRTHDAY WISH (₹149), for the same reason: "wish" in place of a
+ * collection. A code made for one invitation is not for a wish either, since
+ * a wish has no event id to match it.
+ *
  * Compared with `now` here and with the database's own clock in
  * redeem_coupon()'s WHERE clause (0010). Two clocks, allowed to disagree by the
  * width of a request: this one decides what the host is shown and charged, and
@@ -31,9 +35,12 @@ export function couponRefusal(
   now: Date,
   /** The invitation the code is being used on; null where there is none (the offer banner). */
   eventId: string | null,
-  /** The collection that invitation's template is in, read on the server; null where there is none. */
-  collection: TemplateConfig["collection"] | null,
-): "inactive" | "expired" | "exhausted" | "wrong_event" | "flat_on_ai" | null {
+  /**
+   * The collection that invitation's template is in, read on the server;
+   * "wish" for a birthday wish; null where there is none.
+   */
+  collection: TemplateConfig["collection"] | "wish" | null,
+): "inactive" | "expired" | "exhausted" | "wrong_event" | "flat_on_ai" | "flat_on_wish" | null {
   if (!coupon.is_active) {
     return "inactive";
   }
@@ -55,6 +62,10 @@ export function couponRefusal(
 
   if (collection === "ai" && coupon.discount_type === "flat") {
     return "flat_on_ai";
+  }
+
+  if (collection === "wish" && coupon.discount_type === "flat") {
+    return "flat_on_wish";
   }
 
   return null;

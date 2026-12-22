@@ -19,6 +19,9 @@ import { formatPrice } from "@/lib/pricing";
  *
  * The figures the email carried are here again, except the amount captured,
  * which only Razorpay holds: the row keeps what the order asked for.
+ *
+ * A birthday wish's payment (0026) is listed here the same way, marked Wish:
+ * its button marks the wish paid, which opens its link for anyone.
  */
 export const dynamic = "force-dynamic";
 
@@ -53,7 +56,18 @@ export default async function AdminPaymentsPage(): Promise<ReactElement> {
                   className="rounded-lg border border-zinc-200 bg-white p-4"
                 >
                   <div className="min-w-0">
-                    {payment.eventTitle === null ? (
+                    <span
+                      className={`mb-1.5 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
+                        payment.kind === "wish" ? "bg-pink-100 text-pink-800" : "bg-zinc-100 text-zinc-700"
+                      }`}
+                    >
+                      {payment.kind === "wish" ? "Wish" : "Card"}
+                    </span>
+                    {payment.kind === "wish" ? (
+                      <p className="font-medium text-zinc-900">
+                        {payment.eventTitle ?? "Wish deleted"}
+                      </p>
+                    ) : payment.eventTitle === null ? (
                       <p className="font-medium text-zinc-900">
                         Event deleted
                       </p>
@@ -77,7 +91,11 @@ export default async function AdminPaymentsPage(): Promise<ReactElement> {
                   </div>
 
                   <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                    <Fact label="Event id" value={payment.eventId} mono />
+                    {payment.kind === "wish" ? (
+                      <Fact label="Wish id" value={payment.wishId ?? "none"} mono />
+                    ) : (
+                      <Fact label="Event id" value={payment.eventId ?? "none"} mono />
+                    )}
                     <Fact label="Payment id" value={payment.paymentId} mono />
                     <Fact label="Order id" value={payment.orderId ?? "none"} mono />
                     <Fact
@@ -89,14 +107,20 @@ export default async function AdminPaymentsPage(): Promise<ReactElement> {
                       }
                     />
                     <Fact
-                      label="Template price now"
-                      value={`${formatPrice(payment.pricePaise)} (${payment.templateName})`}
+                      label={payment.kind === "wish" ? "Wish price now" : "Template price now"}
+                      value={
+                        payment.kind === "wish"
+                          ? formatPrice(payment.pricePaise)
+                          : `${formatPrice(payment.pricePaise)} (${payment.templateName})`
+                      }
                     />
                     <Fact
                       label="Why it is here"
                       value={
                         listPaise < payment.pricePaise
-                          ? "Ordered for a cheaper template than the invitation is on now."
+                          ? payment.kind === "wish"
+                            ? "Ordered for less than a wish costs now."
+                            : "Ordered for a cheaper template than the invitation is on now."
                           : "The amount captured is not the amount ordered. See the payment in Razorpay."
                       }
                     />
@@ -105,13 +129,15 @@ export default async function AdminPaymentsPage(): Promise<ReactElement> {
                   <div className="mt-4">
                     {payment.eventTitle === null ? (
                       <p className="text-sm text-zinc-500">
-                        There is no invitation to publish. Refund this payment
-                        in Razorpay.
+                        {payment.kind === "wish"
+                          ? "There is no wish to mark paid. Refund this payment in Razorpay."
+                          : "There is no invitation to publish. Refund this payment in Razorpay."}
                       </p>
                     ) : (
                       <PublishReviewedButton
                         paymentRowId={payment.id}
                         alreadyLive={payment.eventIsPaid}
+                        wish={payment.kind === "wish"}
                       />
                     )}
                   </div>
