@@ -5,14 +5,15 @@
  * HOSTS ONLY, NEVER GUESTS. Clarity runs on the home page (and its pricing
  * section), /create (the editor, and the saved card's checkout), /login,
  * /reviews and the sample invitations under /demo (a template's live demo,
- * and the home page's sample), and the birthday wish's editor and its maker's
- * page (/wishes/create, /wishes/<id>), the list in clarityAllowedOn below: a
+ * and the home page's sample), and the birthday wish's landing page, its
+ * sample, its editor and its maker's page (/wishes, /wishes/demo,
+ * /wishes/create, /wishes/<id>), the list in clarityAllowedOn below: a
  * visitor there is choosing a design or reviewing their own, and the card is
  * a made-up wedding. It never runs on a
  * guest's invitation (/i), check-in, the host's dashboard or /admin, nor on a
  * birthday wish as its birthday person opens it (/w/<code>). Guests
  * have not agreed to be recorded. The Meta pixel runs on the same samples
- * (lib/metaPixel.ts), and not on the wish pages.
+ * and the same wish pages (lib/metaPixel.ts).
  *
  * PRODUCTION DOMAIN ONLY. Off unless NEXT_PUBLIC_CLARITY_ID is set, the build
  * is a production one, and the page is served from getlifafa.co.in. So
@@ -47,11 +48,11 @@ const ALLOWED_PREFIXES = ["/create", "/login", "/reviews"];
 const SAMPLE_PATH = /^\/demo\/[a-z0-9-]+$/;
 
 /**
- * The birthday wish's maker: its editor, and their page for one saved wish
- * (/wishes/<id>, an id and nothing under it). Never /w/<code>, the birthday
- * person's own page.
+ * The birthday wish's maker: its landing page (/wishes), its sample
+ * (/wishes/demo), its editor, and their page for one saved wish (/wishes/<id>,
+ * an id and nothing under it). Never /w/<code>, the birthday person's own page.
  */
-const WISH_MAKER_PATH = /^\/wishes\/(create|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+const WISH_MAKER_PATH = /^\/wishes(\/(demo|create|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}))?$/;
 
 type ClarityFn = ((...args: unknown[]) => void) & {
   q?: unknown[];

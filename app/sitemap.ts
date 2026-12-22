@@ -26,6 +26,8 @@ import { POLICY_PATHS } from "@/lib/metaPixel";
  *    noindex on the page itself.
  *  - /admin. The owner's dashboard, fenced three ways; see app/robots.ts.
  *  - /login. Nothing to rank for, and every route that needs it links to it.
+ *  - /w/[code] and /wishes/[id]. A birthday wish and its maker's page, both
+ *    noindex: the same reasoning as an invitation and the dashboard.
  *
  * Every URL is absolute and built on canonicalSiteOrigin(), because a sitemap
  * has no document to resolve a relative path against and a search engine
@@ -68,6 +70,21 @@ export default function sitemap(): MetadataRoute.Sitemap {
     {
       url: `${origin}/reviews`,
       changeFrequency: "weekly",
+      priority: 0.5,
+    },
+    /*
+      Birthday wishes: their landing page and the sample wish. Never a wish
+      itself (/w/<code>, a birthday person's private link, noindex like an
+      invitation) nor a maker's page for one (/wishes/<id>, behind sign-in).
+    */
+    {
+      url: `${origin}/wishes`,
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
+    {
+      url: `${origin}/wishes/demo`,
+      changeFrequency: "monthly",
       priority: 0.5,
     },
     ...POLICY_PATHS.map((path) => ({

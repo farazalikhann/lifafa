@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import { holdMetaPixel } from "@/lib/metaPixel";
 import { WISH_THEMES, wishScenes, type WishData, type WishSceneId } from "@/lib/wish/wish";
 import Confetti from "@/components/wish/Confetti";
 import { usePageHidden, useReducedMotion } from "@/components/wish/hooks";
@@ -60,7 +61,12 @@ function Stars(): ReactElement {
  *
  * A PAGE of its own (the demo, /w/<code>) gets a <main> whose "Band karo" goes
  * to closeHref. Over another page (the editor's "Preview dekho") it is a dialog
- * instead, closed by onClose.
+ * instead, closed by onClose, and the Meta Pixel is held while it is open, as
+ * for a card's full screen preview (lib/metaPixel.ts).
+ *
+ * FOOTER: anything given (the demo's "Make yours for Rs 149") sits under the
+ * stage, in the column, so the stage is that much shorter and the bar never
+ * covers a scene or its buttons.
  */
 export default function WishPlayer({
   wish,
@@ -69,6 +75,7 @@ export default function WishPlayer({
   createHref = null,
   notice,
   replyNote,
+  footer,
 }: {
   wish: WishData;
   /** Where "Band karo" (and Escape) goes on a page of its own. */
@@ -81,6 +88,8 @@ export default function WishPlayer({
   notice?: string;
   /** What the finale says once a reaction or reply is chosen. */
   replyNote?: string;
+  /** Under the stage, always in view: the demo's bar. */
+  footer?: ReactNode;
 }): ReactElement {
   const router = useRouter();
   const theme = WISH_THEMES[wish.theme];
@@ -140,6 +149,11 @@ export default function WishPlayer({
   }, [hidden]);
 
   useEffect(() => () => music.current?.dispose(), []);
+
+  /* Over the editor or the maker's page it shows the birthday person's wish: no Meta Pixel while it is open. */
+  const shownOverAPage = onClose !== undefined;
+
+  useEffect(() => (shownOverAPage ? holdMetaPixel() : undefined), [shownOverAPage]);
 
   useEffect(() => {
     if (stageRef.current !== null) {
@@ -275,6 +289,8 @@ export default function WishPlayer({
           )}
         </div>
       </WishLayerContext.Provider>
+
+      {footer}
 
       {ready && scene === "finale" && !reduced ? <Confetti key={key} colours={confettiColours} /> : null}
     </Root>

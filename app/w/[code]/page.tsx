@@ -5,19 +5,26 @@ import WishPlayer from "@/components/wish/WishPlayer";
 import { HEART_PATH } from "@/components/wish/scenes/types";
 import styles from "@/components/wish/wish.module.css";
 import { isValidInviteCode } from "@/lib/inviteCode";
+import { wishLinkShare } from "@/lib/shareImage";
 import { currentMakerId, playableWish, wishByCode, type SavedWish } from "@/lib/wish/server";
 import { WISH_THEMES } from "@/lib/wish/wish";
 
 export const dynamic = "force-dynamic";
 
+const TITLE = "Tumhare liye ek lifafa hai";
+const DESCRIPTION = "Kisi ne tumhare liye ek birthday wish banayi hai.";
+
 /*
-  The same words for every wish, and nothing of it: a link pasted into a chat
-  shows no name before it is opened.
+  The same words and picture for every wish, and nothing of it: a link pasted
+  into a chat shows no name, photo or date before it is opened
+  (lib/shareImage.ts's WISH_LINK_SHARE_IMAGE, and no og:url, which would name
+  the wish). Never in a search engine.
 */
 export const metadata: Metadata = {
-  title: "Ek lifafa tumhare liye · Lifafa",
-  description: "Kisi ne tumhare liye ek birthday wish banayi hai.",
+  title: TITLE,
+  description: DESCRIPTION,
   robots: { index: false, follow: false, nocache: true },
+  ...wishLinkShare(TITLE, DESCRIPTION),
 };
 
 /** Who sees what: the wish, the maker's preview of it, or the page saying it is not ready. */

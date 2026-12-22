@@ -4,10 +4,14 @@
  * HOSTS ONLY, NEVER GUESTS. It runs on the marketing pages, the host's own
  * pages and the sample invitations (/demo/<template> and /demo/nikah, where
  * the ads land: the card is a made-up wedding and the visitor is choosing a
- * design), the list in pixelAllowedOn below, and nowhere else: not on an
- * invitation a guest opens (/i), not on a check-in link, the owner's /admin
- * or an API route, and not while the editor's full screen preview of a card
- * is open (holdMetaPixel). This file is the one place that decides it.
+ * design), and on the birthday wish's maker's pages (/wishes, its sample
+ * /wishes/demo, the editor /wishes/create and /wishes/<id>, where a wish is
+ * paid for; its events say content_category "birthday_wish"), the list in
+ * pixelAllowedOn below, and nowhere else: not on an invitation a guest opens
+ * (/i), nor a wish its birthday person opens (/w), not on a check-in link,
+ * the owner's /admin or an API route, and not while the editor's full screen
+ * preview of a card, or of a wish, is open (holdMetaPixel). This file is the
+ * one place that decides it.
  *
  * OFF UNLESS CONFIGURED. NEXT_PUBLIC_META_PIXEL_ID is inlined at build time;
  * next.config.ts gives a Vercel production build Lifafa's own id when it is
@@ -21,17 +25,19 @@
  * WHICH ADDRESS META IS TOLD. fbevents.js reports the page by reading
  * location.href itself, and has no setting to report anything else. Some host
  * pages carry an invitation's id: /dashboard/<id>, /create?event=<id>, and
- * /login?redirectTo=<a path naming one>. On those (reportedPage says which)
+ * /login?redirectTo=<a path naming one>; a wish's maker's page carries the
+ * wish's, /wishes/<id> and /wishes/create?edit=<id>. On those (reportedPage says which)
  * fbevents.js is told consent is revoked, so it sends nothing of its own, and
  * this file sends the event itself to Meta's image endpoint (/tr, the one the
  * pixel's own <noscript> uses) with the address written out without the id or
- * the query: /dashboard/invitation, /create, /login. The referrer is kept to
+ * the query: /dashboard/invitation, /create, /login, /wishes/wish,
+ * /wishes/create. The referrer is kept to
  * an origin by the site's referrer policy (app/layout.tsx).
  *
  * SENT ONCE IT HAS LOADED. fbevents.js loads with next/script's
  * afterInteractive, once the page has hydrated, so a visitor who leaves an
- * ad's landing page quickly is still counted; on /create and a sample under
- * /demo it waits for the page to have loaded (lazyOnload,
+ * ad's landing page quickly is still counted; on /create, a sample under
+ * /demo, /wishes and /wishes/demo it waits for the page to have loaded (lazyOnload,
  * components/analytics/MetaPixel.tsx), as nothing sent there waits for it. Events asked for before that
  * wait here, each with the address it was asked for on, and go once it has.
  *
@@ -116,6 +122,17 @@ const ALLOWED_PREFIXES = [
  */
 const SAMPLE_PATH = /^\/demo\/[a-z0-9-]+$/;
 
+/** A saved birthday wish's id, as its maker's page names it. */
+const WISH_ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+
+/**
+ * The birthday wish's maker's pages, each exactly: the landing page (/wishes),
+ * the sample (/wishes/demo), the editor (/wishes/create) and the page for one
+ * saved wish, where it is paid for (/wishes/<id>). Never the birthday
+ * person's own page, /w/<code>, which is not under /wishes at all.
+ */
+const WISH_PATH = new RegExp(`^/wishes(/(demo|create|${WISH_ID}))?$`);
+
 /**
  * Whether the pixel may run on this path. An allow list, so a route added
  * later is left out until someone decides otherwise.
@@ -124,6 +141,7 @@ export function pixelAllowedOn(pathname: string): boolean {
   return (
     pathname === "/" ||
     SAMPLE_PATH.test(pathname) ||
+    WISH_PATH.test(pathname) ||
     ALLOWED_PREFIXES.some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
     )
@@ -132,6 +150,9 @@ export function pixelAllowedOn(pathname: string): boolean {
 
 /** An invitation's id, as the second segment of a host's dashboard address. */
 const ID_IN_PATH = /^\/dashboard\/[^/]+/;
+
+/** A wish's id, as the second segment of its maker's page: reported as /wishes/wish. */
+const WISH_ID_IN_PATH = new RegExp(`^/wishes/${WISH_ID}`);
 
 /**
  * Query parameters that say nothing about anyone: the ad's own (fbclid is
@@ -159,6 +180,7 @@ const SAFE_QUERY_KEYS: ReadonlySet<string> = new Set([
 export function reportedPage(url: URL): { href: string; asIs: boolean } {
   const asIs =
     !ID_IN_PATH.test(url.pathname) &&
+    !WISH_ID_IN_PATH.test(url.pathname) &&
     url.hash.length <= 1 &&
     [...url.searchParams.keys()].every((key) => SAFE_QUERY_KEYS.has(key));
 
@@ -167,7 +189,9 @@ export function reportedPage(url: URL): { href: string; asIs: boolean } {
   }
 
   return {
-    href: `${url.origin}${url.pathname.replace(ID_IN_PATH, "/dashboard/invitation")}`,
+    href: `${url.origin}${url.pathname
+      .replace(ID_IN_PATH, "/dashboard/invitation")
+      .replace(WISH_ID_IN_PATH, "/wishes/wish")}`,
     asIs,
   };
 }
@@ -706,34 +730,58 @@ export function viewContent(template: {
   tier: "premium" | "traditions" | "ai";
   pricePaise: number;
 }): boolean {
-  if (viewedTemplates.has(template.id) || viewedThisSession().includes(template.id)) {
+  return viewContentOnce(template.id, {
+    content_name: template.id,
+    content_category: template.tier,
+    content_ids: [template.id],
+    content_type: "product",
+    value: rupees(template.pricePaise),
+    currency: "INR",
+  });
+}
+
+/**
+ * What the wish pages' events name: one birthday wish, the only thing sold
+ * there. Their content_category and content_ids, so the ads can tell a wish
+ * from an invitation.
+ */
+export const WISH_CONTENT = "birthday_wish";
+
+/**
+ * A birthday wish looked at: its landing page, its sample or its editor
+ * landed on (components/analytics/WishViewContent.tsx). Once per page per
+ * tab, sent at once like a template's.
+ */
+export function wishViewContent(pricePaise: number): boolean {
+  if (typeof window === "undefined") {
     return false;
   }
 
-  const taken = track(
-    "ViewContent",
-    {
-      content_name: template.id,
-      content_category: template.tier,
-      content_ids: [template.id],
-      content_type: "product",
-      value: rupees(template.pricePaise),
-      currency: "INR",
+  return viewContentOnce(`${WISH_CONTENT}:${window.location.pathname}`, {
+    content_name: WISH_CONTENT,
+    content_category: WISH_CONTENT,
+    content_ids: [WISH_CONTENT],
+    content_type: "product",
+    value: rupees(pricePaise),
+    currency: "INR",
+  });
+}
+
+/** ViewContent once per `key` per tab: a template's id, or a wish page's. */
+function viewContentOnce(key: string, params: EventParams): boolean {
+  if (viewedTemplates.has(key) || viewedThisSession().includes(key)) {
+    return false;
+  }
+
+  const taken = track("ViewContent", params, {
+    keepalive: true,
+    onSent: () => {
+      writeStore(VIEWED_KEY, JSON.stringify([...viewedThisSession(), key]), "session");
     },
-    {
-      keepalive: true,
-      onSent: () => {
-        writeStore(
-          VIEWED_KEY,
-          JSON.stringify([...viewedThisSession(), template.id]),
-          "session",
-        );
-      },
-    },
-  );
+  });
 
   if (taken) {
-    viewedTemplates.add(template.id);
+    viewedTemplates.add(key);
   }
 
   return taken;
@@ -779,10 +827,15 @@ function reportableSale(paise: number): boolean {
   return paise >= TEST_PRICE_BELOW_PAISE;
 }
 
-/** Pay pressed, for the amount the server's order charges. */
+/**
+ * Pay pressed, for the amount the server's order charges. `category` is sent
+ * as content_category when given: WISH_CONTENT for a birthday wish; an
+ * invitation's events have none.
+ */
 export function initiateCheckout(checkout: {
   templateId: string;
   amountPaise: number;
+  category?: string;
 }): boolean {
   if (!reportableSale(checkout.amountPaise)) {
     return false;
@@ -792,6 +845,7 @@ export function initiateCheckout(checkout: {
     value: rupees(checkout.amountPaise),
     currency: "INR",
     content_ids: [checkout.templateId],
+    ...(checkout.category === undefined ? {} : { content_category: checkout.category }),
   });
 }
 
@@ -814,12 +868,13 @@ function firedPurchases(): string[] {
  * A payment the server has confirmed: once per Razorpay payment id, which is
  * also the eventID Meta dedupes it on (and the one a Conversions API event
  * for the same payment must carry). The id is kept in this browser once it
- * has been sent.
+ * has been sent. `category` as for initiateCheckout.
  */
 export function purchase(payment: {
   paymentId: string;
   templateId: string;
   amountPaise: number;
+  category?: string;
 }): boolean {
   if (
     !reportableSale(payment.amountPaise) ||
@@ -837,6 +892,7 @@ export function purchase(payment: {
       value: rupees(payment.amountPaise),
       currency: "INR",
       content_ids: [payment.templateId],
+      ...(payment.category === undefined ? {} : { content_category: payment.category }),
     },
     {
       eventID: payment.paymentId,

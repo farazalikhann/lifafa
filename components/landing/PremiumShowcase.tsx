@@ -69,7 +69,7 @@ export default async function PremiumShowcase(): Promise<ReactElement> {
     <section
       id={SHOWCASE_ID}
       aria-labelledby="showcase-heading"
-      className="isolate scroll-mt-16 pb-16 lg:pb-24"
+      className="isolate scroll-mt-24 sm:scroll-mt-16 pb-16 lg:pb-24"
     >
       <div className="px-5 text-center sm:px-14 lg:px-24">
         <p className={EYEBROW}>Premium Collection</p>

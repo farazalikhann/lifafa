@@ -35,7 +35,7 @@ export default function VideoGuide(): ReactElement {
     <section
       id={VIDEO_GUIDE_ID}
       aria-labelledby="video-guide-heading"
-      className={`${SECTION_Y} scroll-mt-16`}
+      className={`${SECTION_Y} scroll-mt-24 sm:scroll-mt-16`}
     >
       <div className={`${SECTION_X} text-center`}>
         <p className={EYEBROW}>{section.eyebrow}</p>

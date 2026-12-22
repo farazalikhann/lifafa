@@ -107,7 +107,7 @@ export default function FeaturePhone(): ReactElement {
     <section
       id={FEATURE_PHONE_ID}
       aria-labelledby="feature-phone-heading"
-      className={`${SECTION_Y} isolate scroll-mt-16`}
+      className={`${SECTION_Y} isolate scroll-mt-24 sm:scroll-mt-16`}
     >
       {/* A little gold low behind the phone. */}
       <BrushField>

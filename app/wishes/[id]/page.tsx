@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactElement } from "react";
 import { notFound, redirect } from "next/navigation";
+import MetaPurchase from "@/components/dashboard/MetaPurchase";
 import WishOwnerView from "@/components/wish/editor/WishOwnerView";
+import { recentWishRazorpayPayment } from "@/lib/db/confirmedPayment";
 import { wishReviewState } from "@/lib/db/paymentReview";
+import { WISH_CONTENT } from "@/lib/metaPixel";
 import { WISH_PRICE_PAISE } from "@/lib/pricing";
 import { serverSiteOrigin } from "@/lib/serverSiteOrigin";
 import { currentMakerId, ownWish, playableWish } from "@/lib/wish/server";
@@ -48,22 +51,37 @@ export default async function WishOwnerPage({
 
   const query = await searchParams;
 
-  /* Read beside each other: the photos' addresses, the link's origin, and (unpaid) whether a payment is held for review. */
-  const [playable, origin, review] = await Promise.all([
+  /*
+    Read beside each other: the photos' addresses, the link's origin, (unpaid)
+    whether a payment is held for review, and (paid) the payment that paid for
+    it in the last two days, for the ads' Purchase.
+  */
+  const [playable, origin, review, confirmed] = await Promise.all([
     playableWish(wish),
     serverSiteOrigin(),
     wish.isPaid ? Promise.resolve("clear" as const) : wishReviewState(wish.id),
+    wish.isPaid ? recentWishRazorpayPayment(wish.id) : Promise.resolve(null),
   ]);
 
   return (
-    <WishOwnerView
-      id={wish.id}
-      wish={playable}
-      link={`${origin}/w/${wish.code}`}
-      paid={wish.isPaid}
-      underReview={review === "review"}
-      pricePaise={WISH_PRICE_PAISE}
-      justSaved={query.saved === "1"}
-    />
+    <>
+      <WishOwnerView
+        id={wish.id}
+        wish={playable}
+        link={`${origin}/w/${wish.code}`}
+        paid={wish.isPaid}
+        underReview={review === "review"}
+        pricePaise={WISH_PRICE_PAISE}
+        justSaved={query.saved === "1"}
+      />
+      {confirmed === null ? null : (
+        <MetaPurchase
+          paymentId={confirmed.paymentId}
+          amountPaise={confirmed.amountPaise}
+          templateId={WISH_CONTENT}
+          category={WISH_CONTENT}
+        />
+      )}
+    </>
   );
 }

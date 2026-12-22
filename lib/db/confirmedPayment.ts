@@ -37,13 +37,30 @@ export interface ConfirmedPayment {
 export async function recentRazorpayPayment(
   eventId: string,
 ): Promise<ConfirmedPayment | null> {
+  return recentPaymentFor("event_id", eventId);
+}
+
+/**
+ * The same for a birthday wish, on its maker's page (app/wishes/[id]/page.tsx):
+ * payments_select_own (0026) shows a maker their own wishes' rows too.
+ */
+export async function recentWishRazorpayPayment(
+  wishId: string,
+): Promise<ConfirmedPayment | null> {
+  return recentPaymentFor("wish_id", wishId);
+}
+
+async function recentPaymentFor(
+  column: "event_id" | "wish_id",
+  id: string,
+): Promise<ConfirmedPayment | null> {
   const supabase = await createClient();
   const since = new Date(Date.now() - PURCHASE_REPORT_WINDOW_MS).toISOString();
 
   const { data, error } = await supabase
     .from("payments")
     .select("razorpay_payment_id, amount")
-    .eq("event_id", eventId)
+    .eq(column, id)
     .eq("status", "paid")
     .eq("method", "razorpay")
     .not("razorpay_payment_id", "is", null)

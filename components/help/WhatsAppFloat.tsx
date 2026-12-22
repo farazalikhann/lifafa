@@ -5,8 +5,9 @@ import { useEffect, useState, type ReactElement } from "react";
 import WhatsAppLink, { WhatsAppIcon } from "@/components/legal/WhatsAppLink";
 
 /**
- * The round WhatsApp button, bottom right: the home page, the sample
- * invitations under /demo and the dashboard (SHOWN_ON). Never on a guest's
+ * The round WhatsApp button, bottom right: the home page, the birthday wishes
+ * landing page (/wishes, alone), the sample invitations under /demo and the
+ * dashboard (SHOWN_ON). Never on a birthday wish (/w), nor on a guest's
  * invitation (/i), check-in, /admin or the policy pages: a guest's questions
  * go to the host, not to us. Nor anywhere on /create (every step, and the
  * saved card's payment page, which has its own WhatsApp button under Pay) or
@@ -69,6 +70,8 @@ const AVOID_ROOM_PX = 4;
 function shownOn(pathname: string): boolean {
   return (
     pathname === "/" ||
+    /* The birthday wishes landing page alone: not its sample, editor or a wish. */
+    pathname === "/wishes" ||
     SHOWN_ON.some((prefix) =>
       prefix.endsWith("/") ? pathname.startsWith(prefix) : pathname === prefix || pathname.startsWith(`${prefix}/`),
     )

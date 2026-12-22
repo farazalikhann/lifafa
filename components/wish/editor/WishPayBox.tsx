@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import styles from "@/components/wish/editor/editor.module.css";
 import { clarityEvent } from "@/lib/clarity";
 import { createWishPaymentOrder, previewWishCoupon } from "@/lib/db/payments";
+import { initiateCheckout, WISH_CONTENT } from "@/lib/metaPixel";
 import { loadCheckoutScript } from "@/lib/razorpay/checkoutScript";
 import type { RazorpayFailure } from "@/types/razorpay";
 
@@ -45,8 +46,9 @@ interface Applied {
  * here only refreshes the page, which then shows the share box if the webhook
  * has landed. The CODE is sent, never a price.
  *
- * No Meta Pixel here (its allow-list leaves wishes out until step 54);
- * Clarity's wish_pay_click on the button.
+ * Clarity's wish_pay_click on the button, and the Meta Pixel's
+ * InitiateCheckout (content_category "birthday_wish") once the order says what
+ * the server will charge.
  */
 export default function WishPayBox({
   wishId,
@@ -124,6 +126,9 @@ export default function WishPayBox({
       setPhase({ kind: "failed", message: result.error });
       return;
     }
+
+    /* For the ads, at the amount the order charges: the server's, after any code. */
+    initiateCheckout({ templateId: WISH_CONTENT, amountPaise: result.data.amount, category: WISH_CONTENT });
 
     try {
       await loadCheckoutScript();

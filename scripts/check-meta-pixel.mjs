@@ -9,8 +9,8 @@
  * Node runs the TypeScript file as it is, so this is the code the site ships.
  *
  * Then, given a running server (`npm run build` with NEXT_PUBLIC_META_PIXEL_ID
- * set, then `npm start`), the HTML of a guest invitation, which must not
- * mention connect.facebook.net or fbevents.js. With
+ * set, then `npm start`), the HTML of a guest invitation and of a birthday
+ * person's wish (/w), which must not mention connect.facebook.net or fbevents.js. With
  * no invite code given, an unknown one is used: the page is the same route and
  * the same layout, and whether the pixel runs is decided by route alone.
  */
@@ -33,6 +33,10 @@ const allowed = [
   "/dashboard/3f6c1d2e-0000-4000-8000-000000000000/checkin",
   "/demo/emerald-shahi",
   "/demo/nikah",
+  "/wishes",
+  "/wishes/demo",
+  "/wishes/create",
+  "/wishes/3f6c1d2e-0000-4000-8000-000000000000",
   ...POLICY_PATHS,
 ];
 
@@ -53,6 +57,14 @@ const refused = [
   "/created",
   "/dashboards",
   "/loginx",
+  "/w/AB12CD23",
+  "/w",
+  "/wishes/",
+  "/wishesx",
+  "/wishes/demo/extra",
+  "/wishes/create/extra",
+  "/wishes/not-a-wish-id",
+  "/wishes/3f6c1d2e-0000-4000-8000-000000000000/extra",
 ];
 
 for (const path of allowed) {
@@ -73,6 +85,10 @@ for (const path of [
   "/create?step=template",
   "/create?template=emerald-shahi&step=details",
   "/dashboard",
+  "/wishes",
+  "/wishes?fbclid=IwAR0abc&utm_source=facebook",
+  "/wishes/demo",
+  "/wishes/create",
 ]) {
   assert.deepEqual(reported(path), { href: `${origin}${path}`, asIs: true }, path);
 }
@@ -86,6 +102,11 @@ for (const [path, href] of [
   ["/login?redirectTo=%2Fdashboard%2F3f6c1d2e-0000-4000-8000-000000000000", "/login"],
   ["/login?error=expired", "/login"],
   ["/#access_token=secret&refresh_token=secret", "/"],
+  ["/wishes/3f6c1d2e-0000-4000-8000-000000000000", "/wishes/wish"],
+  ["/wishes/3f6c1d2e-0000-4000-8000-000000000000?saved=1", "/wishes/wish"],
+  ["/wishes/create?edit=3f6c1d2e-0000-4000-8000-000000000000", "/wishes/create"],
+  ["/wishes/create?edit=3f6c1d2e-0000-4000-8000-000000000000&save=1", "/wishes/create"],
+  ["/wishes/demo?theme=samundar", "/wishes/demo"],
 ]) {
   assert.deepEqual(reported(path), { href: `${origin}${href}`, asIs: false }, path);
 }
@@ -99,7 +120,18 @@ console.log(`Routes: ${allowed.length} allowed and ${refused.length} refused, as
 {
   const { clarityAllowedOn } = await import("../lib/clarity.ts");
 
-  for (const path of ["/", "/create", "/login", "/demo/emerald-shahi", "/demo/sheesh-mahal", "/demo/nikah"]) {
+  for (const path of [
+    "/",
+    "/create",
+    "/login",
+    "/demo/emerald-shahi",
+    "/demo/sheesh-mahal",
+    "/demo/nikah",
+    "/wishes",
+    "/wishes/demo",
+    "/wishes/create",
+    "/wishes/3f6c1d2e-0000-4000-8000-000000000000",
+  ]) {
     assert.equal(clarityAllowedOn(path), true, `Clarity should run on ${path}`);
   }
 
@@ -113,11 +145,14 @@ console.log(`Routes: ${allowed.length} allowed and ${refused.length} refused, as
     "/demo",
     "/demo/emerald-shahi/extra",
     "/api/translate",
+    "/w/AB12CD23",
+    "/wishes/demo/extra",
+    "/wishesx",
   ]) {
     assert.equal(clarityAllowedOn(path), false, `Clarity must not run on ${path}`);
   }
 
-  console.log("Clarity: on the samples under /demo, never on a guest's pages.");
+  console.log("Clarity: on the samples under /demo and the wish maker's pages, never on a guest's pages or a birthday person's.");
 }
 console.log("Addresses: ids, queries and fragments are written out where they must be.");
 
@@ -350,6 +385,94 @@ console.log("Addresses: ids, queries and fragments are written out where they mu
       purchased.includes("629.1") && purchased.includes("899.1"),
       `a WEDDING10 sale is not reported at the price paid: ${purchased.join(", ")}`,
     );
+
+    /* An invitation's events stay as they were: no content_category. */
+    const cardEvents = [...images, ...requests.map(({ url }) => url)].filter((url) =>
+      ["InitiateCheckout", "Purchase"].includes(url.searchParams.get("ev")),
+    );
+    assert.ok(cardEvents.length >= 3, "no card checkout events to look at");
+    assert.ok(
+      cardEvents.every((url) => !url.searchParams.has("cd[content_category]")),
+      "an invitation's InitiateCheckout or Purchase now has a content_category",
+    );
+
+    /*
+      Birthday wishes. ViewContent on the landing page, the sample and the
+      editor: once per page per tab, at once, with content_category
+      birthday_wish at Rs 149 in INR.
+    */
+    const { WISH_CONTENT } = checkout;
+    assert.equal(WISH_CONTENT, "birthday_wish");
+    for (const [path, tag] of [
+      ["/wishes?fbclid=TEST123&utm_source=meta", "wish-landing"],
+      ["/wishes/demo", "wish-demo"],
+      ["/wishes/create", "wish-editor"],
+    ]) {
+      window.location = at(path);
+      const wishPage = await import(`../lib/metaPixel.ts?${tag}`);
+      const before = requests.length;
+      wishPage.installMetaPixel();
+      wishPage.metaPixelNavigated();
+      assert.equal(wishPage.wishViewContent(14900), true, `ViewContent refused on ${path}`);
+      assert.equal(wishPage.wishViewContent(14900), false, `ViewContent sent twice on ${path}`);
+      const sentHere = requests.slice(before);
+      assert.deepEqual(sentHere.map(({ url }) => url.searchParams.get("ev")), ["PageView", "ViewContent"], `${path}: not one PageView and one ViewContent`);
+      const wishView = sentHere[1];
+      assert.equal(wishView.init.keepalive, true, `${path}: ViewContent is not a keepalive request`);
+      assert.equal(param(wishView, "cd[content_category]"), "birthday_wish", `${path}: content_category`);
+      assert.equal(param(wishView, "cd[content_ids]"), '["birthday_wish"]', `${path}: content_ids`);
+      assert.equal(param(wishView, "cd[value]"), "149", `${path}: value`);
+      assert.equal(param(wishView, "cd[currency]"), "INR", `${path}: currency`);
+      assert.equal(param(wishView, "dl"), `${site}${path}`, `${path}: the address`);
+    }
+
+    /* The same page again in the same tab: still once. */
+    window.location = at("/wishes/demo");
+    const demoAgain = await import("../lib/metaPixel.ts?wish-demo-again");
+    demoAgain.installMetaPixel();
+    assert.equal(demoAgain.wishViewContent(14900), false, "ViewContent sent again for /wishes/demo in the same tab");
+
+    /*
+      The wish's own page, where it is paid for: the address written out
+      without the wish's id, InitiateCheckout and Purchase (at the price paid,
+      a 10% code here) with content_category birthday_wish.
+    */
+    images.length = 0;
+    window.location = at("/wishes/3f6c1d2e-0000-4000-8000-000000000000?saved=1");
+    const owner = await import("../lib/metaPixel.ts?wish-owner");
+    const ownerBefore = requests.length;
+    owner.installMetaPixel();
+    owner.metaPixelNavigated();
+    assert.equal(param(requests[ownerBefore], "dl"), `${site}/wishes/wish`, "the wish's id reached Meta");
+    assert.equal(owner.initiateCheckout({ templateId: WISH_CONTENT, amountPaise: 14900, category: WISH_CONTENT }), true);
+    assert.equal(owner.purchase({ paymentId: "pay_WISH1", templateId: WISH_CONTENT, amountPaise: 13410, category: WISH_CONTENT }), true);
+    assert.equal(owner.purchase({ paymentId: "pay_WISH1", templateId: WISH_CONTENT, amountPaise: 13410, category: WISH_CONTENT }), false, "a wish's Purchase taken twice");
+    owner.metaPixelSettled();
+    const wishSales = [...images, ...requests.slice(ownerBefore).map(({ url }) => url)].filter((url) =>
+      ["InitiateCheckout", "Purchase"].includes(url.searchParams.get("ev")),
+    );
+    const byName = (name) => wishSales.find((url) => url.searchParams.get("ev") === name);
+    assert.equal(byName("InitiateCheckout")?.searchParams.get("cd[content_category]"), "birthday_wish");
+    assert.equal(byName("InitiateCheckout")?.searchParams.get("cd[value]"), "149");
+    assert.equal(byName("Purchase")?.searchParams.get("cd[content_category]"), "birthday_wish");
+    assert.equal(byName("Purchase")?.searchParams.get("cd[value]"), "134.1", "a wish's Purchase is not at the price paid");
+    assert.equal(byName("Purchase")?.searchParams.get("cd[currency]"), "INR");
+    assert.equal(byName("Purchase")?.searchParams.get("eid"), "pay_WISH1");
+    assert.ok(wishSales.every((url) => url.searchParams.get("dl") === `${site}/wishes/wish`), "a wish's sale names its id");
+
+    /* A birthday person's link: nothing at all, whatever is asked. */
+    images.length = 0;
+    window.location = at("/w/AB12CD23");
+    const link = await import("../lib/metaPixel.ts?wish-link");
+    const linkBefore = requests.length;
+    link.installMetaPixel();
+    link.metaPixelNavigated();
+    assert.equal(link.wishViewContent(14900), false, "ViewContent taken on /w");
+    assert.equal(link.initiateCheckout({ templateId: WISH_CONTENT, amountPaise: 14900, category: WISH_CONTENT }), false, "InitiateCheckout taken on /w");
+    assert.equal(link.purchase({ paymentId: "pay_WISH2", templateId: WISH_CONTENT, amountPaise: 14900, category: WISH_CONTENT }), false, "Purchase taken on /w");
+    link.metaPixelSettled();
+    assert.equal(requests.length, linkBefore, "something was sent from /w");
+    assert.equal(images.length, 0, "an image was sent from /w");
   } finally {
     globalThis.fetch = realFetch;
     delete globalThis.Image;
@@ -364,6 +487,7 @@ console.log("Addresses: ids, queries and fragments are written out where they mu
 
   console.log("PageView and ViewContent: sent at once and kept alive, with fbc and fbp, once each, held until released.");
   console.log("InitiateCheckout and Purchase: never for a test price or a free one; a WEDDING10 sale is reported at what was paid.");
+  console.log("Birthday wishes: ViewContent once per page on /wishes, /wishes/demo and /wishes/create, InitiateCheckout and Purchase on /wishes/<id> (reported as /wishes/wish), all with content_category birthday_wish; nothing on /w.");
 }
 
 const base = process.argv[2];
@@ -371,7 +495,8 @@ const base = process.argv[2];
 if (base !== undefined) {
   const code = process.argv[3] ?? "ZZZZZZZZ";
 
-  for (const path of [`/i/${code}`]) {
+  /* A guest's invitation and a birthday person's wish: the same route rule, nothing in the HTML. */
+  for (const path of [`/i/${code}`, `/w/${code}`]) {
     const response = await fetch(new URL(path, base));
     const html = await response.text();
 

@@ -47,6 +47,10 @@ export function helpPageOf(pathname: string, search: string): string | null {
     return "sample invitation";
   }
 
+  if (pathname === "/wishes") {
+    return "birthday wishes page";
+  }
+
   return null;
 }
 

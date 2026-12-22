@@ -1,16 +1,29 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactElement } from "react";
+import Link from "next/link";
+import WishViewContent from "@/components/analytics/WishViewContent";
 import WishPlayer from "@/components/wish/WishPlayer";
+import styles from "@/components/wish/wish.module.css";
+import { WISH_PRICE_PAISE, formatPriceRs } from "@/lib/pricing";
+import { marketingShare, WISHES_SHARE_IMAGE } from "@/lib/shareImage";
 import { SAMPLE_WISH } from "@/lib/wish/sample";
 import { WISH_MUSIC_IDS, WISH_THEME_IDS, WISH_THEMES, type WishData, type WishMusicId, type WishThemeId } from "@/lib/wish/wish";
 
 type Query = Record<string, string | string[] | undefined>;
 
+const TITLE = "Birthday wish sample · Lifafa";
+const DESCRIPTION = `A sample birthday wish on Lifafa: a bow and arrow, candles, memory stars, lanterns, a letter and a finale. Make yours for ${formatPriceRs(WISH_PRICE_PAISE)}.`;
+
+/*
+  For search engines too: the product shown working, linked from /wishes and
+  in the sitemap. One address for every look (?theme= and the rest are only
+  ways of looking at it), so the canonical drops the query.
+*/
 export const metadata: Metadata = {
-  title: "Birthday wish demo · Lifafa",
-  description: "A sample birthday wish on Lifafa: a bow and arrow, candles, memories, lanterns, a letter and a finale.",
-  /* Not for search engines yet, and nothing on the site links here. */
-  robots: { index: false, follow: false },
+  title: TITLE,
+  description: DESCRIPTION,
+  alternates: { canonical: "/wishes/demo" },
+  ...marketingShare(TITLE, DESCRIPTION, "/wishes/demo", WISHES_SHARE_IMAGE),
 };
 
 const one = (value: string | string[] | undefined): string | undefined => (Array.isArray(value) ? value[0] : value);
@@ -44,7 +57,28 @@ export async function generateViewport({ searchParams }: { searchParams: Promise
 /**
  * /wishes/demo: the birthday wish experience with sample content (Ayesha's
  * 21st, from Rehan), as the birthday person would see it. Nothing is saved.
+ *
+ * Under the player, always in view, "Make yours for Rs 149" to the editor: a
+ * row of the player's own column (WishPlayer's footer), so it covers none of
+ * its buttons. The finale's "Apna lifafa banao" goes there too, and "Band
+ * karo" back to /wishes. ViewContent for the ads (birthday_wish).
  */
 export default async function WishDemoPage({ searchParams }: { searchParams: Promise<Query> }): Promise<ReactElement> {
-  return <WishPlayer wish={demoWish(await searchParams)} closeHref="/wishes" createHref="/wishes" />;
+  return (
+    <>
+      <WishPlayer
+        wish={demoWish(await searchParams)}
+        closeHref="/wishes"
+        createHref="/wishes/create"
+        footer={
+          <div className={styles.demoBar} lang="en" data-wish-demo-bar="">
+            <Link href="/wishes/create" prefetch={false} className={styles.demoBarLink}>
+              Make yours for {formatPriceRs(WISH_PRICE_PAISE)}
+            </Link>
+          </div>
+        }
+      />
+      <WishViewContent pricePaise={WISH_PRICE_PAISE} />
+    </>
+  );
 }

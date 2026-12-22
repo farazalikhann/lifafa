@@ -25,7 +25,11 @@ export default function Hero({ demoHref }: { demoHref: string }): ReactElement {
   return (
     <section
       aria-labelledby="hero-heading"
-      className={`${SECTION_X} isolate pt-28 pb-14 text-center sm:pt-32 lg:pt-36 lg:pb-16`}
+      /*
+        Clear of the fixed header: on a phone that is 32px taller, for its line
+        about birthday wishes (components/landing/LandingHeader.tsx).
+      */
+      className={`${SECTION_X} isolate pt-36 pb-14 text-center sm:pt-32 lg:pt-36 lg:pb-16`}
     >
       {/* Soft shading: blush behind the headline, a little gold low on the right. */}
       <BrushField>

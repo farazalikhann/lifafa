@@ -24,11 +24,38 @@ export const BRAND_SHARE_IMAGE = {
   alt: "Lifafa, wedding invitations that tell you who is coming",
 } as const;
 
-/** Open Graph and Twitter tags for a marketing page, with the brand image. */
+/**
+ * Birthday wishes' own preview (public/share/wishes.png), for /wishes and its
+ * sample: the headline beside the wish's first screen.
+ */
+export const WISHES_SHARE_IMAGE = {
+  url: `${DEFAULT_SITE_ORIGIN}/share/wishes.png`,
+  width: 1200,
+  height: 630,
+  alt: "Lifafa birthday wishes: a birthday surprise they open with one tap",
+} as const;
+
+/**
+ * The preview of a birthday person's link, /w/<code> (public/share/wish-link.png):
+ * the same picture for every wish, a heart and "Tumhare liye ek lifafa hai",
+ * with no name, photo or date, so a link pasted into a chat gives nothing away
+ * before it is opened.
+ */
+export const WISH_LINK_SHARE_IMAGE = {
+  url: `${DEFAULT_SITE_ORIGIN}/share/wish-link.png`,
+  width: 1200,
+  height: 630,
+  alt: "Tumhare liye ek lifafa hai",
+} as const;
+
+type ShareImage = typeof BRAND_SHARE_IMAGE | typeof WISHES_SHARE_IMAGE | typeof WISH_LINK_SHARE_IMAGE;
+
+/** Open Graph and Twitter tags for a marketing page, with the brand image unless another is given. */
 export function marketingShare(
   title: string,
   description: string,
   path: string,
+  image: ShareImage = BRAND_SHARE_IMAGE,
 ): Pick<Metadata, "openGraph" | "twitter"> {
   return {
     openGraph: {
@@ -37,13 +64,35 @@ export function marketingShare(
       title,
       description,
       url: path,
-      images: [BRAND_SHARE_IMAGE],
+      images: [image],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [BRAND_SHARE_IMAGE],
+      images: [image],
+    },
+  };
+}
+
+/**
+ * The tags for a birthday person's link: WISH_LINK_SHARE_IMAGE and the words
+ * given, no address (it names the wish) and nothing of the wish itself.
+ */
+export function wishLinkShare(title: string, description: string): Pick<Metadata, "openGraph" | "twitter"> {
+  return {
+    openGraph: {
+      type: "website",
+      siteName: "Lifafa",
+      title,
+      description,
+      images: [WISH_LINK_SHARE_IMAGE],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [WISH_LINK_SHARE_IMAGE],
     },
   };
 }
