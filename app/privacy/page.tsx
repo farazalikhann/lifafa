@@ -167,7 +167,7 @@ export default function PrivacyPage(): ReactElement {
             "Sign-in cookies, which keep a host signed in. They are needed for the site to work.",
             "A one-time cookie set when a new account is created, so our ads can count the sign-up once. It holds no personal details and is removed within ten minutes.",
             "Meta Pixel cookies, on the pages listed above.",
-            "Storage in your browser for small things: the language you chose for an invitation, what you have already revealed on a card, and whether AI translate was used on a card.",
+            "Storage in your browser for small things: the language you chose for an invitation, what you have already revealed on a card, and whether auto-translate was used on a card.",
             "If you start an invitation before signing in, it is kept in your browser for up to a day, so it is still there when you come back from signing in. It is removed once the invitation is saved.",
           ]}
         />

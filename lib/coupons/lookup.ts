@@ -159,7 +159,7 @@ export function couponRefusalMessage(
     case "wrong_event":
       return "This code is not valid for this card.";
     case "flat_on_ai":
-      return "This code does not work on AI Collection cards.";
+      return "This code does not work on Essentials Collection cards.";
     case "error":
       return "Could not check that code, please try again.";
   }

@@ -28,9 +28,9 @@ interface Plan {
 
 const PLANS: readonly Plan[] = [
   {
-    name: "AI",
+    name: "Essentials",
     price: AI_PRICE_PAISE,
-    summary: "A simple card on AI-made art, for any wedding.",
+    summary: "A ready-made design with every invitation feature, for any wedding.",
     featured: false,
   },
   {

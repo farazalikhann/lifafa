@@ -181,7 +181,7 @@ export default function CouponForm(): ReactElement {
           <p className={HINT_CLASS}>
             {discountType === "percent"
               ? "1 to 100."
-              : "In rupees. Does not apply to AI Collection cards."}
+              : "In rupees. Does not apply to Essentials Collection cards."}
           </p>
         </div>
 

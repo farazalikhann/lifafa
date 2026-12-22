@@ -430,10 +430,10 @@ export function TemplateGalleryView({
         <section aria-labelledby="gallery-ai" className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-col gap-1">
             <h2 id="gallery-ai" className={SECTION_HEADING}>
-              AI Collection
+              Essentials Collection
             </h2>
             <p className="text-xs leading-relaxed text-[var(--lifafa-muted)]">
-              Simple cards on AI-made art, for every wedding.
+              Ready-made designs with every feature, at the lowest price.
             </p>
           </div>
           <ul className={GRID}>{ai.map((template, index) => card(template, index, collection === "ai"))}</ul>

@@ -110,7 +110,7 @@ type Stage = "idle" | "confirm" | "replace";
 
 /** Word for word as the host is shown it when another card holds the translate. */
 const UNPAID_CARD_NOTE =
-  "AI translate is available on one unpaid invitation at a time. Complete payment for your earlier invitation to use it here. You can still fill the other language manually.";
+  "Auto-translate is available on one unpaid invitation at a time. Complete payment for your earlier invitation to use it here. You can still fill the other language manually.";
 
 const USED_NOTE =
   "Auto-translated. Please check names and details before sharing. You can edit any text manually.";
@@ -216,7 +216,7 @@ export default function AutoTranslate({
   /** Off to sign in, keeping the card; an error in place if that failed. */
   const signIn = (): void => {
     const problem =
-      onSignInRequired?.() ?? "Please sign in again to use AI translate.";
+      onSignInRequired?.() ?? "Please sign in again to use auto-translate.";
 
     if (problem !== null) {
       setError(problem);

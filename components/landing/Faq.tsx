@@ -41,7 +41,7 @@ const QUESTIONS: readonly Question[] = [
   },
   {
     question: "What does one payment cover?",
-    answer: `One event. An AI design is ${formatPrice(AI_PRICE_PAISE)}, a Traditions design is ${formatPrice(TRADITIONS_PRICE_PAISE)} and a Premium design is ${formatPrice(PREMIUM_PRICE_PAISE)}, paid once. There is no subscription and no charge per guest.`,
+    answer: `One event. An Essentials design is ${formatPrice(AI_PRICE_PAISE)}, a Traditions design is ${formatPrice(TRADITIONS_PRICE_PAISE)} and a Premium design is ${formatPrice(PREMIUM_PRICE_PAISE)}, paid once. There is no subscription and no charge per guest.`,
   },
   {
     question: "Can I edit it after sharing?",

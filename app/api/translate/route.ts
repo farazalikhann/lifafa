@@ -513,7 +513,7 @@ export async function POST(
   } = await supabase.auth.getUser();
 
   if (user === null) {
-    return fail(401, "Sign in to use AI translate.", { code: "signed_out" });
+    return fail(401, "Sign in to use auto-translate.", { code: "signed_out" });
   }
 
   /* Before the rules are read, so a server without the key spends nothing. */
@@ -561,12 +561,12 @@ export async function POST(
   if (allowance.kind === "error") {
     return fail(
       503,
-      "AI translate is not available right now. Please try again, or type the text yourself.",
+      "Auto-translate is not available right now. Please try again, or type the text yourself.",
     );
   }
 
   if (allowance.kind === "used") {
-    return fail(409, "AI translate has already been used on this invitation.", {
+    return fail(409, "Auto-translate has already been used on this invitation.", {
       code: "already_used",
     });
   }
@@ -574,7 +574,7 @@ export async function POST(
   if (allowance.kind === "blocked") {
     return fail(
       403,
-      "AI translate is available on one unpaid invitation at a time. Complete payment for your earlier invitation to use it here. You can still fill the other language manually.",
+      "Auto-translate is available on one unpaid invitation at a time. Complete payment for your earlier invitation to use it here. You can still fill the other language manually.",
       { code: "unpaid_card_pending", pendingEventId: allowance.pendingEventId },
     );
   }

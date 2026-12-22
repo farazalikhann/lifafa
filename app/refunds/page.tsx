@@ -38,7 +38,7 @@ export default function RefundsPage(): ReactElement {
     >
       <Section title="What you pay for">
         <P>
-          An invitation costs {formatPriceRs(AI_PRICE_PAISE)} in the AI Collection,{" "}
+          An invitation costs {formatPriceRs(AI_PRICE_PAISE)} in the Essentials Collection,{" "}
           {formatPriceRs(TRADITIONS_PRICE_PAISE)} in the Traditions Collection or{" "}
           {formatPriceRs(PREMIUM_PRICE_PAISE)} in the
           Premium Collection. One payment covers one event. The full terms are

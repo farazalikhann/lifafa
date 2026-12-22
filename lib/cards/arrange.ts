@@ -61,7 +61,7 @@ export function cardGroups(): CardGroup[] {
       label: CATEGORY_LABELS[category],
       templates: traditions.filter((template) => template.category === category),
     })).filter((group) => group.templates.length > 0),
-    ...(ai.length > 0 ? [{ id: "ai" as const, label: "AI Collection", templates: ai }] : []),
+    ...(ai.length > 0 ? [{ id: "ai" as const, label: "Essentials Collection", templates: ai }] : []),
   ];
 }
 

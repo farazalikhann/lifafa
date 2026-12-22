@@ -13,7 +13,7 @@ import { marketingShare } from "@/lib/shareImage";
 
 const TITLE = "Terms and Conditions · Lifafa";
 const DESCRIPTION =
-  "The terms for using Lifafa: accounts, prices, what one payment covers, editing after payment, AI translate, and your responsibilities as a host.";
+  "The terms for using Lifafa: accounts, prices, what one payment covers, editing after payment, auto-translate, and your responsibilities as a host.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 };
 
 const MAIL = HELP_MAILTO;
-const AI = formatPriceRs(AI_PRICE_PAISE);
+const ESSENTIALS = formatPriceRs(AI_PRICE_PAISE);
 const TRADITIONS = formatPriceRs(TRADITIONS_PRICE_PAISE);
 const PREMIUM = formatPriceRs(PREMIUM_PRICE_PAISE);
 
@@ -33,7 +33,7 @@ export default function TermsPage(): ReactElement {
       title="Terms and Conditions"
       updated="28 October 2026"
       summary={[
-        `An invitation costs ${AI} in the AI Collection, ${TRADITIONS} in the Traditions Collection or ${PREMIUM} in the Premium Collection. One payment covers one event.`,
+        `An invitation costs ${ESSENTIALS} in the Essentials Collection, ${TRADITIONS} in the Traditions Collection or ${PREMIUM} in the Premium Collection. One payment covers one event.`,
         "Until it is paid for, an invitation's link does not open for guests. Once paid, it opens for them straight away.",
         "After payment you can keep editing until the day after your last event, within a few limits on changing the date and the names.",
         "You are responsible for what you put on your invitation, and for having permission to add other people's details.",
@@ -75,7 +75,7 @@ export default function TermsPage(): ReactElement {
       <Section title="Prices and payment">
         <List
           items={[
-            `An invitation in the AI Collection costs ${AI}. An invitation in the Traditions Collection costs ${TRADITIONS}. An invitation in the Premium Collection costs ${PREMIUM}. Prices are in Indian rupees, and the price of your invitation is shown before you pay.`,
+            `An invitation in the Essentials Collection costs ${ESSENTIALS}. An invitation in the Traditions Collection costs ${TRADITIONS}. An invitation in the Premium Collection costs ${PREMIUM}. Prices are in Indian rupees, and the price of your invitation is shown before you pay.`,
             "One payment covers one event. It cannot be moved to, or reused for, a different event.",
             "An invitation needs at least one event date before it can be paid for.",
             "Payments are taken by Razorpay. We never see your card, UPI or bank details.",
@@ -130,15 +130,15 @@ export default function TermsPage(): ReactElement {
         </P>
       </Section>
 
-      <Section title="AI translate">
+      <Section title="Auto-translate">
         <List
           items={[
-            "AI translate turns your invitation's English text into Hindi, or Hindi into English. You need to be signed in to use it.",
+            "Auto-translate turns your invitation's English text into Hindi, or Hindi into English. You need to be signed in to use it.",
             "It can be used once per invitation. After that, you edit the other language yourself.",
             "Names, venues and addresses are written in the other script rather than translated. The rest of the text is translated.",
-            "While one of your unpaid invitations has used AI translate, another invitation cannot use it until that one is paid for.",
+            "While one of your unpaid invitations has used auto-translate, another invitation cannot use it until that one is paid for.",
             "If a translation fails, it does not use up your chance.",
-            "The text of your invitation is sent to Sarvam AI to be translated.",
+            "The text of your invitation is sent to our translation provider, named in the Privacy Policy, to be translated.",
             "Machine translation can be wrong. Check the result before you share the invitation.",
           ]}
         />
