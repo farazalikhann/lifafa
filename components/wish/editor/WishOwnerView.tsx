@@ -36,9 +36,9 @@ function Replies({ to, replies, more }: { to: string; replies: WishReplyItem[] |
       {replies === null ? (
         <p className={styles.note}>Replies could not be loaded just now. Please refresh the page.</p>
       ) : replies.length === 0 ? (
-        <p className={styles.note} lang="hi-Latn">
-          Abhi koi jawab nahi aaya. {to || "Wo"} end mein reaction dabayenge ya kuch likhenge to yahan dikhega, aur tumhe
-          email bhi aayega.
+        <p className={styles.note}>
+          No replies yet. When {to || "the birthday person"} picks a reaction or writes back at the end, it shows here and you get an
+          email.
         </p>
       ) : (
         <>
@@ -46,7 +46,7 @@ function Replies({ to, replies, more }: { to: string; replies: WishReplyItem[] |
             {replies.map((reply) => (
               <li key={reply.id} className={styles.replyItem}>
                 {reply.reaction !== null ? (
-                  <span className={styles.replyReaction} lang="hi-Latn">
+                  <span className={styles.replyReaction}>
                     {reply.reaction}
                   </span>
                 ) : null}
@@ -70,8 +70,8 @@ function Replies({ to, replies, more }: { to: string; replies: WishReplyItem[] |
  * the birthday person's link: locked, with "Pay Rs 149 and share"
  * (WishPayBox) until it is paid, then the share box (WishShareBox). A payment
  * held for review shows that it arrived, and no pay button. Once paid, the
- * birthday person's replies are listed under it (Replies). English, with
- * the helper notes in Hinglish (lang="hi-Latn").
+ * birthday person's replies are listed under it (Replies). All in
+ * English.
  */
 export default function WishOwnerView({
   id,
@@ -170,7 +170,7 @@ export default function WishOwnerView({
             </Link>
           </nav>
           <h1 data-clarity-mask="true">Birthday wish for {to || "them"}</h1>
-          <p lang="hi-Latn">{paid ? "Tumhara lifafa tayyar hai." : "Dekho, badlo, aur payment ke baad share karo."}</p>
+          <p>{paid ? "Your lifafa is ready." : "Preview it, edit it, and share it after payment."}</p>
         </header>
 
         <main className={styles.wrap}>
@@ -192,7 +192,7 @@ export default function WishOwnerView({
               {paid ? (
                 <>
                   <WishShareBox link={link} />
-                  <p className={styles.note} lang="hi-Latn">Ye link sirf unke liye hai. Edit karoge to bhi link yahi rahega.</p>
+                  <p className={styles.note}>This link is only for them. It stays the same even if you edit the wish.</p>
                 </>
               ) : (
                 <>
@@ -206,8 +206,8 @@ export default function WishOwnerView({
                     </p>
                   ) : (
                     <>
-                      <p className={styles.note} lang="hi-Latn">
-                        Ye link abhi sirf tum khol sakte ho. Payment ke baad ise WhatsApp pe bhej paoge.
+                      <p className={styles.note}>
+                        Only you can open this link for now. After payment, you can send it on WhatsApp.
                       </p>
                       <WishPayBox wishId={id} pricePaise={pricePaise} />
                     </>
@@ -243,8 +243,8 @@ export default function WishOwnerView({
                 </Link>
               </div>
               {/* A full page load, not a client move: the birthday person's page never has Clarity on it. */}
-              <p className={styles.note} lang="hi-Latn">
-                <a href={link.replace(/^https?:\/\/[^/]+/, "")}>Link khol ke dekho</a>, jaise unhe dikhega.
+              <p className={styles.note}>
+                <a href={link.replace(/^https?:\/\/[^/]+/, "")}>Open the link</a> to see it the way they will.
               </p>
             </section>
 

@@ -91,8 +91,8 @@ function isLocalPhoto(photo: DraftPhoto): boolean {
  * /wishes/create: the birthday wish editor. Five steps (name, look and
  * music, photos, reasons, letter) beside a small phone showing the first
  * screen, "Preview" for the whole wish as the birthday person will see it,
- * and "Save and get the link". Buttons, labels and messages are English; the
- * helper notes are Hinglish (lang="hi-Latn"), as is the wish itself.
+ * and "Save and get the link". All in English, as is the
+ * wish itself; only the letter starts in Hinglish, and is the maker's to change.
  *
  * NO SIGN-IN TO START. The draft is kept in this browser as it is typed
  * (lib/wish/draft.ts): a reload, or a trip out of Instagram's browser to read
@@ -664,10 +664,10 @@ export default function WishEditor({
             </Link>
           </nav>
           <h1>{edit === null ? "Make a birthday wish, send it as one link" : "Edit your birthday wish"}</h1>
-          <p lang="hi-Latn">
+          <p>
             {edit === null
-              ? "Form bharo, music chuno, aur dekho unko kya dikhega."
-              : "Badlav karke dobara save karo. Link wahi rahega."}
+              ? "Fill in the form, choose the music, and preview what they will see."
+              : "Make your changes and save again. The link stays the same."}
           </p>
         </header>
 
@@ -702,7 +702,7 @@ export default function WishEditor({
                   {step === 0 ? (
                     <div className={styles.step}>
                       <h2>Whose birthday is it?</h2>
-                      <p className={styles.lead} lang="hi-Latn">Naam wahi likho jo tum unhe bulate ho.</p>
+                      <p className={styles.lead}>Write the name you call them by.</p>
                       <div className={styles.two}>
                         <div>
                           <label className={styles.label} htmlFor="wish-to">
@@ -759,15 +759,15 @@ export default function WishEditor({
                           />
                         </div>
                       </div>
-                      <p className={styles.note} lang="hi-Latn">
-                        Date doge to page us din raat 12 baje (India time) tak band rahega, pehle kholne pe countdown
-                        dikhega.
+                      <p className={styles.note}>
+                        With a date, the page opens at 12 midnight India time, as that day begins. Before that, it shows a
+                        countdown.
                       </p>
                     </div>
                   ) : step === 1 ? (
                     <div className={styles.step}>
                       <h2>Choose a look and music</h2>
-                      <p className={styles.lead} lang="hi-Latn">Page ka rang aur background music. Listen daba ke sun lo.</p>
+                      <p className={styles.lead}>The colours of the page and its background music. Tap Listen to hear each one.</p>
                       <fieldset className={styles.fieldset}>
                         <legend className={styles.srOnly}>Look</legend>
                         <div className={styles.pick}>
@@ -810,7 +810,7 @@ export default function WishEditor({
                                 onChange={() => update({ music: id })}
                               />
                               {WISH_MUSIC[id].name}
-                              <small lang="hi-Latn">{WISH_MUSIC[id].description}</small>
+                              <small>{WISH_MUSIC[id].description}</small>
                               <button
                                 type="button"
                                 className={styles.play}
@@ -831,7 +831,7 @@ export default function WishEditor({
                   ) : step === 2 ? (
                     <div className={styles.step}>
                       <h2>Add photos</h2>
-                      <p className={styles.lead} lang="hi-Latn">6 photos tak. Har photo ek taara banegi jise wo tap karke kholenge.</p>
+                      <p className={styles.lead}>Up to 6 photos. Each one becomes a star they tap to open.</p>
                       <label
                         className={`${styles.drop} ${draft.photos.filter((photo) => !isSamplePhoto(photo.id)).length >= WISH_LIMITS.photos ? styles.dropOff : ""}`}
                       >
@@ -852,7 +852,7 @@ export default function WishEditor({
                       </p>
                       <div className={styles.ph}>
                         {draft.photos.length === 0 ? (
-                          <p className={styles.note} lang="hi-Latn">Abhi koi photo nahi. Photos ke bina yaadon wala part skip ho jayega.</p>
+                          <p className={styles.note}>No photos yet. Without photos, the memories part is skipped.</p>
                         ) : (
                           draft.photos.map((photo, index) => (
                             <div key={photo.id} className={styles.phi}>
@@ -884,7 +884,7 @@ export default function WishEditor({
                   ) : step === 3 ? (
                     <div className={styles.step}>
                       <h2>Why are they special to you?</h2>
-                      <p className={styles.lead} lang="hi-Latn">5 wajah tak. Har wajah ek lantern mein jayegi.</p>
+                      <p className={styles.lead}>Up to 5 reasons. Each one goes inside a lantern.</p>
                       <div className={styles.rs}>
                         {draft.reasons.map((reason, index) => (
                           <div key={index} className={styles.rsi}>
@@ -925,7 +925,7 @@ export default function WishEditor({
                   ) : (
                     <div className={styles.step}>
                       <h2>Write your letter</h2>
-                      <p className={styles.lead} lang="hi-Latn">Ye khat lifafe mein band hoke jayega. Shuru karne ke liye ek template le lo.</p>
+                      <p className={styles.lead}>Your letter goes sealed in an envelope. Pick a template to start from.</p>
                       <div className={styles.tpl} role="group" aria-label="Template">
                         {TEMPLATES.map((template) => (
                           <button
@@ -982,13 +982,13 @@ export default function WishEditor({
                     </p>
                   ) : null}
                   {forgetful ? (
-                    <p className={styles.note} lang="hi-Latn">
-                      Ye browser draft yaad nahi rakh pa raha. Page band karne se pehle save kar lo.
+                    <p className={styles.note}>
+                      This browser cannot keep your draft. Save before you close the page.
                     </p>
                   ) : null}
                 </div>
 
-                {edit === null ? <p className={styles.sample} lang="hi-Latn">Sample naam, photos aur text bhare hain, apne daal do.</p> : null}
+                {edit === null ? <p className={styles.sample}>The names, photos and words here are samples. Replace them with your own.</p> : null}
               </>
             )}
           </section>
@@ -998,9 +998,9 @@ export default function WishEditor({
             <button type="button" className={styles.btn} disabled={draft === null} onClick={openPreview}>
               See the full preview
             </button>
-            <p className={styles.how} lang="hi-Latn">
-              <b>Save ke baad:</b> tumhe ek private link milega. {formatPriceRs(WISH_PRICE_PAISE)} ke payment ke baad wo
-              link WhatsApp pe bhej sakte ho, aur wahi khulega jo preview mein dikha.
+            <p className={styles.how}>
+              <b>After you save:</b> you get a private link. Once you pay {formatPriceRs(WISH_PRICE_PAISE)}, you can send it
+              on WhatsApp, and it opens just as the preview shows.
             </p>
           </aside>
         </main>

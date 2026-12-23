@@ -70,13 +70,20 @@ export default function MemoriesScene({ wish, theme, next }: SceneProps): ReactE
   );
 
   const left = photos.length - seen.size;
-  const hint = seen.size === 0 ? `${photos.length} yaadein chhupi hain, taaron pe tap karo` : allSeen ? "Saari yaadein dekh li" : `${left} aur baaki hain`;
+  const hint =
+    seen.size === 0
+      ? photos.length === 1
+        ? "A memory is hidden here. Tap the star"
+        : `${photos.length} memories are hidden here. Tap the stars`
+      : allSeen
+        ? "You found every memory"
+        : `${left} more to find`;
   const shown = open === null ? null : photos[open];
 
   return (
     <div className={styles.scene}>
-      <p className={styles.kick}>Yaadon ka aasmaan</p>
-      <h2>Har taare mein ek yaad</h2>
+      <p className={styles.kick}>A sky full of memories</p>
+      <h2>Every star, a memory</h2>
 
       <div className={styles.sky}>
         {photos.map((_, index) => (
@@ -88,7 +95,7 @@ export default function MemoriesScene({ wish, theme, next }: SceneProps): ReactE
             type="button"
             className={`${styles.memoryStar} ${seen.has(index) ? styles.seen : ""}`}
             style={{ left: `${PLACES[index][0]}%`, top: `${PLACES[index][1]}%` }}
-            aria-label={`Yaad ${index + 1}`}
+            aria-label={`Memory ${index + 1}`}
             onClick={() => show(index)}
           >
             {star}
@@ -101,7 +108,7 @@ export default function MemoriesScene({ wish, theme, next }: SceneProps): ReactE
       </p>
       {allSeen && open === null ? (
         <button ref={goRef} type="button" className={styles.go} onClick={next}>
-          Aage chalo
+          Continue
         </button>
       ) : null}
 
@@ -111,7 +118,7 @@ export default function MemoriesScene({ wish, theme, next }: SceneProps): ReactE
           className={styles.polaroidBack}
           role="dialog"
           aria-modal="true"
-          aria-label={shown.caption.trim() || "Yaad"}
+          aria-label={shown.caption.trim() || "Memory"}
           onClick={(event) => {
             if (event.target === event.currentTarget) {
               close();
@@ -120,10 +127,10 @@ export default function MemoriesScene({ wish, theme, next }: SceneProps): ReactE
         >
           <div className={styles.polaroid}>
             {/* eslint-disable-next-line @next/next/no-img-element -- the maker's own photo, at its own size */}
-            <img src={shown.src} alt="Yaad" />
+            <img src={shown.src} alt="Memory" />
             <p>{shown.caption.trim() || "\u00a0"}</p>
             <button ref={closeRef} type="button" onClick={close}>
-              Band karo
+              Close
             </button>
           </div>
         </div>,

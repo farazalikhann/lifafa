@@ -78,11 +78,11 @@ export default function LetterScene({ wish, theme, reduced, hidden, next }: Scen
               {text.slice(typed)}
             </span>
           </p>
-          <p className={`${styles.signature} ${done ? "" : styles.signatureWaiting}`}>Dil se, {wish.from.trim() || "Koi apna"}</p>
+          <p className={`${styles.signature} ${done ? "" : styles.signatureWaiting}`}>From the heart, {wish.from.trim() || "someone special"}</p>
         </div>
         {done ? (
           <button ref={goRef} type="button" className={styles.go} onClick={next}>
-            Ek aakhri surprise
+            One last surprise
           </button>
         ) : null}
       </div>
@@ -91,9 +91,9 @@ export default function LetterScene({ wish, theme, reduced, hidden, next }: Scen
 
   return (
     <div className={styles.scene}>
-      <p className={styles.kick}>Aakhri cheez</p>
-      <h2>Tumhare naam ek khat</h2>
-      <button type="button" className={`${styles.envelope} ${stage === "opening" ? styles.envOpen : ""}`} aria-label="Lifafa kholo" onClick={open}>
+      <p className={styles.kick}>And something more</p>
+      <h2>A letter for you</h2>
+      <button type="button" className={`${styles.envelope} ${stage === "opening" ? styles.envOpen : ""}`} aria-label="Open the envelope" onClick={open}>
         <span className={styles.envBack} />
         <span className={styles.envPaper} />
         <span className={styles.envFront} />
@@ -102,7 +102,7 @@ export default function LetterScene({ wish, theme, reduced, hidden, next }: Scen
           <Seal colour={theme.ps} />
         </span>
       </button>
-      <p className={styles.hint}>Lifafe pe tap karo</p>
+      <p className={styles.hint}>Tap the envelope</p>
     </div>
   );
 }

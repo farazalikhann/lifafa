@@ -60,8 +60,8 @@ function Stars(): ReactElement {
  * allow nothing sooner), unless they turned it off; under reduced motion it
  * starts off. Everything stops while the tab is hidden.
  *
- * A PAGE of its own (the demo, /w/<code>) gets a <main> whose "Band karo" goes
- * to closeHref. Over another page (the editor's "Preview dekho") it is a dialog
+ * A PAGE of its own (the demo, /w/<code>) gets a <main> whose "Close" goes
+ * to closeHref. Over another page (the editor's "Preview") it is a dialog
  * instead, closed by onClose, and the Meta Pixel is held while it is open, as
  * for a card's full screen preview (lib/metaPixel.ts).
  *
@@ -79,13 +79,13 @@ export default function WishPlayer({
   footer,
 }: {
   wish: WishData;
-  /** Where "Band karo" (and Escape) goes on a page of its own. */
+  /** Where "Close" (and Escape) goes on a page of its own. */
   closeHref?: string;
-  /** Shown over another page: "Band karo" and Escape call this instead of going anywhere. */
+  /** Shown over another page: "Close" and Escape call this instead of going anywhere. */
   onClose?: () => void;
-  /** Where "Apna lifafa banao" goes; null leaves it out. */
+  /** Where "Make your own" goes; null leaves it out. */
   createHref?: string | null;
-  /** A short strip under the top bar, such as "Preview, abhi share nahi hua". */
+  /** A short strip under the top bar, such as "Preview, not shared yet". */
   notice?: string;
   /** What the finale does with a reaction or reply: saved on a paid /w, only described elsewhere (lib/wish/replies.ts). */
   reply: WishReplyMode;
@@ -96,7 +96,7 @@ export default function WishPlayer({
   const theme = WISH_THEMES[wish.theme];
   const scenes = useMemo(() => wishScenes(wish), [wish]);
   const [index, setIndex] = useState(0);
-  /* A new round for "Phir se dekho": every scene drawn afresh. */
+  /* A new round for "Watch again": every scene drawn afresh. */
   const [round, setRound] = useState(0);
   const [ready, setReady] = useState(false);
   const [layer, setLayer] = useState<HTMLElement | null>(null);
@@ -228,11 +228,11 @@ export default function WishPlayer({
     <Root
       ref={setLayer}
       className={styles.player}
-      lang="hi-Latn"
+      lang="en"
       role={overlay ? "dialog" : undefined}
       aria-modal={overlay ? true : undefined}
       tabIndex={overlay ? -1 : undefined}
-      aria-label={`${wish.to.trim() || "Tumhare"} liye birthday wish`}
+      aria-label={`Birthday wish for ${wish.to.trim() || "you"}`}
       data-hidden={hidden ? "true" : undefined}
       style={{ "--pb": theme.pb, "--pb2": theme.pb2, "--pi": theme.pi, "--pa": theme.pa, "--ps": theme.ps } as CSSProperties}
     >
@@ -258,11 +258,11 @@ export default function WishPlayer({
         </button>
         {overlay ? (
           <button type="button" className={styles.pbtn} onClick={close}>
-            Band karo
+            Close
           </button>
         ) : (
           <Link href={closeHref} prefetch={false} className={styles.pbtn} onClick={() => music.current?.stop()}>
-            Band karo
+            Close
           </Link>
         )}
       </div>
@@ -272,7 +272,7 @@ export default function WishPlayer({
       <WishLayerContext.Provider value={layer}>
         <div ref={stageRef} className={styles.stage}>
           {!ready ? (
-            <svg className={styles.loader} viewBox="100 30 100 90" role="img" aria-label="Khul raha hai">
+            <svg className={styles.loader} viewBox="100 30 100 90" role="img" aria-label="Opening">
               <path d={HEART_PATH} fill={theme.pa} />
             </svg>
           ) : scene === "opening" ? (

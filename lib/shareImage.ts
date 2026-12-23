@@ -29,7 +29,7 @@ export const BRAND_SHARE_IMAGE = {
  * sample: the headline beside the wish's first screen.
  */
 export const WISHES_SHARE_IMAGE = {
-  url: `${DEFAULT_SITE_ORIGIN}/share/wishes.png`,
+  url: `${DEFAULT_SITE_ORIGIN}/share/wishes.png?v=2`,
   width: 1200,
   height: 630,
   alt: "Lifafa birthday wishes: a birthday surprise they open with one tap",
@@ -37,15 +37,15 @@ export const WISHES_SHARE_IMAGE = {
 
 /**
  * The preview of a birthday person's link, /w/<code> (public/share/wish-link.png):
- * the same picture for every wish, a heart and "Tumhare liye ek lifafa hai",
+ * the same picture for every wish, a heart and "A lifafa is waiting for you",
  * with no name, photo or date, so a link pasted into a chat gives nothing away
  * before it is opened.
  */
 export const WISH_LINK_SHARE_IMAGE = {
-  url: `${DEFAULT_SITE_ORIGIN}/share/wish-link.png`,
+  url: `${DEFAULT_SITE_ORIGIN}/share/wish-link.png?v=2`,
   width: 1200,
   height: 630,
-  alt: "Tumhare liye ek lifafa hai",
+  alt: "A lifafa is waiting for you",
 } as const;
 
 type ShareImage = typeof BRAND_SHARE_IMAGE | typeof WISHES_SHARE_IMAGE | typeof WISH_LINK_SHARE_IMAGE;

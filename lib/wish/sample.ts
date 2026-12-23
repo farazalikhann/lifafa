@@ -13,8 +13,8 @@ function samplePhoto(sky: string, ground: string, sun: string, hill: string): st
  * previewed is what is saved.
  */
 export const SAMPLE_PHOTOS: readonly { src: string; caption: string }[] = [
-  { src: samplePhoto("#ffb3c6", "#ff7a9c", "#fff1c1", "#7a1a3a"), caption: "Pehli chai saath mein" },
-  { src: samplePhoto("#a8d8ff", "#5a8fd8", "#ffffff", "#163a5c"), caption: "Woh baarish wali shaam" },
+  { src: samplePhoto("#ffb3c6", "#ff7a9c", "#fff1c1", "#7a1a3a"), caption: "Our first chai together" },
+  { src: samplePhoto("#a8d8ff", "#5a8fd8", "#ffffff", "#163a5c"), caption: "That rainy evening" },
   { src: samplePhoto("#ffd8a8", "#ff9a5c", "#fff4d6", "#5a250c"), caption: "Goa trip, finally" },
 ];
 
@@ -34,6 +34,6 @@ export const SAMPLE_WISH: WishData = {
   theme: "gulab",
   music: "lori",
   photos: SAMPLE_PHOTOS,
-  reasons: ["Tumhari hansi sabse pyaari hai", "Bina kahe sab samajh jaate ho", "Mushkil mein sabse pehle tum aate ho"],
+  reasons: ["Your laugh is my favourite sound", "You understand me without a word", "You are the first one there when life gets hard"],
   letter: LETTER_TEMPLATES.hing("Ayesha"),
 };

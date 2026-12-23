@@ -6,7 +6,7 @@ import { useLater } from "@/components/wish/hooks";
 import { HEART_PATH, type SceneProps } from "@/components/wish/scenes/types";
 import styles from "@/components/wish/wish.module.css";
 
-const HINT = "Teer neeche kheecho aur chhodo, ya bas tap karo";
+const HINT = "Pull the arrow down and let go, or just tap";
 
 /** How far the string comes back at most, and how far counts as a pull rather than a tap. */
 const MAX_PULL = 90;
@@ -305,8 +305,8 @@ export default function OpeningScene({
 
   return (
     <div className={styles.scene}>
-      <p className={styles.kick}>{wish.to.trim() || "Tum"}, tumhare liye</p>
-      <h2>Ek teer, seedha dil pe</h2>
+      <p className={styles.kick}>{wish.to.trim() || "Hey"}, this is for you</p>
+      <h2>Aim for the heart</h2>
 
       <svg
         ref={svgRef}
@@ -314,7 +314,7 @@ export default function OpeningScene({
         viewBox="0 0 300 460"
         role="button"
         tabIndex={0}
-        aria-label="Teer kheecho aur chhodo"
+        aria-label="Pull the arrow and let go"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -379,13 +379,13 @@ export default function OpeningScene({
 
       {locked && unlockAt !== null ? (
         <div className={styles.countdown}>
-          Ye {unlockAt.toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" })} raat 12
-          baje{inIndia ? "" : " (India time)"} khulega
+          Opens at 12 midnight{inIndia ? "" : " (India time)"}, as{" "}
+          {unlockAt.toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" })} begins
           <b role="timer">
             {hours}h {minutes}m {seconds}s
           </b>
           <button type="button" className={styles.peek} onClick={peek}>
-            Ruk nahi sakte? Abhi dekh lo
+            Can&apos;t wait? Take a peek
           </button>
         </div>
       ) : null}

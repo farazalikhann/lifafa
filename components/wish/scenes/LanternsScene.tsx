@@ -51,12 +51,12 @@ export default function LanternsScene({ wish, theme, next }: SceneProps): ReactE
 
   return (
     <div className={styles.scene}>
-      <p className={styles.kick}>{wish.from.trim() || "Koi apna"} ki taraf se</p>
-      <h2>Tum khaas kyun ho</h2>
+      <p className={styles.kick}>From {wish.from.trim() || "someone special"}</p>
+      <h2>Why you are special</h2>
 
       <div className={styles.reason} aria-live="polite">
         {/* A new span for each reason, so each one rises in. */}
-        <span key={shown ?? "start"}>{shown === null ? "Ek lantern chhodo" : reasons[shown]}</span>
+        <span key={shown ?? "start"}>{shown === null ? "Let a lantern go" : reasons[shown]}</span>
       </div>
 
       <div className={styles.lanterns}>
@@ -79,7 +79,7 @@ export default function LanternsScene({ wish, theme, next }: SceneProps): ReactE
 
       {ready ? (
         <button ref={goRef} type="button" className={styles.go} onClick={next}>
-          Aage chalo
+          Continue
         </button>
       ) : null}
     </div>

@@ -11,8 +11,8 @@ import { WISH_THEMES } from "@/lib/wish/wish";
 
 export const dynamic = "force-dynamic";
 
-const TITLE = "Tumhare liye ek lifafa hai";
-const DESCRIPTION = "Kisi ne tumhare liye ek birthday wish banayi hai.";
+const TITLE = "A lifafa is waiting for you";
+const DESCRIPTION = "Someone made a birthday wish just for you.";
 
 /*
   The same words and picture for every wish, and nothing of it: a link pasted
@@ -63,14 +63,14 @@ function NotReady(): ReactElement {
   return (
     <main
       className={`${styles.player} ${styles.notReady}`}
-      lang="hi-Latn"
+      lang="en"
       style={{ "--pb": theme.pb, "--pb2": theme.pb2, "--pi": theme.pi, "--pa": theme.pa, "--ps": theme.ps } as CSSProperties}
     >
       <svg className={styles.notReadyHeart} viewBox="100 30 100 90" aria-hidden="true">
         <path d={HEART_PATH} fill={theme.pa} />
       </svg>
-      <h1>Ye lifafa abhi tayyar nahi hai</h1>
-      <p>Jisne ise banaya hai, unhone abhi share nahi kiya. Thodi der baad dobara kholna.</p>
+      <h1>This lifafa is not ready yet</h1>
+      <p>The person who made it has not shared it yet. Please open this link again in a little while.</p>
     </main>
   );
 }
@@ -106,7 +106,7 @@ export default async function WishLinkPage({ params }: { params: Promise<{ code:
       wish={wish}
       closeHref={`/wishes/${view.wish.id}`}
       createHref={null}
-      notice="Preview, abhi share nahi hua"
+      notice="Preview, not shared yet"
       reply={{ kind: "preview" }}
     />
   ) : (

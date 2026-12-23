@@ -338,9 +338,9 @@ export type ClarityEventName =
   | "wish_saved"
   /*
     Paying for and sharing a saved wish, on its page (/wishes/<id>):
-    "Pay Rs 149 aur share karo" pressed (components/wish/editor/WishPayBox.tsx),
+    "Pay Rs 149 and share" pressed (components/wish/editor/WishPayBox.tsx),
     the page showing the wish paid after a payment from that tab
-    (WishOwnerView.tsx), and "Copy link" or "WhatsApp pe bhejo" pressed, the
+    (WishOwnerView.tsx), and "Copy link" or "Send on WhatsApp" pressed, the
     session's wish_share_via tag saying which (WishShareBox.tsx).
   */
   | "wish_pay_click"

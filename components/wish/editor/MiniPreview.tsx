@@ -20,14 +20,14 @@ export default function MiniPreview({
   const t = WISH_THEMES[theme];
 
   return (
-    <div className={styles.phone} role="img" aria-label="Small preview" lang="hi-Latn">
+    <div className={styles.phone} role="img" aria-label="Small preview">
       <div
         className={styles.scr}
         style={{ "--pb": t.pb, "--pb2": t.pb2, "--pi": t.pi, "--pa": t.pa, "--ps": t.ps } as CSSProperties}
         data-clarity-mask="true"
       >
-        <p className={styles.k}>{to.trim() || "Unka naam"}, tumhare liye</p>
-        <h3>Ek teer, seedha dil pe</h3>
+        <p className={styles.k}>{to.trim() || "Their name"}, this is for you</p>
+        <h3>Aim for the heart</h3>
         <svg viewBox="0 0 300 460" aria-hidden="true">
           <circle cx="150" cy="76" r="62" fill="none" stroke={t.ps} strokeOpacity=".22" strokeWidth="2" />
           <circle cx="150" cy="76" r="42" fill="none" stroke={t.ps} strokeOpacity=".35" strokeWidth="2" />

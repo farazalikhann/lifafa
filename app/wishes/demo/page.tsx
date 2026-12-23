@@ -60,8 +60,8 @@ export async function generateViewport({ searchParams }: { searchParams: Promise
  *
  * Under the player, always in view, "Make yours for Rs 149" to the editor: a
  * row of the player's own column (WishPlayer's footer), so it covers none of
- * its buttons. The finale's "Apna lifafa banao" goes there too, and "Band
- * karo" back to /wishes. ViewContent for the ads (birthday_wish).
+ * its buttons. The finale's "Make your own" goes there too, and "Close"
+ * back to /wishes. ViewContent for the ads (birthday_wish).
  */
 export default async function WishDemoPage({ searchParams }: { searchParams: Promise<Query> }): Promise<ReactElement> {
   return (

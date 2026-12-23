@@ -7,12 +7,12 @@ import styles from "@/components/wish/wish.module.css";
 import { WISH_REACTIONS, WISH_REPLY_MAX, type WishReactionKey, type WishReplyMode } from "@/lib/wish/replies";
 import { sendWishReply } from "@/lib/wish/replyActions";
 
-const NOT_SAVED = "Abhi bhej nahi paye. Internet check karke dobara try karo.";
+const NOT_SAVED = "Could not send. Check your internet and try again.";
 
 /**
  * Scene 6: happy birthday (the player adds the confetti), and a way to answer: a reaction or
  * a few words back. What happens to the answer is the page's choice (reply, lib/wish/replies.ts):
- * on a paid /w/<code> it is saved and its maker told, with "Bhej diya!" once it is; the demo
+ * on a paid /w/<code> it is saved and its maker told, with "Sent!" once it is; the demo
  * and the maker's previews only say what would happen.
  */
 export default function FinaleScene({
@@ -21,9 +21,9 @@ export default function FinaleScene({
   createHref,
   reply,
 }: SceneProps & {
-  /** "Phir se dekho": the wish again from the start. */
+  /** "Watch again": the wish again from the start. */
   onReplay: () => void;
-  /** "Apna lifafa banao": where a visitor makes their own; null leaves it out. */
+  /** "Make your own": where a visitor makes their own; null leaves it out. */
   createHref: string | null;
   reply: WishReplyMode;
 }): ReactElement {
@@ -42,11 +42,11 @@ export default function FinaleScene({
   const note = (): string => {
     switch (reply.kind) {
       case "demo":
-        return `Asli lifafe mein ye jawab ${from || "banane wale"} ko milta hai. Abhi demo hai.`;
+        return `This is a demo. On a real wish, your reply reaches ${from || "the person who made it"}.`;
       case "own":
-        return "Ye tumhara apna lifafa hai, isliye jawab save nahi hua.";
+        return "This is your own wish, so the reply was not saved.";
       default:
-        return "Ye sirf preview hai, jawab kahin nahi gaya.";
+        return "This is only a preview, so the reply was not sent.";
     }
   };
 
@@ -58,12 +58,12 @@ export default function FinaleScene({
 
     busy.current = true;
     setSending(true);
-    setStatus("Bhej rahe hain...");
+    setStatus("Sending...");
 
     try {
       const result = await sendWishReply(reply.code, picked, message);
 
-      setStatus(result.ok ? (from ? `Bhej diya! ${from} ko mil jayega` : "Bhej diya! Unhe mil jayega") : result.error);
+      setStatus(result.ok ? (from ? `Sent! ${from} will see it` : "Sent! They will see it") : result.error);
       return result.ok;
     } catch {
       setStatus(NOT_SAVED);
@@ -118,9 +118,9 @@ export default function FinaleScene({
 
   return (
     <div className={`${styles.scene} ${styles.finale}`}>
-      <p className={styles.kick}>{wish.age !== null ? `${wish.age} saal mubarak` : "Aaj tumhara din hai"}</p>
-      <h1>Happy Birthday, {wish.to.trim() || "Tum"}</h1>
-      <p className={styles.from}>Ye lifafa {from || "Koi apna"} ne sirf tumhare liye banaya</p>
+      <p className={styles.kick}>{wish.age !== null ? `${wish.age} ${wish.age === 1 ? "year" : "years"} of you` : "Today is your day"}</p>
+      <h1>Happy Birthday{wish.to.trim() ? `, ${wish.to.trim()}` : " to you"}</h1>
+      <p className={styles.from}>{from || "Someone special"} made this lifafa just for you</p>
 
       <div className={styles.reactions} role="group" aria-label="Reaction">
         {WISH_REACTIONS.map(({ key, label }) => (
@@ -134,12 +134,12 @@ export default function FinaleScene({
         <input
           value={words}
           maxLength={WISH_REPLY_MAX}
-          placeholder={`${from || "Koi apna"} ko jawab likho`}
-          aria-label="Jawab"
+          placeholder={`Write back to ${from || "them"}`}
+          aria-label="Your reply"
           onChange={(event) => setWords(event.target.value)}
         />
         <button type="submit" disabled={sending}>
-          Bhejo
+          Send
         </button>
       </form>
 
@@ -149,11 +149,11 @@ export default function FinaleScene({
 
       <div className={styles.row}>
         <button type="button" onClick={onReplay}>
-          Phir se dekho
+          Watch again
         </button>
         {createHref !== null ? (
           <Link href={createHref} prefetch={false}>
-            Apna lifafa banao
+            Make your own
           </Link>
         ) : null}
       </div>

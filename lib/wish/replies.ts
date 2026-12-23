@@ -9,8 +9,8 @@
 
 /** The finale's buttons, in order: the key is what is stored, the label is what the birthday person tapped. */
 export const WISH_REACTIONS = [
-  { key: "dil_khush", label: "Dil khush ho gaya" },
-  { key: "rula_diya", label: "Rula diya yaar" },
+  { key: "dil_khush", label: "Made my day" },
+  { key: "rula_diya", label: "You made me cry" },
   { key: "best_gift", label: "Best gift ever" },
 ] as const;
 

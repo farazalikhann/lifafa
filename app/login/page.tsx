@@ -159,11 +159,11 @@ export default async function LoginPage({
           <h1 className="font-[family-name:var(--font-display)] text-[2rem] leading-[1.15] font-semibold tracking-[-0.02em] text-balance text-[var(--lifafa-cream)]">
             {forWish === "save" ? "Sign in to save your wish" : forWish === "view" ? "Sign in to see your wish" : "Sign in to Lifafa"}
           </h1>
-          <p className="mt-3 text-sm leading-relaxed text-[var(--lifafa-muted)]" lang={forWish === null ? undefined : "hi-Latn"}>
+          <p className="mt-3 text-sm leading-relaxed text-[var(--lifafa-muted)]">
             {forWish === "save"
-              ? "Tumhari birthday wish isi browser mein rakhi hai. Sign in ke baad editor pe wapas aaoge aur wo save ho jayegi."
+              ? "Your birthday wish is kept in this browser. After you sign in, you come back to the editor and it is saved."
               : forWish === "view"
-                ? "Apni birthday wish dekhne aur badalne ke liye sign in karo."
+                ? "Sign in to see and edit your birthday wish."
                 : "Your invitations, your guest list, and every reply as it arrives."}
           </p>
 

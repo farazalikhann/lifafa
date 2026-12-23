@@ -31,14 +31,14 @@ const DEMO_HREF = "/wishes/demo";
 const LINK =
   "font-semibold text-[var(--paper-emerald)] underline decoration-[var(--paper-gold)] underline-offset-4 hover:decoration-[var(--paper-emerald)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--paper-emerald)]";
 
-/** One of the wish's screens, photographed from /wishes/demo at 360 px (public/wishes/landing/). */
+/** One of the wish's screens, photographed from /wishes/demo at 360 px (public/wishes/landing/). ?v= goes up when one is retaken: a browser keeps them a week. */
 interface Screen {
   src: string;
   width: number;
   height: number;
 }
 
-const OPENING: Screen = { src: "/wishes/landing/opening.webp", width: 540, height: 1080 };
+const OPENING: Screen = { src: "/wishes/landing/opening.webp?v=2", width: 540, height: 1080 };
 
 /**
  * A screen of the wish in a phone's frame. Its box keeps the screen's shape
@@ -192,31 +192,31 @@ const SCENES: readonly { title: string; copy: string; screen: Screen; alt: strin
   {
     title: "Candles to blow out",
     copy: "A cake with five candles. Each tap on a flame blows one out.",
-    screen: { src: "/wishes/landing/candles.webp", width: 420, height: 840 },
+    screen: { src: "/wishes/landing/candles.webp?v=2", width: 420, height: 840 },
     alt: "A birthday cake with five lit candles",
   },
   {
     title: "Memory stars",
     copy: "A star for each of your photos. Each one opens as a polaroid with your caption.",
-    screen: { src: "/wishes/landing/memories.webp", width: 420, height: 840 },
+    screen: { src: "/wishes/landing/memories.webp?v=2", width: 420, height: 840 },
     alt: "A photo opened from a star, as a polaroid with a caption",
   },
   {
     title: "Lanterns",
     copy: "A lantern for each reason they matter to you. Let one go and its reason appears.",
-    screen: { src: "/wishes/landing/lanterns.webp", width: 420, height: 840 },
+    screen: { src: "/wishes/landing/lanterns.webp?v=2", width: 420, height: 840 },
     alt: "A lantern rising, with a reason written under the heading",
   },
   {
     title: "Your letter",
     copy: "An envelope with a wax seal. It opens and your letter writes itself out.",
-    screen: { src: "/wishes/landing/letter.webp", width: 420, height: 840 },
+    screen: { src: "/wishes/landing/letter.webp?v=2", width: 420, height: 840 },
     alt: "A handwritten birthday letter",
   },
   {
     title: "The finale",
     copy: "Happy Birthday with confetti, where they can choose a reaction or write you a reply.",
-    screen: { src: "/wishes/landing/finale.webp", width: 420, height: 840 },
+    screen: { src: "/wishes/landing/finale.webp?v=2", width: 420, height: 840 },
     alt: "Happy Birthday with confetti, reaction buttons and a reply box",
   },
 ];

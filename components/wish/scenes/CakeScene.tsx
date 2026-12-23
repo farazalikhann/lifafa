@@ -31,8 +31,8 @@ export default function CakeScene({ theme, next }: SceneProps): ReactElement {
 
   return (
     <div className={styles.scene}>
-      <p className={styles.kick}>Pehle wish maango</p>
-      <h2>Candles bujhao</h2>
+      <p className={styles.kick}>First, make a wish</p>
+      <h2>Blow out the candles</h2>
 
       <svg className={styles.cake} viewBox="0 0 300 260" role="group" aria-label="Cake">
         <ellipse cx="150" cy="238" rx="128" ry="16" fill="#0004" />
@@ -79,11 +79,11 @@ export default function CakeScene({ theme, next }: SceneProps): ReactElement {
       </svg>
 
       <p className={styles.hint} aria-live="polite">
-        {done ? "Ho gaya! Ab ye wish zaroor poori hogi" : "Har flame pe tap karo"}
+        {done ? "All out! Now it has to come true" : "Tap each flame"}
       </p>
       {done ? (
         <button ref={goRef} type="button" className={styles.go} onClick={next}>
-          Wish poori hogi, aage chalo
+          I made my wish, continue
         </button>
       ) : null}
     </div>

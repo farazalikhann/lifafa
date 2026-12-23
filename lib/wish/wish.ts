@@ -53,9 +53,9 @@ export interface WishTheme {
 }
 
 export const WISH_THEMES: Readonly<Record<WishThemeId, WishTheme>> = {
-  gulab: { name: "Gulabi raat", pb: "#2b0a17", pb2: "#5a1430", pi: "#fff1f4", pa: "#ff7a9c", ps: "#ffc2d1" },
-  samundar: { name: "Samundar", pb: "#061f33", pb2: "#10456b", pi: "#eef8ff", pa: "#ff8a65", ps: "#ffd3c2" },
-  shaam: { name: "Shaam", pb: "#2a1205", pb2: "#6a2c0e", pi: "#fff5ea", pa: "#ffb15c", ps: "#ffe0b8" },
+  gulab: { name: "Rose night", pb: "#2b0a17", pb2: "#5a1430", pi: "#fff1f4", pa: "#ff7a9c", ps: "#ffc2d1" },
+  samundar: { name: "Ocean", pb: "#061f33", pb2: "#10456b", pi: "#eef8ff", pa: "#ff8a65", ps: "#ffd3c2" },
+  shaam: { name: "Sunset", pb: "#2a1205", pb2: "#6a2c0e", pi: "#fff5ea", pa: "#ffb15c", ps: "#ffe0b8" },
 };
 
 export interface WishMusic {
@@ -75,9 +75,9 @@ export interface WishMusic {
 
 /** Three moods, played in the browser by Web Audio (components/wish/music.ts): no audio files. */
 export const WISH_MUSIC: Readonly<Record<WishMusicId, WishMusic>> = {
-  lori: { name: "Music box", description: "Dheema, pyaara", bpm: 84, wave: "sine", up: 12, vol: 0.09, pattern: [0, 1, 2, 3, 2, 1, 0, 2] },
-  masti: { name: "Masti", description: "Khushi wala, tez", bpm: 126, wave: "triangle", up: 0, vol: 0.1, pattern: [0, 2, 1, 3, 0, 2, 3, 1] },
-  sukoon: { name: "Sukoon", description: "Shaant, lambi dhun", bpm: 66, wave: "sine", up: 0, vol: 0.05, pad: true, pattern: [0, 2, 1, 3, 2, 0, 3, 1] },
+  lori: { name: "Music box", description: "Soft and sweet", bpm: 84, wave: "sine", up: 12, vol: 0.09, pattern: [0, 1, 2, 3, 2, 1, 0, 2] },
+  masti: { name: "Party", description: "Happy and upbeat", bpm: 126, wave: "triangle", up: 0, vol: 0.1, pattern: [0, 2, 1, 3, 0, 2, 3, 1] },
+  sukoon: { name: "Calm", description: "Slow and peaceful", bpm: 66, wave: "sine", up: 0, vol: 0.05, pad: true, pattern: [0, 2, 1, 3, 2, 0, 3, 1] },
 };
 
 export const WISH_THEME_IDS = Object.keys(WISH_THEMES) as WishThemeId[];
@@ -96,16 +96,16 @@ export const WISH_LIMITS = {
   photoSide: 900,
 } as const;
 
-/** The editor's "Idea do": a reason to start from, one not already used. */
+/** The editor's "Suggest": a reason to start from, one not already used. */
 export const WISH_REASON_IDEAS: readonly string[] = [
-  "Tumhari hansi sabse pyaari hai",
-  "Bina kahe sab samajh jaate ho",
-  "Mushkil mein sabse pehle tum aate ho",
-  "Tumhare saath chai ka swaad alag hai",
-  "Tum mujhe behtar insaan banate ho",
-  "Tumhari bakwaas sunne mein bhi maza aata hai",
-  "Tumhare saath chup rehna bhi achha lagta hai",
-  "Tum mera sabse safe jagah ho",
+  "Your laugh is my favourite sound",
+  "You understand me without a word",
+  "You are the first one there when life gets hard",
+  "Chai tastes better with you",
+  "You make me a better person",
+  "I even enjoy your nonsense",
+  "Even silence feels good with you",
+  "You are my safest place",
 ];
 
 export type LetterTemplateId = "hing" | "eng" | "shayari";

@@ -34,15 +34,15 @@ import { currentMakerId, wishByCode } from "@/lib/wish/server";
  * on its way, and never more than one every 10 minutes for a wish
  * (lib/wish/replyEmail.ts).
  *
- * The words it answers with are the birthday person's, so they are Hinglish
- * like the rest of their page.
+ * The words it answers with are the birthday person's, in English like the
+ * rest of their page.
  */
 
-const NOT_SAVED = "Abhi bhej nahi paye. Internet check karke dobara try karo.";
-const NOT_OPEN = "Ye lifafa abhi jawab nahi le sakta.";
-const TOO_MANY = "Bahut saare jawab aa gaye. Thodi der baad bhejo.";
-const OWN = "Ye tumhara apna lifafa hai, isliye jawab save nahi hua.";
-const EMPTY = "Pehle kuch likho ya ek reaction chuno.";
+const NOT_SAVED = "Could not send. Check your internet and try again.";
+const NOT_OPEN = "This wish cannot take replies yet.";
+const TOO_MANY = "Too many replies just now. Please try again in a little while.";
+const OWN = "This is your own wish, so the reply was not saved.";
+const EMPTY = "Write something or pick a reaction first.";
 
 /** Line breaks and other control characters become spaces: the reply box is one line. */
 function readMessage(value: unknown): string | null | undefined {

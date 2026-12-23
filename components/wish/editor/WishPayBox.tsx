@@ -216,7 +216,7 @@ export default function WishPayBox({
           <p className={styles.price}>
             <b>{price}</b>
             {applied === null ? null : <s>{wishRs(pricePaise)}</s>}
-            <span lang="hi-Latn">ek baar, aur kuch nahi lagega</span>
+            <span>one-time, nothing more to pay</span>
           </p>
 
           <form className={styles.coupon} onSubmit={(event) => void apply(event)}>
@@ -297,16 +297,16 @@ export default function WishPayBox({
       </button>
 
       {decided ? null : (
-        <p className={styles.fine} lang="hi-Latn">
-          Payment Razorpay se hota hai: UPI, card ya net banking. Pay karke tum{" "}
+        <p className={styles.fine}>
+          Payment is through Razorpay: UPI, card or net banking. By paying you agree to the{" "}
           <Link href="/terms" prefetch={false}>
             Terms
           </Link>{" "}
-          aur{" "}
+          and{" "}
           <Link href="/refunds" prefetch={false}>
             Refund policy
-          </Link>{" "}
-          maante ho.
+          </Link>
+          .
         </p>
       )}
 

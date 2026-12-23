@@ -6,12 +6,12 @@ import { clarityEvent, claritySet } from "@/lib/clarity";
 
 /** The message the birthday person receives, with the link at its end. No emoji. */
 export function wishShareText(link: string): string {
-  return `Tumhare liye ek lifafa hai. Kholo: ${link}`;
+  return `A lifafa is waiting for you. Open it: ${link}`;
 }
 
 /**
- * The share box on a paid wish's page: its link, "Copy link", and "WhatsApp
- * pe bhejo" with the message ready. Clarity's wish_share_click on either, the
+ * The share box on a paid wish's page: its link, "Copy link", and "Send on
+ * WhatsApp" with the message ready. Clarity's wish_share_click on either, the
  * session's wish_share_via tag saying which.
  */
 export default function WishShareBox({ link }: { link: string }): ReactElement {

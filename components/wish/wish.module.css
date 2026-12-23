@@ -130,7 +130,7 @@
   text-decoration: none;
 }
 
-/* "Preview, abhi share nahi hua": the owner looking at a wish not yet shared. */
+/* "Preview, not shared yet": the owner looking at a wish not yet shared. */
 .notice {
   position: relative;
   z-index: 4;
@@ -178,7 +178,7 @@
   text-decoration: none;
 }
 
-/* /w/<code> for anyone but its maker before it is shared: "Ye lifafa abhi tayyar nahi hai". */
+/* /w/<code> for anyone but its maker before it is shared: "This lifafa is not ready yet". */
 .notReady {
   align-items: center;
   justify-content: center;
