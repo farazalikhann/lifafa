@@ -106,6 +106,7 @@ export default function WishPlayer({
   const music = useRef<WishMusicPlayer | null>(null);
   const musicStarted = useRef(false);
   const stageRef = useRef<HTMLDivElement>(null);
+  const photosHeld = useRef<HTMLImageElement[]>([]);
   const scene: WishSceneId = scenes[Math.min(index, scenes.length - 1)];
   const confettiColours = useMemo(() => [theme.pa, theme.ps, "#ffffff", "#ffcf5c"], [theme.pa, theme.ps]);
 
@@ -138,6 +139,26 @@ export default function WishPlayer({
       window.clearTimeout(timeout);
     };
   }, []);
+
+  /*
+    The photos, fetched while the candles are being blown out, so a star opens
+    onto its picture and not an empty frame. Never before the arrow: a page
+    still counting down asks for none of them. Held here, so the browser keeps
+    them until the polaroids are drawn.
+  */
+  const pastOpening = index > 0;
+
+  useEffect(() => {
+    if (pastOpening && photosHeld.current.length === 0) {
+      photosHeld.current = wish.photos.map((photo) => {
+        const image = new Image();
+
+        image.decoding = "async";
+        image.src = photo.src;
+        return image;
+      });
+    }
+  }, [pastOpening, wish.photos]);
 
   useEffect(() => {
     if (reduced) {
