@@ -104,6 +104,8 @@ export const foldLightArt = lightFilmArt(FOLD_LIGHT_FILM, {
   plaque: "rgba(255, 251, 240, 0.9)",
   plaqueEdge: "#C2913A",
   plaqueInk: "#80560F",
+  /* The top of the medallion's rim: y 504 of the poster's 1280. The words end above it on every phone. */
+  headFloor: 0.3935,
 });
 
 export const foldLightTiming = lightFilmTiming(FOLD_LIGHT_FILM);

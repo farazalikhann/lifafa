@@ -90,6 +90,8 @@ export const envelopeLightArt = lightFilmArt(ENVELOPE_LIGHT_FILM, {
   plaque: "rgba(255, 251, 240, 0.9)",
   plaqueEdge: "#C2913A",
   plaqueInk: "#80560F",
+  /* Under two lines of names the flap's paisleys have closed in, and the line would lie on them. */
+  wordsLine: "one-line",
 });
 
 export const envelopeLightTiming = lightFilmTiming(ENVELOPE_LIGHT_FILM);

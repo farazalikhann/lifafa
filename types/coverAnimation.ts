@@ -114,10 +114,19 @@ export interface CoverArt {
   wordsWidth?: string;
   /**
    * False for artwork with room at its head for "You are invited" and the
-   * names and no more: the line that follows them is left off. Absent, the
-   * line is set.
+   * names and no more: the line that follows them is left off. "one-line"
+   * leaves it off only where the names take two lines, for artwork that closes
+   * in below them, like the envelope's flap. Absent, the line is set.
    */
-  wordsLine?: boolean;
+  wordsLine?: boolean | "one-line";
+  /**
+   * How far down the film the words at the head may reach, as a share of its
+   * height: the top of the artwork's own centrepiece. On a screen where they
+   * would run past it the shell leaves off their line, moves them up and sets
+   * them smaller, in that order, until they end above it. Absent, they are
+   * set as they are.
+   */
+  headFloor?: number;
   /**
    * False for a cover whose card says "You are invited" itself as the cover
    * hands over to it: the shell's heading over the closed cover, and the

@@ -254,8 +254,8 @@ const PRESETS: readonly Preset[] = [
       leaves: false,
       petals: "open",
       petalFlower: "cherryBlossom",
-      /* A red rose opening, for a look made of roses. */
-      coverAnimation: "rose-bloom",
+      /* The cream envelope, the couple's initials on its wax seal; the roses are on the card inside. */
+      coverAnimation: "envelope-seal",
       /* Strung lights at the head, as at a nikah; the lanterns are Midnight Lantern's. */
       ornaments: ["hangingLights"],
       calligraphy: "bismillah",

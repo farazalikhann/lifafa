@@ -53,6 +53,24 @@ const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
  */
 const UNMOUNT_GRACE_MS = 80;
 
+/** The air between the words at the head and the artwork's centrepiece. */
+const HEAD_AIR_PX = 6;
+
+/**
+ * How the words at the head are fitted above a centrepiece, in the order
+ * tried: their line shown or not, their share of the space above them, and
+ * their size. See `headFloor` on CoverArt.
+ */
+const HEAD_FITS = [
+  ["block", "1", "1"],
+  ["none", "1", "1"],
+  ["none", "0.4", "1"],
+  ["none", "0.25", "0.92"],
+  ["none", "0.25", "0.84"],
+  ["none", "0.15", "0.76"],
+  ["none", "0.1", "0.68"],
+] as const;
+
 /**
  * How quickly the names and the prompt leave once the guest has tapped.
  *
@@ -778,6 +796,73 @@ export default function CoverShell({
   const layerRef = useRef<HTMLDivElement>(null);
   const wordsRef = useRef<HTMLSpanElement>(null);
   const [wordsHeight, setWordsHeight] = useState<number | null>(null);
+  /** Whether the names at the head take more than one line, for artwork that then has no room for the line under them (`wordsLine`). */
+  const headNamesRef = useRef<HTMLParagraphElement>(null);
+  const [headNamesWrap, setHeadNamesWrap] = useState(false);
+  const lineByNames = art?.wordsLine === "one-line";
+
+  useLayoutEffect(() => {
+    const names = headNamesRef.current;
+
+    if (!lineByNames || names === null || typeof ResizeObserver !== "function") {
+      return;
+    }
+
+    const measure = (): void => {
+      const line = Number.parseFloat(window.getComputedStyle(names).lineHeight);
+      setHeadNamesWrap(line > 0 && names.clientHeight > line * 1.5);
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(names);
+
+    return () => observer.disconnect();
+  }, [lineByNames, title]);
+
+  /*
+    The words at the head, kept above the artwork's centrepiece (CoverArt
+    `headFloor`). Measured on the screen itself: a phone's browser with its
+    own bars, a language switch and two lines of names can leave too little
+    room, and the second name used to lie on the medallion. Each fit is
+    tried in turn and the first that ends above the line is kept. The
+    properties are the block's own, so React never writes over them.
+  */
+  const headRef = useRef<HTMLDivElement>(null);
+  const headFloor = art?.headFloor;
+
+  useLayoutEffect(() => {
+    const layer = layerRef.current;
+    const head = headRef.current;
+
+    if (headFloor === undefined || layer === null || head === null || typeof ResizeObserver !== "function") {
+      return;
+    }
+
+    const fit = (): void => {
+      const { clientWidth: width, clientHeight: height } = layer;
+      /* The film covers the screen from its middle, 9:16: see LightFilmCover. */
+      const film = Math.max(width * (16 / 9), height);
+      const floor = (height - film) / 2 + film * headFloor - HEAD_AIR_PX;
+
+      for (const [line, gap, size] of HEAD_FITS) {
+        head.style.setProperty("--head-line", line);
+        head.style.setProperty("--head-gap", gap);
+        head.style.setProperty("--head-size", size);
+
+        if (head.offsetTop + head.offsetHeight <= floor) {
+          return;
+        }
+      }
+    };
+
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(layer);
+    observer.observe(head);
+
+    return () => observer.disconnect();
+  }, [headFloor, title, topClearance]);
 
   useLayoutEffect(() => {
     const layer = layerRef.current;
@@ -1309,6 +1394,7 @@ export default function CoverShell({
           */}
           {art?.invite !== false ? (
           <div
+            ref={headRef}
             data-cover-invite=""
             className="pointer-events-none absolute inset-x-0 z-10 mx-auto flex flex-col items-center gap-2 px-7 text-center motion-reduce:transition-none"
             style={{
@@ -1319,7 +1405,7 @@ export default function CoverShell({
               /* At the foot, it stands on the prompt's plaque, which is moved down to make room. */
               ...(wordsAtFoot
                 ? { bottom: "calc(max(3.5vh, 28px) + 3.5rem)" }
-                : { top: "calc(var(--cover-top-h, 0px) + max(5.5vh, 28px))" }),
+                : { top: "calc(var(--cover-top-h, 0px) + max(5.5vh, 28px) * var(--head-gap, 1))" }),
               opacity: reducedMotion || (ready && phase === "closed") ? 1 : 0,
               transform:
                 reducedMotion || (ready && phase === "closed")
@@ -1338,7 +1424,7 @@ export default function CoverShell({
             }}
           >
             <p
-              className="text-[calc(1.75rem*var(--cover-names-scale))] text-[var(--cover-text)] text-balance sm:text-[calc(2.125rem*var(--cover-names-scale))]"
+              className="text-[calc(1.75rem*var(--cover-names-scale)*var(--head-size,1))] text-[var(--cover-text)] text-balance sm:text-[calc(2.125rem*var(--cover-names-scale)*var(--head-size,1))]"
               style={
                 {
                   "--cover-names-scale": String(namesFace.scale),
@@ -1369,8 +1455,9 @@ export default function CoverShell({
             */}
             {title && hasVisual && onPlaque ? (
               <p
+                ref={headNamesRef}
                 data-cover-names=""
-                className="max-w-full text-[calc(1.5rem*var(--cover-names-scale))] text-[var(--cover-text)] wrap-anywhere text-balance sm:text-[calc(1.75rem*var(--cover-names-scale))]"
+                className="max-w-full text-[calc(1.5rem*var(--cover-names-scale)*var(--head-size,1))] text-[var(--cover-text)] wrap-anywhere text-balance sm:text-[calc(1.75rem*var(--cover-names-scale)*var(--head-size,1))]"
                 style={
                   {
                     "--cover-names-scale": String(namesFace.scale),
@@ -1386,9 +1473,9 @@ export default function CoverShell({
               </p>
             ) : null}
             {/* Left off where the artwork has no room for it under the names; see `wordsLine`. */}
-            {art?.wordsLine !== false ? (
+            {art?.wordsLine !== false && !(lineByNames && headNamesWrap) ? (
               <p
-                className="max-w-[19rem] text-[0.875rem] leading-[1.55] text-[var(--cover-muted)] text-balance"
+                className="[display:var(--head-line,block)] max-w-[19rem] text-[0.875rem] leading-[1.55] text-[var(--cover-muted)] text-balance"
                 style={{ fontFamily: fontFamilyOf(pairRoleVar(fontPair, "body"), fontPair.bodyFallback) }}
               >
                 {copy.coverInvite.line}

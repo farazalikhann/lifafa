@@ -16,7 +16,7 @@
  * volume, simply unmutes it then).
  *
  * REFUSED ANYWAY, it waits: the next pointerdown, touchend or keydown
- * anywhere on the page starts it, once, at its normal volume, and until then
+ * anywhere on the page starts it, once, faded in the same way, and until then
  * the button shows it paused, which it is. A press on the music button itself
  * is left to the button.
  *
@@ -28,10 +28,14 @@
  */
 
 /** How long the music takes to come up to its volume once the cover's sound has ended. */
-const FADE_MS = 1500;
+const FADE_MS = 4000;
 const FADE_STEP_MS = 50;
-/* The element's own, full: what the button plays it at. */
-const VOLUME = 1;
+/*
+  Under the card, not over it: at the element's own full volume a song came
+  in as a blast. The button plays it at this too. An iPhone lets no page set
+  it, and plays the song at the phone's own volume.
+*/
+const VOLUME = 0.4;
 
 let music: HTMLAudioElement | null = null;
 let mutedByGuest = false;
@@ -122,8 +126,11 @@ function waitForNextGesture(audio: HTMLAudioElement): void {
     }
 
     audio.muted = false;
-    trySetVolume(audio, VOLUME);
-    void audio.play().catch(() => undefined);
+    trySetVolume(audio, 0);
+    void audio.play().then(
+      () => fadeIn(audio),
+      () => undefined,
+    );
   };
 
   const off = (): void => {
