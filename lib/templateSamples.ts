@@ -315,7 +315,8 @@ export function templateDemoEvent(template: TemplateConfig): StoredEvent {
   const event: StoredEvent = {
     id: code,
     inviteCode: code,
-    config: card.config,
+    /* Opens as a card made today does. */
+    config: { ...card.config, opening: 2 },
     draft: card.draft,
     isPaid: true,
     coverAnimation: card.coverAnimation,

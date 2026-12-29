@@ -105,6 +105,7 @@ const CARD_CONFIG_KEYS = {
   hostTitle: true,
   customCss: true,
   hideCredit: true,
+  opening: true,
   hideClosingParents: true,
   closingFrom: true,
   firstFunctionName: true,
@@ -299,7 +300,8 @@ export async function createEvent(
     storyPhotos: _storyPhotos,
     ...ownConfig
   } = cardConfig;
-  const unpaidConfig: CardConfig = { ...ownConfig, isPaid: false };
+  /* `opening` is this server's to say, whatever arrived: a card made now opens the new way. */
+  const unpaidConfig: CardConfig = { ...ownConfig, opening: 2, isPaid: false };
 
   const {
     data: { user },
@@ -823,6 +825,7 @@ export async function updateEvent(
       hostTitle: existing.card_config.hostTitle,
       customCss: existing.card_config.customCss,
       hideCredit: existing.card_config.hideCredit,
+      opening: existing.card_config.opening,
       hideClosingParents: existing.card_config.hideClosingParents,
       closingFrom: existing.card_config.closingFrom,
       firstFunctionName: existing.card_config.firstFunctionName,

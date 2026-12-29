@@ -519,6 +519,14 @@ export interface CardConfig {
    */
   hideCredit?: boolean;
   /**
+   * Which way the card opens: 2 for the softer music (lib/cardMusic.ts) and
+   * the cover words fitted above the artwork (`headFloor` and "one-line" on
+   * CoverArt). Written by createEvent on every card made from 29 Dec 2026 on,
+   * never by the editor, and carried across a save as stored. Absent on every
+   * card made before, bought or not, and those open exactly as they did.
+   */
+  opening?: 2;
+  /**
    * The families ("one" the first side, "two" the second, as FamilyBlock.key)
    * whose parents the card's closing words leave out, for a family that asked
    * to be named only in Meet the Couple. Read by the template's closing itself,

@@ -462,6 +462,8 @@ export default function InviteExperience({
         pair={names.kind === "pair" ? [names.first, names.second] : undefined}
         fontPairId={config.style.fontPairId}
         language={language}
+        /* Made before 29 Dec 2026: opened as it always was. */
+        opensAsBefore={config.opening !== 2}
         /*
           The cover's drawing keeps clear of the switch above it, and of the
           host's preview banner when there is one (0 for every guest).

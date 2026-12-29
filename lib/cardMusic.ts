@@ -29,6 +29,7 @@
 
 /** How long the music takes to come up to its volume once the cover's sound has ended. */
 const FADE_MS = 4000;
+const FADE_MS_BEFORE = 1500;
 const FADE_STEP_MS = 50;
 /*
   Under the card, not over it: at the element's own full volume a song came
@@ -36,11 +37,23 @@ const FADE_STEP_MS = 50;
   it, and plays the song at the phone's own volume.
 */
 const VOLUME = 0.4;
+/* The element's own, full: how every card made before 29 Dec 2026 plays, and goes on playing. */
+const VOLUME_BEFORE = 1;
 
+let asBefore = false;
 let music: HTMLAudioElement | null = null;
 let mutedByGuest = false;
 let fadeTimer: number | null = null;
 let disarm: (() => void) | null = null;
+
+/** Whether this page's card is one made before the softer music (CardConfig `opening`); told by the cover, before any tap. */
+export function playMusicAsBefore(before: boolean): void {
+  asBefore = before;
+}
+
+function fullVolume(): number {
+  return asBefore ? VOLUME_BEFORE : VOLUME;
+}
 
 function stopFade(): void {
   if (fadeTimer !== null) {
@@ -71,7 +84,7 @@ export function noteGuestChoice(playing: boolean): void {
 
   if (playing && music !== null) {
     music.muted = false;
-    trySetVolume(music, VOLUME);
+    trySetVolume(music, fullVolume());
   }
 }
 
@@ -100,10 +113,12 @@ function fadeIn(audio: HTMLAudioElement): void {
   trySetVolume(audio, 0);
   audio.muted = false;
   const started = performance.now();
+  const fadeMs = asBefore ? FADE_MS_BEFORE : FADE_MS;
+  const volume = fullVolume();
 
   fadeTimer = window.setInterval(() => {
-    const share = Math.min(1, (performance.now() - started) / FADE_MS);
-    trySetVolume(audio, VOLUME * share * share);
+    const share = Math.min(1, (performance.now() - started) / fadeMs);
+    trySetVolume(audio, volume * share * share);
 
     if (share >= 1) {
       stopFade();
@@ -126,6 +141,13 @@ function waitForNextGesture(audio: HTMLAudioElement): void {
     }
 
     audio.muted = false;
+
+    if (asBefore) {
+      trySetVolume(audio, fullVolume());
+      void audio.play().catch(() => undefined);
+      return;
+    }
+
     trySetVolume(audio, 0);
     void audio.play().then(
       () => fadeIn(audio),

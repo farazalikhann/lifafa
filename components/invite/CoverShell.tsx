@@ -18,7 +18,7 @@ import { CoverHoldContext, CoverOpenContext, CoverReadyContext } from "@/hooks/u
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { BurstGateContext, RevealGateContext } from "@/hooks/useRevealGate";
 import { cardCopy } from "@/lib/cardLanguage";
-import { startMusicFromTap } from "@/lib/cardMusic";
+import { playMusicAsBefore, startMusicFromTap } from "@/lib/cardMusic";
 import { COVER_HOLD_ATTRIBUTE, coverHoldReleased, releaseCoverHold, takeCoverHold } from "@/lib/coverHold";
 import { whenCardReady, whenPicturesReady, whenVisible } from "@/lib/cardReady";
 import { getCoverAnimation } from "@/lib/coverAnimations";
@@ -477,6 +477,7 @@ export default function CoverShell({
   fontPairId,
   language,
   topClearance,
+  opensAsBefore = false,
   holdBelow = false,
   renderVisual,
   children,
@@ -526,6 +527,12 @@ export default function CoverShell({
    * whole height above the words, as it always had.
    */
   topClearance?: string;
+  /**
+   * A card made before 29 Dec 2026 (CardConfig `opening`): its cover words are
+   * set as they were and its music plays as it did. Off for the editor's
+   * preview and the samples, which show the card as it is made today.
+   */
+  opensAsBefore?: boolean;
   /**
    * A guest's page: the card's pictures below its first screen are held back
    * until the cover is tapped, or the page is idle once it is drawn. See
@@ -799,7 +806,7 @@ export default function CoverShell({
   /** Whether the names at the head take more than one line, for artwork that then has no room for the line under them (`wordsLine`). */
   const headNamesRef = useRef<HTMLParagraphElement>(null);
   const [headNamesWrap, setHeadNamesWrap] = useState(false);
-  const lineByNames = art?.wordsLine === "one-line";
+  const lineByNames = !opensAsBefore && art?.wordsLine === "one-line";
 
   useLayoutEffect(() => {
     const names = headNamesRef.current;
@@ -829,7 +836,13 @@ export default function CoverShell({
     properties are the block's own, so React never writes over them.
   */
   const headRef = useRef<HTMLDivElement>(null);
-  const headFloor = art?.headFloor;
+  const headFloor = opensAsBefore ? undefined : art?.headFloor;
+
+  useLayoutEffect(() => {
+    playMusicAsBefore(opensAsBefore);
+
+    return () => playMusicAsBefore(false);
+  }, [opensAsBefore]);
 
   useLayoutEffect(() => {
     const layer = layerRef.current;

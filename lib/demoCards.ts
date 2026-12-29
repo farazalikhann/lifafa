@@ -137,6 +137,8 @@ const CONFIG: CardConfig = {
     blessingId: "generalBarakah",
   },
   isPaid: true,
+  /* Opens as a card made today does. */
+  opening: 2,
 };
 
 const COVER: CoverAnimationId = "curtain-reveal";
