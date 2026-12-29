@@ -1,5 +1,7 @@
+import { isOurs } from "@/lib/cardStoryPhotos";
 import { contrastRatio, fitContrast } from "@/lib/contrast";
 import type { Theme } from "@/lib/themes";
+import type { CardConfig } from "@/types/card";
 import type { TraditionId } from "@/types/occasion";
 
 /**
@@ -42,6 +44,40 @@ export const COUPLE_MONOGRAM = "/decor/couple/monogram-frame.webp";
  */
 export function coupleIllustrationOn(value: unknown): boolean {
   return value !== false;
+}
+
+export interface CouplePhoto {
+  src: string;
+  alt: string;
+}
+
+export type CouplePhotos = Partial<Record<CoupleRole, CouplePhoto>>;
+
+/** The couple's own photographs (CardConfig.couplePhotos), safe to draw. Empty on nearly every card. */
+export function couplePhotosOf(config: Pick<CardConfig, "couplePhotos">): CouplePhotos {
+  const stored: unknown = config.couplePhotos;
+
+  if (typeof stored !== "object" || stored === null) {
+    return {};
+  }
+
+  const photos: CouplePhotos = {};
+
+  for (const role of ["groom", "bride"] as const) {
+    const photo = (stored as Record<string, unknown>)[role];
+
+    if (typeof photo !== "object" || photo === null) {
+      continue;
+    }
+
+    const { src, alt } = photo as Record<string, unknown>;
+
+    if (typeof src === "string" && isOurs(src)) {
+      photos[role] = { src, alt: typeof alt === "string" ? alt : "" };
+    }
+  }
+
+  return photos;
 }
 
 export interface CoupleInks {

@@ -568,6 +568,28 @@ export interface CardConfig {
    * site or its own storage serves. Absent on every other card.
    */
   storyPhotos?: readonly CardStoryPhoto[];
+  /**
+   * The couple's own photographs on the two cards of "Meet the Couple", in
+   * place of the drawn figures: each cut out of its background, from the
+   * waist up. Set per card by Lifafa when a host asks, never by the editor,
+   * and carried across a save like `topImage`. Read through couplePhotosOf in
+   * lib/coupleCard.ts, which draws only files this site or its own storage
+   * serves. Absent on every other card, and a person with none keeps the
+   * figure.
+   */
+  couplePhotos?: CardCouplePhotos;
+}
+
+export interface CardCouplePhotos {
+  groom?: CardCouplePhoto;
+  bride?: CardCouplePhoto;
+}
+
+export interface CardCouplePhoto {
+  /** A path under /card-art/, or a public address in this project's Supabase Storage. A transparent WebP or PNG. */
+  src: string;
+  /** Read out in its place. */
+  alt: string;
 }
 
 export interface CardStoryPhoto {

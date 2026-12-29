@@ -21,6 +21,8 @@ import {
   coupleFigure,
   coupleInks,
   type CoupleInks,
+  type CouplePhoto,
+  type CouplePhotos,
   type CoupleRole,
 } from "@/lib/coupleCard";
 import { textRoles, type Theme } from "@/lib/themes";
@@ -50,7 +52,9 @@ import type { OccasionId, TraditionId } from "@/types/occasion";
  * Nothing is inferred from a name.
  *
  * THE FIGURES ARE FIXED: one pair to a tradition, chosen by the card's
- * tradition and by nothing else, and there is no photograph to upload. They
+ * tradition and by nothing else, and there is no photograph to upload (a
+ * couple's own is set per card by Lifafa, CardConfig.couplePhotos, and stands
+ * over the name in the figure's place: cut out, from the waist up). They
  * are seen from behind, on white, and laid on the ivory panel with `multiply`,
  * so the white is the panel. A host who would rather have none switches the
  * illustration off, and each card carries its person's initial in a round
@@ -122,6 +126,7 @@ function CoupleCard({
   role,
   traditionId,
   illustration,
+  photo,
   inks,
   copy,
 }: {
@@ -129,6 +134,8 @@ function CoupleCard({
   role: CoupleRole;
   traditionId: TraditionId;
   illustration: boolean;
+  /** This person's own photograph, or null for the figure. */
+  photo: CouplePhoto | null;
   inks: CoupleInks;
   copy: CardCopy;
 }): ReactElement {
@@ -144,7 +151,20 @@ function CoupleCard({
   const name = person.name ?? "";
   const relation = role === "groom" ? copy.family.sonOf : copy.family.daughterOf;
 
-  const picture = illustration ? (
+  const picture = photo !== null ? (
+    <img
+      src={held ? undefined : photo.src}
+      alt={photo.alt}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      /*
+        A face is met before a name: on every width it stands over the words,
+        large, and its lower edge fades into the panel.
+      */
+      className="h-[64cqw] max-h-[17rem] w-auto max-w-[78cqw] shrink-0 object-contain object-bottom [mask-image:linear-gradient(to_bottom,black_84%,transparent)] select-none"
+    />
+  ) : illustration ? (
     <img
       src={held ? undefined : coupleFigure(traditionId, role)}
       alt=""
@@ -232,7 +252,7 @@ function CoupleCard({
         */}
         <div
           className={`relative flex items-center gap-[4cqw] px-[8cqw] py-[13cqw] @max-[17.5rem]:flex-col ${
-            figureFirst ? "flex-row" : "flex-row-reverse"
+            photo !== null ? "flex-col" : figureFirst ? "flex-row" : "flex-row-reverse"
           }`}
         >
           {picture}
@@ -304,6 +324,7 @@ export default function FamilySection({
   traditionId,
   language,
   illustration,
+  photos,
 }: {
   draft: EventDraft;
   theme: Theme;
@@ -317,6 +338,8 @@ export default function FamilySection({
   language: CardLanguage;
   /** The figures, or with them off the monogram. */
   illustration: boolean;
+  /** The couple's own photographs, drawn in place of either. */
+  photos: CouplePhotos;
 }): ReactElement | null {
   const { ref, isInView } = useInView<HTMLElement>(SECTION_REVEAL_OPTIONS);
 
@@ -364,6 +387,7 @@ export default function FamilySection({
           role="groom"
           traditionId={traditionId}
           illustration={illustration}
+          photo={photos.groom ?? null}
           inks={inks}
           copy={copy}
         />
@@ -387,6 +411,7 @@ export default function FamilySection({
           role="bride"
           traditionId={traditionId}
           illustration={illustration}
+          photo={photos.bride ?? null}
           inks={inks}
           copy={copy}
         />

@@ -24,7 +24,8 @@ const STORAGE_PATH = "/storage/v1/object/public/";
 const POSITION = /^(?:\d{1,3}%|left|center|right|top|bottom)(?: (?:\d{1,3}%|left|center|right|top|bottom))?$/;
 const DEFAULT_POSITION = "center 25%";
 
-function isOurs(src: string): boolean {
+/** Whether an address is one of the two places a card's own photographs are drawn from. */
+export function isOurs(src: string): boolean {
   if (src.includes("..")) {
     return false;
   }

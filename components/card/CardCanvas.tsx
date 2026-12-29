@@ -85,7 +85,7 @@ import {
   INVITED_CUE_HEIGHT,
 } from "@/components/invite/InvitedCue";
 import type { ScratchConfig } from "@/components/card/ScratchPanel";
-import { coupleIllustrationOn } from "@/lib/coupleCard";
+import { coupleIllustrationOn, couplePhotosOf, type CouplePhotos } from "@/lib/coupleCard";
 import {
   venueArt,
   venueIllustrationOf,
@@ -721,8 +721,8 @@ function renderBlock(
   venueScratched: boolean,
   /** The royal scroll the date unrolls on, for a card whose host chose it. */
   scroll: ScrollArt | null,
-  /** Whose dress the couple's figures wear, and whether they are shown at all. */
-  couple: { traditionId: TraditionId; illustration: boolean },
+  /** Whose dress the couple's figures wear, whether they are shown at all, and the couple's own photographs where Lifafa has set them. */
+  couple: { traditionId: TraditionId; illustration: boolean; photos: CouplePhotos },
   /** The painting above the venue's name, for a card whose host chose one. */
   venueIllustration: VenueArt | null,
   /** Whether the countdown carries the calendar button: not when "Save the date" hangs under it with its own. */
@@ -866,6 +866,7 @@ function renderBlock(
           traditionId={couple.traditionId}
           language={language}
           illustration={couple.illustration}
+          photos={couple.photos}
         />
       );
     case "contact":
@@ -2220,6 +2221,7 @@ export default function CardCanvas({
               {
                 traditionId: config.traditionId,
                 illustration: coupleIllustrationOn(config.coupleIllustration),
+                photos: couplePhotosOf(config),
               },
               venueArt(venueIllustrationOf(config.venueIllustration)),
               hasDateScreen,

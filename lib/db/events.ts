@@ -111,6 +111,7 @@ const CARD_CONFIG_KEYS = {
   firstFunctionName: true,
   topGreeting: true,
   storyPhotos: true,
+  couplePhotos: true,
 } as const satisfies Record<keyof CardConfig, true>;
 
 /**
@@ -287,7 +288,7 @@ export async function createEvent(
     payment path is the only thing entitled to say otherwise, and it has not
     run for a row that does not exist yet.
   */
-  /* topImage, hostTitle, customCss, hideCredit, hideClosingParents, closingFrom, firstFunctionName, topGreeting and storyPhotos are Lifafa's to set on a saved card, never a new one's. */
+  /* topImage, hostTitle, customCss, hideCredit, hideClosingParents, closingFrom, firstFunctionName, topGreeting, storyPhotos and couplePhotos are Lifafa's to set on a saved card, never a new one's. */
   const {
     topImage: _topImage,
     hostTitle: _hostTitle,
@@ -298,6 +299,7 @@ export async function createEvent(
     firstFunctionName: _firstFunctionName,
     topGreeting: _topGreeting,
     storyPhotos: _storyPhotos,
+    couplePhotos: _couplePhotos,
     ...ownConfig
   } = cardConfig;
   /* `opening` is this server's to say, whatever arrived: a card made now opens the new way. */
@@ -831,6 +833,7 @@ export async function updateEvent(
       firstFunctionName: existing.card_config.firstFunctionName,
       topGreeting: existing.card_config.topGreeting,
       storyPhotos: existing.card_config.storyPhotos,
+      couplePhotos: existing.card_config.couplePhotos,
       isPaid: existing.is_paid,
     },
     event_draft: patch.draft,
