@@ -13,6 +13,14 @@ export const CODE_LIFETIME_MS = 10 * 60 * 1000;
 /** How long before another code may be asked for. Supabase allows one a minute per address. */
 export const RESEND_COOLDOWN_MS = 60 * 1000;
 
+/**
+ * How long the host looks for the code before the page says what else may be
+ * wrong. A code that arrives does so within seconds; one that does not is
+ * mostly for an inbox with no space left, which the sender hears about only
+ * much later.
+ */
+export const LATE_CODE_MS = 45 * 1000;
+
 /** Wrong codes in a row before the host is asked to send a new one. */
 export const MAX_WRONG_TRIES = 5;
 
@@ -104,6 +112,61 @@ export function sentCode(now: number = Date.now()): SentCode | null {
 /** A plain check that catches typing slips; Supabase has the final word. */
 export function looksLikeEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+/** Endings nobody has, typed for ".com". */
+const WRONG_COM = /\.(?:con|cim|vom|xom|cpm|ocm|cmo|comm|coom)$/;
+
+/**
+ * Slips of the big mail services, each a domain that is not one of theirs.
+ * Listed one by one, not guessed by likeness: mail.com, email.com and
+ * ymail.com are one letter from gmail.com and are real.
+ */
+const DOMAIN_SLIPS: Record<string, string> = {
+  "gmail.co": "gmail.com",
+  "gmail.cm": "gmail.com",
+  "gmail.om": "gmail.com",
+  "gmail.in": "gmail.com",
+  "gmail.co.in": "gmail.com",
+  "gmai.com": "gmail.com",
+  "gmal.com": "gmail.com",
+  "gmil.com": "gmail.com",
+  "gmial.com": "gmail.com",
+  "gmali.com": "gmail.com",
+  "gamil.com": "gmail.com",
+  "gmaill.com": "gmail.com",
+  "gnail.com": "gmail.com",
+  "gmsil.com": "gmail.com",
+  "gmeil.com": "gmail.com",
+  "gimail.com": "gmail.com",
+  "ggmail.com": "gmail.com",
+  "yahoo.co": "yahoo.com",
+  "yaho.com": "yahoo.com",
+  "yahooo.com": "yahoo.com",
+  "hotmail.co": "hotmail.com",
+  "hotmial.com": "hotmail.com",
+  "outlook.co": "outlook.com",
+  "outlok.com": "outlook.com",
+};
+
+/**
+ * The address probably meant by one with a slip after the "@" ("name@gmail.co"),
+ * or null when nothing looks wrong. Only ever a question to the host: they may
+ * keep what they typed.
+ */
+export function emailSuggestion(address: string): string | null {
+  const at = address.lastIndexOf("@");
+
+  if (at < 1) {
+    return null;
+  }
+
+  const typed = address.slice(at + 1);
+  /* A full stop from the phone's double space, or a comma, at the very end. */
+  const ended = typed.replace(/[.,;]+$/, "").replace(WRONG_COM, ".com");
+  const meant = DOMAIN_SLIPS[ended] ?? ended;
+
+  return meant === typed ? null : `${address.slice(0, at)}@${meant}`;
 }
 
 /**

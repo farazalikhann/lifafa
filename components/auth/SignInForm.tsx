@@ -311,7 +311,12 @@ export default function SignInForm({
           <Hint id="signin-google-hint">Fastest. One tap with your Google account.</Hint>
           <Or />
           {emailOpen ? (
-            <EmailCodeForm redirectTo={redirectTo} primary={false} autoFocus />
+            <EmailCodeForm
+              redirectTo={redirectTo}
+              primary={false}
+              autoFocus
+              googleWay={'tap "Continue with Google" above'}
+            />
           ) : (
             <button
               type="button"
@@ -332,7 +337,16 @@ export default function SignInForm({
         </>
       ) : (
         <>
-          <EmailCodeForm redirectTo={redirectTo} primary autoFocus={false} />
+          <EmailCodeForm
+            redirectTo={redirectTo}
+            primary
+            autoFocus={false}
+            googleWay={
+              inApp.platform === "android"
+                ? 'tap "Open in Chrome for Google" below'
+                : 'tap "Open in Safari for Google" below'
+            }
+          />
           <Hint id="signin-email-hint">Works right here. We email you a 6-digit code.</Hint>
           <Or />
           <button

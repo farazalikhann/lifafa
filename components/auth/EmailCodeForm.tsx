@@ -16,9 +16,11 @@ import { clarityEvent, claritySet } from "@/lib/clarity";
 import {
   CODE_FAILURE_MESSAGES,
   CODE_LENGTH,
+  LATE_CODE_MS,
   MAX_WRONG_TRIES,
   RESEND_COOLDOWN_MS,
   codeFrom,
+  emailSuggestion,
   forgetSentCode,
   looksLikeEmail,
   rememberSentCode,
@@ -53,6 +55,11 @@ import {
  * (lib/auth/emailCode.ts), so a host back from their email on a reloaded page
  * lands on the code step again, and is not asked to send a new code, which
  * would make the one they have stop working.
+ *
+ * A code that does not arrive is not an error anyone here hears of in time
+ * (an inbox with no space left is reported an hour later), so the page speaks
+ * first: an address with a slip after the "@" is questioned before a code is
+ * sent, and 45 seconds without a code brings up what else to use.
  */
 
 type Stage = { kind: "email" } | { kind: "code"; email: string; sentAt: number };
@@ -93,6 +100,7 @@ export default function EmailCodeForm({
   redirectTo,
   primary,
   autoFocus,
+  googleWay = null,
 }: {
   /** Where to land after signing in. A path, already validated by the caller. */
   redirectTo: string;
@@ -100,6 +108,8 @@ export default function EmailCodeForm({
   primary: boolean;
   /** Put the cursor in the email field at once (it was opened by a tap). */
   autoFocus: boolean;
+  /** Where Google is on this page, to end "Use a different email, or ..."; null where it is not offered. */
+  googleWay?: string | null;
 }): ReactElement {
   const [stage, setStage] = useState<Stage>({ kind: "email" });
   const [email, setEmail] = useState("");
@@ -107,6 +117,10 @@ export default function EmailCodeForm({
   const [busy, setBusy] = useState<Busy>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** The address probably meant, while the host is asked about it. */
+  const [suggestion, setSuggestion] = useState<string | null>(null);
+  /** The code is late: the page says what may be wrong. Stays until another address is used. */
+  const [late, setLate] = useState(false);
   /** When another code may be asked for. */
   const [resendAt, setResendAt] = useState(0);
   const [now, setNow] = useState(0);
@@ -115,6 +129,7 @@ export default function EmailCodeForm({
   const checking = useRef(false);
   const emailRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
+  const suggestionRef = useRef<HTMLButtonElement>(null);
   const id = useId();
   const emailId = `${id}-email`;
   const codeId = `${id}-code`;
@@ -154,6 +169,30 @@ export default function EmailCodeForm({
       codeRef.current?.focus();
     }
   }, [stage]);
+
+  /* The answer to "Did you mean", which also puts the phone's keyboard away. */
+  useEffect(() => {
+    if (suggestion !== null) {
+      suggestionRef.current?.focus();
+    }
+  }, [suggestion]);
+
+  /* No code entered for a while: it may never arrive. Counted from when it was sent, so also after a reload. */
+  useEffect(() => {
+    if (stage.kind !== "code" || late) {
+      return;
+    }
+
+    const timer = window.setTimeout(
+      () => {
+        setLate(true);
+        clarityEvent("login_email_code_late");
+      },
+      Math.max(0, stage.sentAt + LATE_CODE_MS - Date.now()),
+    );
+
+    return () => window.clearTimeout(timer);
+  }, [stage, late]);
 
   /* The countdown on "Send a new code", ticking only while there is one. */
   useEffect(() => {
@@ -204,6 +243,7 @@ export default function EmailCodeForm({
     }
 
     const address = raw.trim().toLowerCase();
+    setSuggestion(null);
 
     if (!looksLikeEmail(address)) {
       fail("invalid_email");
@@ -390,6 +430,17 @@ export default function EmailCodeForm({
   if (stage.kind === "email") {
     const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
       event.preventDefault();
+      const address = email.trim().toLowerCase();
+      const meant =
+        busy === null && looksLikeEmail(address) ? emailSuggestion(address) : null;
+
+      if (meant !== null) {
+        setProblem(null);
+        setSuggestion(meant);
+        clarityEvent("login_email_suggested");
+        return;
+      }
+
       void send(email, false);
     };
 
@@ -414,6 +465,7 @@ export default function EmailCodeForm({
           onChange={(event) => {
             setEmail(event.target.value);
             setProblem(null);
+            setSuggestion(null);
           }}
           readOnly={busy !== null}
           aria-invalid={problem !== null}
@@ -437,6 +489,40 @@ export default function EmailCodeForm({
           )}
           {busy === "sending" ? "Sending your code…" : "Get a code on email"}
         </button>
+
+        {suggestion !== null ? (
+          <div
+            role="group"
+            aria-labelledby={`${id}-suggestion`}
+            className="mt-3 rounded-xl border border-[var(--lifafa-marigold)]/50 bg-[var(--lifafa-ink-raised)] px-4 py-4"
+          >
+            <p
+              id={`${id}-suggestion`}
+              role="alert"
+              className="text-sm leading-relaxed text-[var(--lifafa-cream)]"
+            >
+              Did you mean <strong className="font-semibold break-all">{suggestion}</strong>?
+            </p>
+            <button
+              ref={suggestionRef}
+              type="button"
+              onClick={() => {
+                setEmail(suggestion);
+                void send(suggestion, false);
+              }}
+              className={`${SECONDARY_SIGNIN_BUTTON} mt-3`}
+            >
+              Yes, send the code there
+            </button>
+            <button
+              type="button"
+              onClick={() => void send(email, false)}
+              className={`${SIGNIN_TEXT_BUTTON} mt-1 max-w-full text-left break-all`}
+            >
+              No, use {email.trim().toLowerCase()}
+            </button>
+          </div>
+        ) : null}
 
         {problemBox}
       </form>
@@ -509,10 +595,26 @@ export default function EmailCodeForm({
 
       {problemBox}
 
-      <p id={helpId} className="mt-3 text-[0.8125rem] leading-snug text-[var(--lifafa-muted)]">
-        The code works for 10 minutes. It comes from Lifafa (login@getlifafa.co.in) and can
-        take a minute to arrive. If you cannot find it, check your Spam or Promotions folder.
-      </p>
+      <div id={helpId} role="status">
+        {late ? (
+          <div className="mt-3 rounded-xl border border-[var(--lifafa-marigold)]/50 bg-[var(--lifafa-ink-raised)] px-4 py-3 text-sm leading-relaxed text-[var(--lifafa-cream)]">
+            <p className="font-semibold">Code not here yet?</p>
+            <ul className="mt-1 list-disc space-y-1 pl-4">
+              <li>Check your Spam and Promotions folders.</li>
+              <li>
+                Your {stage.email.endsWith("@gmail.com") ? "Gmail" : "email"} storage may be full.
+                Then no new email can reach you.
+              </li>
+              <li>Use a different email{googleWay === null ? "" : `, or ${googleWay}`}.</li>
+            </ul>
+          </div>
+        ) : (
+          <p className="mt-3 text-[0.8125rem] leading-snug text-[var(--lifafa-muted)]">
+            The code works for 10 minutes. It comes from Lifafa (login@getlifafa.co.in) and can
+            take a minute to arrive. If you cannot find it, check your Spam or Promotions folder.
+          </p>
+        )}
+      </div>
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4">
         <button
@@ -536,6 +638,7 @@ export default function EmailCodeForm({
             setProblem(null);
             setNotice(null);
             setCode("");
+            setLate(false);
             window.requestAnimationFrame(() => emailRef.current?.focus());
           }}
           disabled={busy !== null}
