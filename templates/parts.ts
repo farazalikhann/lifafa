@@ -71,6 +71,12 @@ const PARTS: Readonly<Record<string, TemplateParts>> = {
     RsvpFrame: dynamic(() => import("@/templates/monisha-ivory/RsvpFrame")),
     Closing: dynamic(() => import("@/templates/monisha-ivory/Closing")),
   },
+  "ivory-ring": {
+    Card: dynamic(() => import("@/templates/ivory-ring/Card")),
+    CoverVisual: dynamic(() => import("@/templates/ivory-ring/Cover")),
+    RsvpFrame: dynamic(() => import("@/templates/ivory-ring/RsvpFrame")),
+    Closing: dynamic(() => import("@/templates/ivory-ring/Closing")),
+  },
 };
 
 const CLASSIC_PARTS: TemplateParts = { Card: ClassicCard };
@@ -148,6 +154,12 @@ const PRELOADS: Readonly<Record<string, () => Promise<unknown>[]>> = {
     import("@/templates/monisha-ivory/Cover"),
     import("@/templates/monisha-ivory/RsvpFrame"),
     import("@/templates/monisha-ivory/Closing"),
+  ],
+  "ivory-ring": () => [
+    import("@/templates/ivory-ring/Card"),
+    import("@/templates/ivory-ring/Cover"),
+    import("@/templates/ivory-ring/RsvpFrame"),
+    import("@/templates/ivory-ring/Closing"),
   ],
 };
 

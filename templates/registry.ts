@@ -10,6 +10,7 @@ import { EMERALD_SHAHI } from "@/templates/emerald-shahi/config";
 import { GULAB_MAHAL } from "@/templates/gulab-mahal/config";
 import { GURDWARA_IVORY } from "@/templates/gurdwara-ivory/config";
 import { IVORY_CHAPEL } from "@/templates/ivory-chapel/config";
+import { IVORY_RING } from "@/templates/ivory-ring/config";
 import { KESRI_ANAND_KARAJ } from "@/templates/kesri-anand-karaj/config";
 import { LOTUS_BLUSH } from "@/templates/lotus-blush/config";
 import { MAROON_ROYAL } from "@/templates/maroon-royal/config";
@@ -55,6 +56,7 @@ export const TEMPLATES: readonly TemplateConfig[] = [
   BODHI_IVORY,
   IVORY_CHAPEL,
   MONISHA_IVORY,
+  IVORY_RING,
   ...AI_TEMPLATES,
   CLASSIC_TEMPLATE,
 ];

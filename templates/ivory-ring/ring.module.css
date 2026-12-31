@@ -1,0 +1,1172 @@
+/*
+  Ivory Ring. See Card.tsx, and shared.ts for the same colours in script.
+
+  THE LAYERS, all in the page's own stacking order (the card's, in a preview):
+    -10  the paper
+     -5  the petals
+      0  everything read or tapped
+*/
+
+/* Two faces the site does not have: Playfair Display from 400 to 700, and Cormorant Garamond's true italic. */
+@font-face {
+  font-family: "Ring Playfair";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./fonts/playfair-display-400-700-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Ring Garamond Italic";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/cormorant-garamond-400-italic-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+  WHERE THE RING HANGS, said once for the card's first screen and for the
+  cover, whose ring grows to this place. --ir-screen is the height of the
+  screen (the card's --ir-band, in a preview its frame).
+*/
+.root,
+.cover {
+  --ir-screen: var(--ir-band, 100svh);
+  --ir-plate: min(100vw, 27rem, calc(var(--ir-screen) * 0.6));
+  --ir-top: calc((var(--ir-screen) - var(--ir-plate)) * 0.26);
+}
+
+.root {
+  overflow-x: clip;
+}
+
+.ground {
+  pointer-events: none;
+  background-color: #f6f1e7;
+}
+
+.groundFixed {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+}
+
+.groundPinned {
+  position: sticky;
+  top: 0;
+  z-index: -10;
+  height: var(--ir-band);
+  margin-bottom: calc(-1 * var(--ir-band));
+}
+
+.column {
+  width: 100%;
+  max-width: 28.75rem;
+  margin-inline: auto;
+}
+
+/* ───────────────────────── Petals ───────────────────────── */
+
+.petals {
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -5;
+}
+
+.petalsFixed {
+  position: fixed;
+  inset: 0;
+  --fall: calc(100vh + 5rem);
+}
+
+.petalsPinned {
+  position: sticky;
+  top: 0;
+  height: var(--ir-band);
+  margin-bottom: calc(-1 * var(--ir-band));
+  --fall: calc(var(--ir-band) + 5rem);
+}
+
+/* Each is two boxes: one falls (or is thrown), one turns. */
+.petalFall {
+  position: absolute;
+  top: -2.5rem;
+  animation: ir-fall linear infinite backwards;
+  will-change: transform;
+}
+
+.petalThrow {
+  position: absolute;
+  opacity: 0;
+  animation: ir-throw linear 1 both;
+  will-change: transform, opacity;
+}
+
+.petal {
+  display: block;
+  border-radius: 62% 38% 56% 44% / 60% 52% 48% 40%;
+  background-image: radial-gradient(circle at 34% 28%, #ffffff, #fbf6ea 55%, #e2d6bf 100%);
+  animation: ir-turn ease-in-out infinite alternate;
+}
+
+.petalBlush {
+  background-image: radial-gradient(circle at 34% 28%, #fffdf7, #f3e8d2 60%, #d9c7a3 100%);
+}
+
+.petalsPaused .petalFall,
+.petalsPaused .petalThrow,
+.petalsPaused .petal {
+  animation-play-state: paused;
+}
+
+@media (max-width: 399px) {
+  .petalFall:nth-last-child(-n + 4) {
+    display: none;
+  }
+}
+
+@keyframes ir-fall {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  50% {
+    transform: translate3d(var(--drift), calc(var(--fall) / 2), 0);
+  }
+
+  to {
+    transform: translate3d(calc(var(--drift) * 0.4), var(--fall), 0);
+  }
+}
+
+@keyframes ir-throw {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+    animation-timing-function: cubic-bezier(0.15, 0.6, 0.4, 1);
+  }
+
+  30% {
+    opacity: 1;
+    transform: translate3d(calc(var(--drift) * 0.5), var(--rise), 0);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.7);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift), 16rem, 0);
+  }
+}
+
+@keyframes ir-turn {
+  from {
+    transform: rotate(-60deg);
+  }
+
+  to {
+    transform: rotate(100deg);
+  }
+}
+
+/* ───────────────────────── The cover ───────────────────────── */
+
+/*
+  The pictures are 9 by 16. The scene is as large as covers the screen, and
+  held so that the box (at 61% of its height) stays in view on a wide one.
+*/
+.cover {
+  --ir-scene: max(177.78vw, var(--ir-screen));
+  --ir-scene-top: calc((var(--ir-screen) - var(--ir-scene)) * 0.64);
+  /* The middle of the open box, and of the ring's place, down the screen. */
+  --ir-box: calc(var(--ir-scene-top) + var(--ir-scene) * 0.606);
+  --ir-rest: calc(var(--ir-top) + var(--ir-plate) * 0.48);
+
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  text-align: center;
+  color: #3a3327;
+}
+
+.scene {
+  position: absolute;
+  top: var(--ir-scene-top);
+  left: 50%;
+  width: calc(var(--ir-scene) * 0.5625);
+  height: var(--ir-scene);
+  margin-left: calc(var(--ir-scene) * -0.28125);
+}
+
+.scenePicture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+.lid {
+  position: absolute;
+  top: 47.426%;
+  left: 28.105%;
+  width: 44.183%;
+  height: 23.529%;
+  max-width: none;
+  transform-origin: 50% 20%;
+}
+
+/* The light in the box. */
+.glow {
+  position: absolute;
+  top: 45%;
+  left: 14%;
+  width: 72%;
+  height: 32%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fffdf4 0%, rgba(255, 246, 219, 0.92) 28%, rgba(255, 236, 190, 0.5) 58%, rgba(255, 236, 190, 0) 100%);
+  opacity: 0;
+}
+
+/* Under the words: the silk a little paler, so they read on every fold. */
+.veil {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 52%;
+  background: linear-gradient(180deg, rgba(248, 243, 233, 0.86) 0%, rgba(248, 243, 233, 0.78) 58%, rgba(248, 243, 233, 0) 100%);
+}
+
+.wash {
+  position: absolute;
+  inset: 0;
+  background: #f6f1e7;
+  opacity: 0;
+}
+
+/* The ring in its pool of light: its last place is the card's own ring's. */
+.pool {
+  position: absolute;
+  top: var(--ir-top);
+  left: 50%;
+  width: var(--ir-plate);
+  height: var(--ir-plate);
+  margin-left: calc(var(--ir-plate) * -0.5);
+  opacity: 0;
+  transform-origin: 50% 48%;
+}
+
+.poolPicture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  -webkit-mask-image: radial-gradient(closest-side, #000 88%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 88%, transparent 100%);
+}
+
+.sparks {
+  position: absolute;
+  top: var(--ir-box);
+  left: 50%;
+}
+
+.spark {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffef8 0%, #f3d792 45%, rgba(214, 170, 86, 0) 100%);
+  opacity: 0;
+}
+
+.coverWords {
+  position: absolute;
+  /* The head clears the language switch and a sample's strip, where there is one. */
+  top: calc(max(var(--cover-top-h, 0px), 0.25rem) + clamp(1.75rem, var(--ir-screen) * 0.055, 4rem));
+  right: 1.25rem;
+  left: 1.25rem;
+}
+
+/* On a short screen the words are drawn smaller, clear of the box's lid. */
+@media (max-height: 640px) {
+  .coverWords {
+    transform: scale(0.8);
+    transform-origin: 50% 0;
+  }
+}
+
+.coverInvited,
+.coverPrompt {
+  font-size: 0.78rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.coverInvited {
+  color: #6b4e1b;
+}
+
+.coverToThe {
+  margin-top: 0.3rem;
+  font-size: 1.2rem;
+  line-height: 1.4;
+  color: #4a4133;
+}
+
+.coverNames {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 0.35rem;
+  color: #6b4e1b;
+  overflow-wrap: anywhere;
+}
+
+.coverAnd {
+  margin-block: -0.1em;
+  font-size: 1.7rem;
+  line-height: 1.1;
+  color: #8a6524;
+}
+
+.coverTitle {
+  margin-top: 0.8rem;
+  font-size: 1.3rem;
+  line-height: 1.35;
+  color: #3a3327;
+  text-wrap: balance;
+}
+
+/* Clear of Skip, at the bottom right. */
+.coverPrompt {
+  position: absolute;
+  right: 1.25rem;
+  bottom: clamp(3.5rem, 9%, 5.5rem);
+  left: 1.25rem;
+  color: #4a3a1c;
+  text-shadow: 0 0 10px #fbf6ec, 0 0 4px #fbf6ec;
+  animation: ir-pulse 2.2s ease-in-out infinite;
+}
+
+.opening {
+  animation: ir-gone 550ms ease-out 1750ms both;
+}
+
+.opening .lid {
+  animation: ir-lid 900ms cubic-bezier(0.3, 0, 0.25, 1) both;
+}
+
+.opening .glow {
+  animation: ir-glow 1150ms ease-out 200ms both;
+}
+
+.opening .coverWords,
+.opening .coverPrompt,
+.opening .veil {
+  animation: ir-gone 380ms ease-out both;
+}
+
+.opening .wash {
+  animation: ir-come 800ms ease-in-out 850ms both;
+}
+
+.opening .pool {
+  animation: ir-rise 1250ms cubic-bezier(0.3, 0.05, 0.2, 1) 420ms both;
+}
+
+.opening .spark {
+  animation: ir-spark 1100ms ease-out both;
+}
+
+@keyframes ir-lid {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(-9%, -92%, 0) rotate(-13deg);
+  }
+}
+
+@keyframes ir-glow {
+  0% {
+    opacity: 0;
+    transform: scale(0.45, 0.35);
+  }
+
+  45% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0.9;
+    transform: scale(1.7, 2.1);
+  }
+}
+
+@keyframes ir-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, calc(var(--ir-box) - var(--ir-rest)), 0) scale(0.14);
+  }
+
+  18% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ir-spark {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.4);
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--x), var(--y), 0) scale(1.2);
+  }
+}
+
+@keyframes ir-come {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ir-gone {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ir-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: translate3d(0, 0, 0);
+  }
+
+  50% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+/* ───────────────────────── Shared by the sections ───────────────────────── */
+
+.section,
+.countdown {
+  position: relative;
+  text-align: center;
+}
+
+.section {
+  padding: 2.25rem 1.25rem;
+}
+
+/* Up 24px as it fades in, once. Under reduced motion it only fades. */
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+  transition:
+    opacity 800ms ease-out,
+    transform 800ms ease-out;
+}
+
+.revealIn {
+  opacity: 1;
+  transform: none;
+}
+
+.head {
+  margin-bottom: 1.5rem;
+}
+
+.heading {
+  font-size: 2.55rem;
+  color: #7a5a1e;
+  text-wrap: balance;
+}
+
+.sprig {
+  display: block;
+  width: min(100%, 19rem);
+  height: auto;
+  margin: 0.25rem auto 0;
+}
+
+/* Spaced out, Devanagari letters come apart along the line that joins them. */
+:is(
+    .coverInvited,
+    .coverPrompt,
+    .invited,
+    .families,
+    .scrollCue,
+    .dateSide,
+    .countLabel,
+    .functionDay,
+    .button
+  ):lang(hi) {
+  letter-spacing: normal;
+}
+
+.calendar:lang(hi) button[aria-haspopup="dialog"] {
+  letter-spacing: normal;
+}
+
+/* ───────────────────────── The first screen ───────────────────────── */
+
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: var(--ir-screen);
+  padding-top: var(--ir-top);
+  text-align: center;
+}
+
+.plate {
+  position: relative;
+  flex: none;
+  width: var(--ir-plate);
+  height: var(--ir-plate);
+}
+
+.ringPicture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+/* The clear round inside the ring, whose middle is at 50.4% and 47.7% of the picture. */
+.inRing {
+  position: absolute;
+  top: 12%;
+  left: 16.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 71%;
+  height: 67%;
+}
+
+/* On the narrowest phones, clear of the flowers. */
+@media (max-width: 345px) {
+  .inRing {
+    transform: scale(0.88);
+  }
+}
+
+.heroWord {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition:
+    opacity 900ms ease-out,
+    transform 900ms ease-out;
+}
+
+.heroIn .heroWord {
+  opacity: 1;
+  transform: none;
+}
+
+.heroIn .toThe {
+  transition-delay: 120ms;
+}
+
+.heroIn .names {
+  transition-delay: 260ms;
+}
+
+.heroIn .heroTitle {
+  transition-delay: 460ms;
+}
+
+.heroIn .families {
+  transition-delay: 560ms;
+}
+
+.heroIn .request {
+  transition-delay: 660ms;
+}
+
+.heroIn .scrollCue {
+  transition-delay: 1100ms;
+}
+
+.invited {
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #7a5a1e;
+}
+
+.toThe {
+  margin-top: 0.1rem;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  color: #62584a;
+}
+
+.names {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  margin-top: 0.2rem;
+  color: #7a5a1e;
+}
+
+.and {
+  margin-block: -0.12em;
+  font-size: 1.5rem;
+  line-height: 1.1;
+  color: #a37a33;
+}
+
+.heroFoot {
+  width: 100%;
+  max-width: 24rem;
+  padding: 0.5rem 1.5rem 0;
+}
+
+.heroTitle {
+  font-size: 1.5rem;
+  line-height: 1.3;
+  color: #3a3327;
+  text-wrap: balance;
+}
+
+.families {
+  margin-top: 0.4rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #7a5a1e;
+}
+
+.request {
+  margin-top: 0.7rem;
+  font-size: 1.12rem;
+  line-height: 1.45;
+  white-space: pre-line;
+  color: #4f4536;
+  text-wrap: balance;
+}
+
+.scrollCue {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: auto;
+  padding: 1rem 0 1.1rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: #6b5a3c;
+}
+
+.scrollLine {
+  position: relative;
+  overflow: hidden;
+  width: 1px;
+  height: 1.75rem;
+  background: rgba(122, 90, 30, 0.25);
+}
+
+.scrollLine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #7a5a1e;
+  animation: ir-scroll 1.9s ease-in-out infinite;
+}
+
+@keyframes ir-scroll {
+  from {
+    transform: translate3d(0, -100%, 0);
+  }
+
+  to {
+    transform: translate3d(0, 100%, 0);
+  }
+}
+
+/* ───────────────────────── The date ───────────────────────── */
+
+.band {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: 21rem;
+  height: 6.25rem;
+  margin-inline: auto;
+  border: 1px solid rgba(176, 138, 69, 0.55);
+  border-radius: 999px;
+  background: #fdfaf3;
+  box-shadow: 0 10px 26px rgba(92, 70, 30, 0.1);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.band[role="button"] {
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.band:focus-visible {
+  outline: 2px solid #7a5a1e;
+  outline-offset: 4px;
+}
+
+.date {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  height: 100%;
+  padding-inline: 1rem;
+}
+
+.dateDay {
+  font-size: 3.4rem;
+  line-height: 1;
+  color: #7a5a1e;
+  font-variant-numeric: lining-nums;
+}
+
+.dateSide {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #4f4536;
+}
+
+.satin {
+  position: absolute;
+  inset: -1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 3.75rem;
+  border-radius: 999px;
+  background:
+    linear-gradient(178deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 26%, rgba(140, 108, 54, 0.12) 60%, rgba(255, 255, 255, 0.4) 82%, rgba(140, 108, 54, 0.14) 100%),
+    linear-gradient(100deg, #efe3cb 0%, #f9f1e0 24%, #e6d6b6 46%, #f7eedb 68%, #e9dabb 100%);
+}
+
+.satinWords {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 1.2rem;
+  color: #5b4a2b;
+}
+
+.chevrons {
+  display: flex;
+  gap: 0.15rem;
+}
+
+.chevrons i {
+  width: 0.45rem;
+  height: 0.45rem;
+  border: solid #8a6524;
+  border-width: 1.5px 1.5px 0 0;
+  opacity: 0.25;
+  transform: rotate(45deg);
+  animation: ir-chevron 1.5s ease-in-out infinite;
+}
+
+.chevrons i:nth-child(2) {
+  animation-delay: 160ms;
+}
+
+.chevrons i:nth-child(3) {
+  animation-delay: 320ms;
+}
+
+@keyframes ir-chevron {
+  0%,
+  70%,
+  100% {
+    opacity: 0.25;
+  }
+
+  30% {
+    opacity: 1;
+  }
+}
+
+.handle {
+  position: absolute;
+  top: 50%;
+  left: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.75rem;
+  height: 4.75rem;
+  margin-top: -2.375rem;
+}
+
+.handleRing {
+  display: block;
+  width: 3.5rem;
+  height: auto;
+  filter: drop-shadow(0 4px 5px rgba(84, 60, 20, 0.28));
+}
+
+.handleHint {
+  animation: ir-nudge 2.6s ease-in-out infinite;
+}
+
+.handleDone > span {
+  opacity: 0;
+  transition: opacity 420ms ease-in 420ms;
+}
+
+.fadeOut {
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+}
+
+@keyframes ir-nudge {
+  0%,
+  55%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  75% {
+    transform: translate3d(8px, 0, 0);
+  }
+}
+
+.dateTime {
+  margin-top: 1rem;
+  font-size: 1.25rem;
+  color: #4f4536;
+}
+
+.calendar {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.9rem;
+}
+
+/* The card's shared button, in this card's dress: its own colours are set inline, so these must outrank them. */
+.calendar button[aria-haspopup="dialog"] {
+  padding-inline: 1.5rem;
+  border: 1px solid rgba(122, 90, 30, 0.6) !important;
+  border-radius: 999px;
+  background-color: #fdfaf3 !important;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* ───────────────────────── The countdown ───────────────────────── */
+
+.countdown {
+  padding: 1rem 1.25rem 2rem;
+}
+
+.countingDown {
+  margin-bottom: 1.1rem;
+  font-size: 1.2rem;
+  color: #4f4536;
+}
+
+.rings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  max-width: 22rem;
+  margin-inline: auto;
+}
+
+/* A thin gold ring: two circles, the light on its upper left. */
+.count {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background:
+    linear-gradient(#f9f5ec, #f9f5ec) padding-box,
+    linear-gradient(135deg, #f0dba6 0%, #b8893c 35%, #ecd394 60%, #94702c 100%) border-box;
+  box-shadow: 0 4px 10px rgba(92, 70, 30, 0.12);
+}
+
+.countValue {
+  font-size: 1.5rem;
+  line-height: 1.15;
+  color: #7a5a1e;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.countLabel {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #62584a;
+}
+
+/* ───────────────────────── The functions ───────────────────────── */
+
+.functions {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.sheet {
+  position: relative;
+  overflow: hidden;
+  padding: 0.9rem 1.25rem 1.9rem;
+  border: 1px solid rgba(176, 138, 69, 0.5);
+  border-radius: 1.25rem;
+  background: #fdfaf3;
+  box-shadow: 0 14px 34px rgba(92, 70, 30, 0.1);
+}
+
+.sheet::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0.45rem;
+  border: 1px solid rgba(176, 138, 69, 0.28);
+  border-radius: 0.95rem;
+}
+
+.sheetPicture {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.functionName {
+  font-size: 1.65rem;
+  line-height: 1.25;
+  color: #3a3327;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.hairline {
+  display: block;
+  width: 3.5rem;
+  height: 1px;
+  margin: 0.75rem auto;
+  background: linear-gradient(90deg, transparent, #b08a45, transparent);
+}
+
+.functionDay {
+  font-size: 0.86rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #7a5a1e;
+}
+
+.functionTime {
+  margin-top: 0.25rem;
+  font-size: 1.35rem;
+  color: #3a3327;
+}
+
+.functionVenue {
+  margin-top: 0.35rem;
+  font-size: 1.1rem;
+  line-height: 1.45;
+  color: #4f4536;
+  text-wrap: balance;
+}
+
+.functionNote {
+  margin-top: 0.3rem;
+  font-size: 1.05rem;
+  color: #62584a;
+}
+
+.functionMaps {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: 0.95rem;
+  color: #7a5a1e;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ───────────────────────── The venue ───────────────────────── */
+
+.venueName {
+  font-size: 1.65rem;
+  line-height: 1.3;
+  color: #3a3327;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.venueAddress {
+  max-width: 20rem;
+  margin: 0.3rem auto 0;
+  font-size: 1.2rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  color: #4f4536;
+  text-wrap: balance;
+}
+
+.venueButtons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 16.875rem;
+  margin: 1.35rem auto 0;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding-inline: 1.5rem;
+  border: 1px solid rgba(122, 90, 30, 0.6);
+  border-radius: 999px;
+  background: #fdfaf3;
+  font-size: 0.84rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #7a5a1e;
+  cursor: pointer;
+  transition: transform 150ms ease-out;
+}
+
+.button:active {
+  transform: scale(0.96);
+}
+
+.button:focus-visible {
+  outline: 2px solid #7a5a1e;
+  outline-offset: 3px;
+}
+
+.buttonFilled {
+  border-color: #7a5a1e;
+  background: #7a5a1e;
+  box-shadow: 0 6px 14px rgba(92, 70, 30, 0.24);
+  color: #fffdf7;
+}
+
+/* ───────────────────────── The reply, and the end ───────────────────────── */
+
+.reply {
+  position: relative;
+  width: 100%;
+  max-width: 28.75rem;
+  margin-inline: auto;
+  padding: 1rem 1rem 1.5rem;
+}
+
+.replySheet {
+  position: relative;
+  padding-top: 1.6rem;
+  border: 1px solid rgba(176, 138, 69, 0.55);
+  border-radius: 1.5rem;
+  background: #fdfaf3;
+  box-shadow: 0 14px 34px rgba(92, 70, 30, 0.1);
+}
+
+.replySheet::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0.45rem;
+  border: 1px solid rgba(176, 138, 69, 0.3);
+  border-radius: 1.15rem;
+}
+
+.replySheet > section {
+  position: relative;
+  padding-top: 1rem;
+}
+
+.replySprig {
+  width: min(78%, 16rem);
+}
+
+.closing {
+  padding: 1rem 1.25rem 2.75rem;
+  text-align: center;
+}
+
+.withLove {
+  margin-top: 1.1rem;
+  font-size: 1.2rem;
+  color: #62584a;
+}
+
+.signed {
+  margin-top: 0.1rem;
+  color: #7a5a1e;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* ───────────────────────── Less motion ───────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .petals {
+    display: none;
+  }
+
+  .reveal,
+  .heroWord {
+    transform: none;
+  }
+
+  .coverPrompt,
+  .scrollLine::after,
+  .chevrons i,
+  .handleHint {
+    animation: none;
+  }
+
+  .button,
+  .button:active {
+    transform: none;
+    transition: none;
+  }
+}

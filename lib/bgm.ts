@@ -128,6 +128,8 @@ export const BGM_STARTING_DEFAULTS: Readonly<Record<string, BgmTrackId>> = {
   "chandni-mahal": "royal-shehnai",
   /* Nor is this one, made for one wedding that brings its own song: this plays until that is in. */
   "monisha-ivory": "festive-shubh",
+  /* And this one, made for one engagement. */
+  "ivory-ring": "piano-romance",
   "gulab-mahal": "soft-sitar",
   "dak-ghar": "santoor-morning",
   "nikah-blush": "nikah-instrumental",
