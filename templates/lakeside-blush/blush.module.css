@@ -626,6 +626,11 @@
   color: #a67a3c;
 }
 
+/* A pet name, in brackets beside the name. */
+.pet {
+  font-size: 0.52em;
+}
+
 .heroTitle {
   margin-top: calc(var(--lb-name) * 0.16);
   font-size: calc(var(--lb-name) * 0.225);
@@ -734,6 +739,12 @@
   letter-spacing: 0.26em;
   text-transform: uppercase;
   color: #6d4a44;
+}
+
+/* Over a photograph's foot: a little of the paper behind the word. */
+.onPhoto {
+  padding-inline: 1.4rem;
+  background: radial-gradient(closest-side, rgba(251, 244, 236, 0.92), rgba(251, 244, 236, 0.6) 60%, transparent);
 }
 
 .scrollLine {
@@ -1232,6 +1243,12 @@
   padding-inline: 1rem;
   color: #8a4b47;
   white-space: nowrap;
+}
+
+.signedPair {
+  display: inline-flex;
+  justify-content: center;
+  gap: 0.32em;
 }
 
 .closingScene {

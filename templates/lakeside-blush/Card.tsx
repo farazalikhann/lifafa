@@ -9,6 +9,7 @@ import { useCardStill } from "@/hooks/useCardStill";
 import { BelowFirstScreenContext } from "@/hooks/useCoverOpen";
 import { cardLanguage } from "@/lib/cardLanguage";
 import { hasCustomContent } from "@/lib/cardSections";
+import { storyPhotoAt } from "@/lib/cardStoryPhotos";
 import { effectiveTheme } from "@/lib/cardTheme";
 import { hasContacts } from "@/lib/contacts";
 import LakesideBlushClosing from "@/templates/lakeside-blush/Closing";
@@ -128,7 +129,7 @@ export default function LakesideBlushCard(props: TemplateCardProps): ReactElemen
       case "timeline":
         return <LakesideBlushFunctions draft={draft} language={language} fonts={fonts} />;
       case "venue":
-        return <LakesideBlushVenue draft={draft} language={language} fonts={fonts} />;
+        return <LakesideBlushVenue draft={draft} language={language} fonts={fonts} own={storyPhotoAt(config, "venue")} />;
       case "contact":
         return hasContacts(draft) ? (
           <ContactSection draft={draft} theme={cardTheme} minHeight="0px" pad={PAD} language={language} />

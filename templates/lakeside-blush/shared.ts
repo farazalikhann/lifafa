@@ -52,8 +52,8 @@ export function blushFonts(fontPairId: FontPairId): BlushFonts {
 
 interface BlushCopy {
   invited: string;
-  /** Over the names, by what is being celebrated. */
-  toThe: (occasionId: OccasionId) => string;
+  /** Over the names, by what is being celebrated: `ceremony` where the event's title calls it one. */
+  toThe: (occasionId: OccasionId, ceremony: boolean) => string;
   families: string;
   /** Where the host has written no note of their own. */
   request: string;
@@ -75,8 +75,8 @@ interface BlushCopy {
 const COPY: Readonly<Record<CardLanguage, BlushCopy>> = {
   en: {
     invited: "You are warmly invited",
-    toThe: (occasionId) =>
-      occasionId === "engagement" ? "to the engagement of" : "to celebrate with",
+    toThe: (occasionId, ceremony) =>
+      occasionId === "engagement" ? `to the Engagement${ceremony ? " Ceremony" : ""} of` : "to celebrate with",
     families: "Together with our families",
     request:
       "With their blessings, we warmly invite you to celebrate this day with us.\nYour presence will make it complete.",
@@ -140,6 +140,13 @@ export function nameSize(name: string, of = 1): string {
   return `calc(var(--lb-name) * ${(of * (of < 1 ? Math.max(scale, 0.7) : scale)).toFixed(3)})`;
 }
 
+/** "Priyanka (Pia)" as the name and the pet name after it; a name with none is all name. */
+export function nameParts(name: string): { name: string; pet: string | null } {
+  const found = /^(.*\S)\s*\(([^()]*\S)\s*\)$/.exec(name.trim());
+
+  return found === null ? { name: name.trim(), pet: null } : { name: found[1], pet: found[2].trim() };
+}
+
 /** "Wednesday, 17 February 2027", or null with no date set. */
 export function dayLine(date: string, language: CardLanguage): string | null {
   return formatWhen(date, "", language);
@@ -168,14 +175,19 @@ export function venueLine(name: string, address: string): string {
   return [name.trim(), address.trim()].filter((part) => part.length > 0).join(", ");
 }
 
+/** Whether the event is titled "Engagement Ceremony": the line over the names says it so. */
+export function isCeremony(draft: EventDraft, occasionId: OccasionId): boolean {
+  return occasionId === "engagement" && draft.eventTitle.trim().toLowerCase() === "engagement ceremony";
+}
+
 /**
  * The event's own title, for under the names, or "" where the line over the
- * names has said it already ("to the engagement of", then "Engagement").
+ * names has said it already ("to the Engagement of", then "Engagement").
  */
 export function titleShown(draft: EventDraft, occasionId: OccasionId): string {
   const title = draft.eventTitle.trim();
 
-  return title.toLowerCase() === occasionId ? "" : title;
+  return title.toLowerCase() === occasionId || isCeremony(draft, occasionId) ? "" : title;
 }
 
 /** The theme the reply form is drawn in on this card. Its fields, its rules and its checks are untouched. */

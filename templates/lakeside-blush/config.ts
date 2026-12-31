@@ -12,6 +12,7 @@ import type { CoverAnimationOption } from "@/types/coverAnimation";
 const COVER_ART = {
   /* The scene is the last thing the cover shows and the first thing the card does. */
   images: [JHAROKHA, SHUTTER, SCENE],
+  cardPicture: SCENE,
   tone: "light" as const,
   /* The cover letters its own words. */
   invite: false,

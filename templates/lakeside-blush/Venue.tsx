@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { directionsUrl, readableAddress } from "@/lib/cardFormat";
 import { cardCopy } from "@/lib/cardLanguage";
+import type { StoryPhoto } from "@/lib/cardStoryPhotos";
 import { LAKE } from "@/templates/lakeside-blush/art";
 import styles from "@/templates/lakeside-blush/blush.module.css";
 import { blushCopy, scriptLeading, type BlushFonts } from "@/templates/lakeside-blush/shared";
@@ -48,10 +49,13 @@ export default function LakesideBlushVenue({
   draft,
   language,
   fonts,
+  own = null,
 }: {
   draft: EventDraft;
   language: CardLanguage;
   fonts: BlushFonts;
+  /** The card's own picture of the place, in place of the drawn lake. */
+  own?: StoryPhoto | null;
 }): ReactElement | null {
   const { ref, entered } = useEnter<HTMLElement>();
   const [copied, setCopied] = useState<boolean>(false);
@@ -98,7 +102,17 @@ export default function LakesideBlushVenue({
 
       <div className={styles.lakeArch}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={LAKE} alt="" width={1080} height={680} loading="lazy" decoding="async" draggable={false} className={styles.lakePicture} />
+        <img
+          src={own?.src ?? LAKE}
+          alt={own?.alt ?? ""}
+          width={1080}
+          height={680}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className={styles.lakePicture}
+          style={own !== null ? { objectPosition: own.position } : undefined}
+        />
       </div>
 
       {name.length > 0 ? (

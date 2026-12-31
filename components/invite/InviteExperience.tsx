@@ -37,6 +37,7 @@ import {
   inviteLinkIn,
 } from "@/lib/cardTranslation";
 import { addOrUpdateReply } from "@/lib/db/guests";
+import { coverWithOwnPicture, storyPhotoAt } from "@/lib/cardStoryPhotos";
 import { getMotifs } from "@/lib/motifs";
 import { pdfDownloadOn, pdfTitle, printPath } from "@/lib/pdfDownload";
 import { cardPalette } from "@/lib/textColors";
@@ -263,6 +264,12 @@ export default function InviteExperience({
   const parts = templateParts(config.templateId);
   const templateCover = template.cover;
   const TemplateCoverVisual = templateCover !== undefined ? parts.CoverVisual : undefined;
+  /* A card with the couple's own first picture: the cover waits for that one, not the template's. */
+  const ownFirst = storyPhotoAt(config, "first")?.src;
+  const coverOption = useMemo(
+    () => coverWithOwnPicture(templateCover?.option, ownFirst),
+    [templateCover?.option, ownFirst],
+  );
   /*
     And one with a look of its own for what follows the card: the reply form,
     the confirmation and the pass are the same components either way, put on
@@ -449,7 +456,7 @@ export default function InviteExperience({
     <>
       <CoverShell
         animationId={event.coverAnimation}
-        option={templateCover?.option}
+        option={coverOption}
         /*
           The card's own colours, so the cover a guest taps is made of the same
           material as the invitation behind it. The accent is resolved the same

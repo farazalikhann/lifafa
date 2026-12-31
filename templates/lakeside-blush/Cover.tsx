@@ -3,9 +3,11 @@
 import type { ReactElement } from "react";
 import { resolveCoverNames } from "@/lib/cardFormat";
 import { cardLanguage } from "@/lib/cardLanguage";
+import { storyPhotoAt } from "@/lib/cardStoryPhotos";
 import { JHAROKHA, SCENE, SHUTTER } from "@/templates/lakeside-blush/art";
 import styles from "@/templates/lakeside-blush/blush.module.css";
-import { blushCopy, blushFonts, nameSize, scriptLeading, titleShown } from "@/templates/lakeside-blush/shared";
+import Name from "@/templates/lakeside-blush/Name";
+import { blushCopy, blushFonts, isCeremony, scriptLeading, titleShown } from "@/templates/lakeside-blush/shared";
 import type { TemplateCoverProps } from "@/templates/types";
 
 /**
@@ -34,6 +36,8 @@ export default function LakesideBlushCover({
   const occasionId = config?.occasionId ?? "engagement";
   const names = draft !== undefined ? resolveCoverNames(draft, occasionId, language) : null;
   const occasion = draft !== undefined ? titleShown(draft, occasionId) : "";
+  /* The couple's own picture, on a card that has one, exactly where Hero.tsx draws it. */
+  const scene = (config !== undefined ? storyPhotoAt(config, "first")?.src : undefined) ?? SCENE;
   const opening = phase !== "closed" && !reducedMotion;
 
   return (
@@ -45,17 +49,17 @@ export default function LakesideBlushCover({
           {copy.invited}
         </p>
         <p className={styles.toThe} style={fonts.body}>
-          {copy.toThe(occasionId)}
+          {copy.toThe(occasionId, draft !== undefined && isCeremony(draft, occasionId))}
         </p>
         {names !== null && names.kind === "pair" ? (
           <p className={styles.names} style={{ ...fonts.names, lineHeight: leading }}>
-            <span style={{ fontSize: nameSize(names.first) }}>{names.first}</span>
+            <Name>{names.first}</Name>
             <span className={styles.and}>{language === "hi" ? "और" : "&"}</span>
-            <span style={{ fontSize: nameSize(names.second) }}>{names.second}</span>
+            <Name>{names.second}</Name>
           </p>
         ) : title !== undefined ? (
           <p className={styles.names} style={{ ...fonts.names, lineHeight: leading }}>
-            <span style={{ fontSize: nameSize(title) }}>{title}</span>
+            <Name>{title}</Name>
           </p>
         ) : null}
         {occasion.length > 0 ? (
@@ -68,7 +72,7 @@ export default function LakesideBlushCover({
       <div className={styles.window}>
         <div className={styles.view}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={SCENE} alt="" draggable={false} className={styles.viewPicture} />
+          <img src={scene} alt="" draggable={false} className={styles.viewPicture} />
           <span className={`${styles.leaf} ${styles.leafLeft}`} style={{ backgroundImage: `url(${SHUTTER})` }} />
           <span className={`${styles.leaf} ${styles.leafRight}`}>
             <span className={styles.leafMirror} style={{ backgroundImage: `url(${SHUTTER})` }} />
@@ -80,7 +84,7 @@ export default function LakesideBlushCover({
 
       <div className={styles.arrival}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={SCENE} alt="" draggable={false} className={styles.scene} />
+        <img src={scene} alt="" draggable={false} className={styles.scene} />
       </div>
 
       <p className={styles.coverPrompt} style={fonts.label}>

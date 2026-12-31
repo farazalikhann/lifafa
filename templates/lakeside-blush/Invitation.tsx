@@ -34,7 +34,7 @@ export default function LakesideBlushInvitation({
   const picture = useEnter<HTMLDivElement>();
   const copy = blushCopy(language);
   const message = showMessage ? draft.message.trim() : "";
-  const given = cardStoryPhotos(config)[0] ?? null;
+  const given = cardStoryPhotos(config).find((photo) => photo.place === null) ?? null;
 
   return (
     <>

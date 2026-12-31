@@ -599,7 +599,16 @@ export interface CardStoryPhoto {
   alt: string;
   /** Which part of it the frame keeps, as CSS object-position: "50% 25%". The upper middle when absent. */
   position?: string;
+  /**
+   * Which of the template's own pictures it is drawn in place of, on a
+   * template that has these places (Lakeside Blush): the first screen's, the
+   * venue's, or the one at the end. Absent, it is a picture among the card's
+   * own, drawn where the template keeps those.
+   */
+  place?: CardPhotoPlace;
 }
+
+export type CardPhotoPlace = "first" | "venue" | "closing";
 
 export interface CardTopGreeting {
   /** The line exactly as the family gave it. */

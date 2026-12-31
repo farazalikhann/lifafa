@@ -89,6 +89,12 @@ export interface CoverArt {
    */
   images: readonly string[];
   /**
+   * The one of `images` that is also the card's first screen, and that a
+   * card's own first picture is drawn in place of (CardStoryPhoto `place`).
+   * See coverWithOwnPicture in lib/cardStoryPhotos.ts.
+   */
+  cardPicture?: string;
+  /**
    * Whether the artwork is dark or light, for artwork that is the same on
    * every card. The words over a cover are seated on a shadow of the opposite
    * tone; without this the shell takes the card's own tone, which is right
