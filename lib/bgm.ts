@@ -130,6 +130,7 @@ export const BGM_STARTING_DEFAULTS: Readonly<Record<string, BgmTrackId>> = {
   "monisha-ivory": "festive-shubh",
   /* And this one, made for one engagement. */
   "ivory-ring": "piano-romance",
+  "lakeside-blush": "piano-romance",
   "gulab-mahal": "soft-sitar",
   "dak-ghar": "santoor-morning",
   "nikah-blush": "nikah-instrumental",

@@ -12,6 +12,7 @@ import { GURDWARA_IVORY } from "@/templates/gurdwara-ivory/config";
 import { IVORY_CHAPEL } from "@/templates/ivory-chapel/config";
 import { IVORY_RING } from "@/templates/ivory-ring/config";
 import { KESRI_ANAND_KARAJ } from "@/templates/kesri-anand-karaj/config";
+import { LAKESIDE_BLUSH } from "@/templates/lakeside-blush/config";
 import { LOTUS_BLUSH } from "@/templates/lotus-blush/config";
 import { MAROON_ROYAL } from "@/templates/maroon-royal/config";
 import { MIDNIGHT_LANTERN } from "@/templates/midnight-lantern/config";
@@ -57,6 +58,7 @@ export const TEMPLATES: readonly TemplateConfig[] = [
   IVORY_CHAPEL,
   MONISHA_IVORY,
   IVORY_RING,
+  LAKESIDE_BLUSH,
   ...AI_TEMPLATES,
   CLASSIC_TEMPLATE,
 ];

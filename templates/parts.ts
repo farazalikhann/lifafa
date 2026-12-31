@@ -77,6 +77,12 @@ const PARTS: Readonly<Record<string, TemplateParts>> = {
     RsvpFrame: dynamic(() => import("@/templates/ivory-ring/RsvpFrame")),
     Closing: dynamic(() => import("@/templates/ivory-ring/Closing")),
   },
+  "lakeside-blush": {
+    Card: dynamic(() => import("@/templates/lakeside-blush/Card")),
+    CoverVisual: dynamic(() => import("@/templates/lakeside-blush/Cover")),
+    RsvpFrame: dynamic(() => import("@/templates/lakeside-blush/RsvpFrame")),
+    Closing: dynamic(() => import("@/templates/lakeside-blush/Closing")),
+  },
 };
 
 const CLASSIC_PARTS: TemplateParts = { Card: ClassicCard };
@@ -160,6 +166,12 @@ const PRELOADS: Readonly<Record<string, () => Promise<unknown>[]>> = {
     import("@/templates/ivory-ring/Cover"),
     import("@/templates/ivory-ring/RsvpFrame"),
     import("@/templates/ivory-ring/Closing"),
+  ],
+  "lakeside-blush": () => [
+    import("@/templates/lakeside-blush/Card"),
+    import("@/templates/lakeside-blush/Cover"),
+    import("@/templates/lakeside-blush/RsvpFrame"),
+    import("@/templates/lakeside-blush/Closing"),
   ],
 };
 
