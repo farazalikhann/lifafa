@@ -192,11 +192,14 @@
 /* ───────────────────────── The cover ───────────────────────── */
 
 .cover {
+  /* What is left of the screen under a strip at its top (a sample's, or the host's own preview's). */
+  --lb-room: calc(var(--lb-screen) - var(--cover-top-h, 0px));
+  --lb-name: clamp(2.4rem, min(var(--lb-room) * 0.085, 19vw), 5rem);
   /* The window is as large as fits under the words; 720 by 988 is its picture. */
-  --lb-window: min(94vw, 25rem, calc(var(--lb-screen) * 0.402));
+  --lb-window: min(94vw, 25rem, calc(var(--lb-room) * 0.38));
   /* How far in the guest goes, and where to: the couple in the window end on the couple on the card. */
-  --lb-in: 2.22;
-  --lb-in-y: 10.3%;
+  --lb-in: 2.35;
+  --lb-in-y: 8.2%;
 
   pointer-events: none;
   position: absolute;
@@ -325,7 +328,7 @@
 /* On a short screen: a smaller window, clear of a second line of words, and less under it. */
 @media (max-height: 700px) {
   .cover {
-    --lb-window: min(94vw, 25rem, calc(var(--lb-screen) * 0.365));
+    --lb-window: min(94vw, 25rem, calc(var(--lb-room) * 0.365));
     --lb-in: 2.64;
     --lb-in-y: 2%;
   }
