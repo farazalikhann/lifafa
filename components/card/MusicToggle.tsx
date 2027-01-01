@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import { cardCopy } from "@/lib/cardLanguage";
-import { noteGuestChoice, registerMusic } from "@/lib/cardMusic";
+import { noteGuestChoice, registerMusic, resumeMusic } from "@/lib/cardMusic";
 import type { CardLanguage } from "@/types/card";
 
 /**
@@ -24,11 +24,59 @@ import type { CardLanguage } from "@/types/card";
 /** Big enough for a thumb, on a card a guest is holding one handed. */
 const BUTTON_SIZE = 44;
 
+/**
+ * Fetches a song whole once the page itself has loaded, and hands it to its
+ * element from memory, so that the tap finds it there and no network can
+ * interrupt it. A tap that comes first plays it from its address, as every
+ * other card does, and this is called off. A fetch that fails changes nothing.
+ *
+ * Fetched rather than left to `preload`, which an iPhone does not honour.
+ * Returns how to let go of it.
+ */
+function fetchAhead(audio: HTMLAudioElement, url: string): () => void {
+  const stop = new AbortController();
+  let held: string | null = null;
+
+  const fetchIt = (): void => {
+    fetch(url, { signal: stop.signal })
+      .then((answer) => (answer.ok ? answer.blob() : null))
+      .then((song) => {
+        if (song === null || stop.signal.aborted || !audio.paused) {
+          return;
+        }
+
+        held = URL.createObjectURL(song);
+        audio.src = held;
+        audio.preload = "auto";
+      })
+      .catch(() => undefined);
+  };
+
+  const callOff = (): void => stop.abort();
+  audio.addEventListener("play", callOff, { once: true });
+
+  if (document.readyState === "complete") {
+    fetchIt();
+  } else {
+    window.addEventListener("load", fetchIt, { once: true, signal: stop.signal });
+  }
+
+  return () => {
+    stop.abort();
+    audio.removeEventListener("play", callOff);
+
+    if (held !== null) {
+      URL.revokeObjectURL(held);
+    }
+  };
+}
+
 export default function MusicToggle({
   musicUrl,
   accent,
   surface,
   language,
+  steady = false,
 }: {
   /** Null on every card whose host never pasted a link, which is most of them. */
   musicUrl: string | null;
@@ -36,9 +84,20 @@ export default function MusicToggle({
   surface: string;
   /** The button has no visible words, but its label is read aloud and shown on hover. */
   language: CardLanguage;
+  /**
+   * The song is part of the card: it is fetched whole while the cover is still
+   * closed, and goes on when the guest comes back to the page.
+   *
+   * Without this a song is asked for at the tap. On a slow network that is
+   * seconds of nothing after the cover's own sound, on the first card a guest
+   * opens and not on the next, which sounds like a song that stops.
+   */
+  steady?: boolean;
 }): ReactElement | null {
   const [isPlaying, setIsPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  /** Started once, by the cover's tap or the button: from then on a steady song is meant to be heard. */
+  const startedRef = useRef(false);
 
   /*
     Built in an effect, and rebuilt only when the link itself changes.
@@ -69,18 +128,26 @@ export default function MusicToggle({
     */
     const handlePause = (): void => setIsPlaying(false);
     const handlePlay = (): void => setIsPlaying(true);
+    const handleStarted = (): void => {
+      startedRef.current = true;
+    };
     const handleEnded = (): void => setIsPlaying(false);
     const handleError = (): void => setIsPlaying(false);
 
     audio.addEventListener("pause", handlePause);
-    audio.addEventListener("play", handlePlay);
+    /* A steady song's button says playing once it is heard: pressed while it loads, it must not pause it. */
+    audio.addEventListener(steady ? "playing" : "play", handlePlay);
+    audio.addEventListener("play", handleStarted);
     audio.addEventListener("ended", handleEnded);
     audio.addEventListener("error", handleError);
+
+    const letGo = steady ? fetchAhead(audio, musicUrl) : null;
 
     return () => {
       release();
       audio.removeEventListener("pause", handlePause);
-      audio.removeEventListener("play", handlePlay);
+      audio.removeEventListener(steady ? "playing" : "play", handlePlay);
+      audio.removeEventListener("play", handleStarted);
       audio.removeEventListener("ended", handleEnded);
       audio.removeEventListener("error", handleError);
 
@@ -93,11 +160,13 @@ export default function MusicToggle({
       audio.pause();
       audio.removeAttribute("src");
       audio.load();
+      letGo?.();
 
+      startedRef.current = false;
       audioRef.current = null;
       setIsPlaying(false);
     };
-  }, [musicUrl]);
+  }, [musicUrl, steady]);
 
   /*
     Music stops when the guest leaves the tab and does not come back on its own.
@@ -105,20 +174,44 @@ export default function MusicToggle({
     Returning to a tab that starts singing again is worse than returning to
     silence: the guest switched away for a reason, and by the time they come
     back the reason may still be true. The button is right there.
+
+    A steady song is the exception: its host asked for it to go on, and a phone
+    whose screen went dark for a moment had lost it for good. It goes on when
+    they are back, and where the browser refuses that, or a call or another
+    sound had stopped it, at their next touch of the card. Never once they have
+    paused it themselves (resumeMusic).
   */
   useEffect(() => {
     const handleVisibility = (): void => {
       if (document.visibilityState === "hidden") {
         audioRef.current?.pause();
+      } else if (steady && startedRef.current) {
+        resumeMusic();
+      }
+    };
+
+    /* The button's own press is the button's to answer. */
+    const handleTouch = (event: Event): void => {
+      const onButton = event.target instanceof Element && event.target.closest("[data-music-toggle]") !== null;
+
+      if (startedRef.current && !onButton) {
+        resumeMusic();
       }
     };
 
     document.addEventListener("visibilitychange", handleVisibility);
 
+    if (steady) {
+      document.addEventListener("touchend", handleTouch, { capture: true, passive: true });
+      document.addEventListener("click", handleTouch, true);
+    }
+
     return () => {
       document.removeEventListener("visibilitychange", handleVisibility);
+      document.removeEventListener("touchend", handleTouch, true);
+      document.removeEventListener("click", handleTouch, true);
     };
-  }, []);
+  }, [steady]);
 
   const handleToggle = useCallback((): void => {
     const audio = audioRef.current;

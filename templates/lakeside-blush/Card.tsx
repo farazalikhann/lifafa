@@ -157,6 +157,7 @@ export default function LakesideBlushCard(props: TemplateCardProps): ReactElemen
             accent={cardTheme.accent}
             surface={cardTheme.surface}
             language={language}
+            steady
           />
         </div>
       ) : null}

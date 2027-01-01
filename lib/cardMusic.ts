@@ -212,3 +212,27 @@ export function startMusicFromTap(fadeInAfterMs: number): void {
     },
   );
 }
+
+/**
+ * A steady song (MusicToggle) stopped by something other than the guest, a
+ * call, another sound, the screen going dark: on again, up from silence. Up
+ * from silence because it may have been stopped before it was ever brought in,
+ * and would then play on muted. Does nothing once the guest has paused it.
+ */
+export function resumeMusic(): void {
+  const audio = music;
+
+  if (audio === null || mutedByGuest || (!audio.paused && audio.error === null)) {
+    return;
+  }
+
+  /* Lost on the way, by a network that dropped: asked for again. */
+  if (audio.error !== null) {
+    audio.load();
+  }
+
+  void audio.play().then(
+    () => fadeIn(audio),
+    () => undefined,
+  );
+}
