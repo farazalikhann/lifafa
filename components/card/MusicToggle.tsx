@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import { cardCopy } from "@/lib/cardLanguage";
-import { noteGuestChoice, registerMusic, resumeMusic } from "@/lib/cardMusic";
+import { noteGuestChoice, registerMusic, resumeMusic, startSongWithPage } from "@/lib/cardMusic";
 import type { CardLanguage } from "@/types/card";
 
 /**
@@ -48,6 +48,7 @@ function fetchAhead(audio: HTMLAudioElement, url: string): () => void {
         held = URL.createObjectURL(song);
         audio.src = held;
         audio.preload = "auto";
+        startSongWithPage(audio);
       })
       .catch(() => undefined);
   };

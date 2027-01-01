@@ -18,7 +18,13 @@ import { CoverHoldContext, CoverOpenContext, CoverReadyContext } from "@/hooks/u
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { BurstGateContext, RevealGateContext } from "@/hooks/useRevealGate";
 import { cardCopy } from "@/lib/cardLanguage";
-import { playMusicAsBefore, startMusicFromTap } from "@/lib/cardMusic";
+import {
+  cardHasSong,
+  playMusicAsBefore,
+  playSongFirst,
+  startMusicFromTap,
+  startSongInTap,
+} from "@/lib/cardMusic";
 import { COVER_HOLD_ATTRIBUTE, coverHoldReleased, releaseCoverHold, takeCoverHold } from "@/lib/coverHold";
 import { whenCardReady, whenPicturesReady, whenVisible } from "@/lib/cardReady";
 import { getCoverAnimation } from "@/lib/coverAnimations";
@@ -845,6 +851,12 @@ export default function CoverShell({
   }, [opensAsBefore]);
 
   useLayoutEffect(() => {
+    playSongFirst(option.songFirst === true);
+
+    return () => playSongFirst(false);
+  }, [option.songFirst]);
+
+  useLayoutEffect(() => {
     const layer = layerRef.current;
     const head = headRef.current;
 
@@ -950,7 +962,10 @@ export default function CoverShell({
       A cover may cap the wait (`settleLimitMs`), and then starts at once where
       there is no fullscreen to wait for.
     */
+    /* The couple's song is the opening's own sound: the cover's recording stays out of its way. */
+    const songOpens = option.songFirst === true && cardHasSong();
     const sounds = !reducedMotion && runMs > 0;
+    const recording = sounds && !songOpens;
 
     cancelSettleRef.current = enterFullscreenThen(() => {
       cancelSettleRef.current = null;
@@ -964,7 +979,7 @@ export default function CoverShell({
         browser with no Web Audio, or one that will not start a context, opens
         the card in silence and says nothing about it.
       */
-      if (sounds) {
+      if (recording) {
         playCoverSound(option.sound, delayMs);
       }
 
@@ -1007,8 +1022,13 @@ export default function CoverShell({
       in when the cover's own sound has ended (or at once where there is
       none). Not under reduced motion, which opens in silence. See
       lib/cardMusic.ts.
+
+      A song that is the opening is heard from here, and for a guest who asked
+      for less motion too: it is the tap that starts it, not the movement.
     */
-    if (!reducedMotion) {
+    if (songOpens) {
+      startSongInTap();
+    } else if (!reducedMotion) {
       const soundMs = sounds ? coverSoundLengthMs(option.sound) : null;
       startMusicFromTap(soundMs === null ? (sounds ? runMs : 0) : soundMs + delayMs + MUSIC_AFTER_SOUND_MS);
     }
@@ -1019,7 +1039,9 @@ export default function CoverShell({
         sound itself starts after it, and a context built then is one an
         iPhone will not start. See primeCoverSound.
       */
-      primeCoverSound(option.sound);
+      if (recording) {
+        primeCoverSound(option.sound);
+      }
 
       /*
         And a tick under the thumb, where the phone can give one: on the tap
@@ -1041,6 +1063,7 @@ export default function CoverShell({
     option.haptic,
     option.onTap,
     option.settleLimitMs,
+    option.songFirst,
     option.sound,
     reducedMotion,
     revealAt,
@@ -1076,12 +1099,14 @@ export default function CoverShell({
     /* Skipping part way through an open: the sound of it goes with it, and the music comes in now. */
     stopCoverSound();
 
-    if (!reducedMotion) {
+    if (option.songFirst === true) {
+      startSongInTap();
+    } else if (!reducedMotion) {
       startMusicFromTap(0);
     }
 
     setPhase("open");
-  }, [clearTimer, letHoldGo, reducedMotion]);
+  }, [clearTimer, letHoldGo, option.songFirst, reducedMotion]);
 
   /** A timer outliving the component would call setState on a dead tree. */
   useEffect(() => clearTimer, [clearTimer]);

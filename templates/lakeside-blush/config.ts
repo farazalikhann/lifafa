@@ -26,7 +26,9 @@ const COVER_OPTION: CoverAnimationOption = {
   durationMs: OPEN_MS,
   revealAt: RELEASE_MS / OPEN_MS,
   burstAt: undefined,
+  /* For a card with no song. Where there is one, the song is the opening's sound, from the tap. */
   sound: "curtain",
+  songFirst: true,
   haptic: 10,
   wordsOn: "visual",
   art: () => COVER_ART,

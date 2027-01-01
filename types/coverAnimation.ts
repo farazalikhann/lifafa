@@ -225,6 +225,15 @@ export interface CoverAnimationOption {
    */
   sound: CoverSoundId | null;
   /**
+   * The card's song is the sound of the opening: it begins in the guest's tap
+   * itself, at its own volume, and `sound` is not played under it. For a
+   * design whose couple asked for their song at once. On every other card the
+   * song waits for the recording to end and then comes up slowly. A card with
+   * no song opens on its recording as usual. See startSongInTap in
+   * lib/cardMusic.ts.
+   */
+  songFirst?: boolean;
+  /**
    * A tick of the phone's motor as the cover is tapped open, in milliseconds:
    * the seal giving way under a thumb. Android only — an iPhone has no
    * `navigator.vibrate` — and never under reduced motion. Absent for none.

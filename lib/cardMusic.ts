@@ -15,6 +15,9 @@
  * when that sound has ended (an iPhone, which lets no page set an element's
  * volume, simply unmutes it then).
  *
+ * UNLESS THE SONG IS THE OPENING (CoverAnimationOption `songFirst`): then it
+ * is heard from the tap itself, and the cover's own recording is not played.
+ *
  * REFUSED ANYWAY, it waits: the next pointerdown, touchend or keydown
  * anywhere on the page starts it, once, faded in the same way, and until then
  * the button shows it paused, which it is. A press on the music button itself
@@ -39,8 +42,12 @@ const FADE_STEP_MS = 50;
 const VOLUME = 0.4;
 /* The element's own, full: how every card made before 29 Dec 2026 plays, and goes on playing. */
 const VOLUME_BEFORE = 1;
+/* A song that is the opening: no slow rise to bring it in, so it has to be heard from its first note. */
+const VOLUME_FIRST = 0.6;
+const FADE_MS_FIRST = 400;
 
 let asBefore = false;
+let songFirst = false;
 let music: HTMLAudioElement | null = null;
 let mutedByGuest = false;
 let fadeTimer: number | null = null;
@@ -51,8 +58,25 @@ export function playMusicAsBefore(before: boolean): void {
   asBefore = before;
 }
 
+/** Whether the song is this page's opening (CoverAnimationOption `songFirst`); told by the cover, before any tap. */
+export function playSongFirst(first: boolean): void {
+  songFirst = first;
+}
+
 function fullVolume(): number {
-  return asBefore ? VOLUME_BEFORE : VOLUME;
+  if (asBefore) {
+    return VOLUME_BEFORE;
+  }
+
+  return songFirst ? VOLUME_FIRST : VOLUME;
+}
+
+function fadeLength(): number {
+  if (songFirst) {
+    return FADE_MS_FIRST;
+  }
+
+  return asBefore ? FADE_MS_BEFORE : FADE_MS;
 }
 
 function stopFade(): void {
@@ -113,7 +137,7 @@ function fadeIn(audio: HTMLAudioElement): void {
   trySetVolume(audio, 0);
   audio.muted = false;
   const started = performance.now();
-  const fadeMs = asBefore ? FADE_MS_BEFORE : FADE_MS;
+  const fadeMs = fadeLength();
   const volume = fullVolume();
 
   fadeTimer = window.setInterval(() => {
@@ -211,6 +235,48 @@ export function startMusicFromTap(fadeInAfterMs: number): void {
       waitForNextGesture(audio);
     },
   );
+}
+
+/** Whether this card has a song the guest has not turned off. */
+export function cardHasSong(): boolean {
+  return music !== null && !mutedByGuest;
+}
+
+/**
+ * For a song that is the opening (`songFirst`): called inside the guest's tap,
+ * synchronously, and heard from there. Nothing to do where the browser had
+ * already let it begin with the page (startSongWithPage).
+ */
+export function startSongInTap(): void {
+  const audio = music;
+
+  if (audio === null || mutedByGuest || (!audio.paused && !audio.muted)) {
+    return;
+  }
+
+  stopFade();
+  audio.muted = false;
+  trySetVolume(audio, fullVolume());
+
+  try {
+    void audio.play().catch(() => waitForNextGesture(audio));
+  } catch {
+    waitForNextGesture(audio);
+  }
+}
+
+/**
+ * The same song, asked for as soon as it is there, before any tap. Nearly
+ * every phone refuses a page that, and then it begins in the tap; the few
+ * browsers that allow it play it with the window still closed.
+ */
+export function startSongWithPage(audio: HTMLAudioElement): void {
+  if (!songFirst || music !== audio || mutedByGuest || !audio.paused || document.visibilityState !== "visible") {
+    return;
+  }
+
+  trySetVolume(audio, fullVolume());
+  void audio.play().catch(() => undefined);
 }
 
 /**
