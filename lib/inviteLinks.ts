@@ -256,7 +256,7 @@ export function eventForLink(
     ...event,
     inviteCode: linkCode,
     draft,
-    config: configForLink(event.config, functionIds),
+    config: configForLink(event.config, functionIds, linkCode),
     ...(withMain ? {} : { showWeather: false, coordinates: null }),
   };
 }
@@ -265,13 +265,22 @@ export function eventForLink(
  * The card's config as a link reads it. Without the main event, another
  * function has taken its place (draftForLink) under its own name, so the name
  * Lifafa set for the main event (CardConfig.firstFunctionName) goes with it.
+ * A link with a song of its own (CardConfig.linkMusic) plays that one.
  */
-export function configForLink(config: CardConfig, functionIds: readonly string[]): CardConfig {
-  if (config.firstFunctionName === undefined || functionIds.includes(MAIN_FUNCTION_ID)) {
-    return config;
+export function configForLink(
+  config: CardConfig,
+  functionIds: readonly string[],
+  linkCode: string,
+): CardConfig {
+  const { linkMusic, ...own } = config;
+  const song = linkMusic?.[linkCode];
+  const heard = song === undefined ? own : { ...own, musicUrl: song };
+
+  if (heard.firstFunctionName === undefined || functionIds.includes(MAIN_FUNCTION_ID)) {
+    return heard;
   }
 
-  const { firstFunctionName: _mainName, ...rest } = config;
+  const { firstFunctionName: _mainName, ...rest } = heard;
 
   return rest;
 }

@@ -63,7 +63,8 @@ export async function readEventByInviteCode(
     than this server, whatever the card is rendered for.
   */
   const event = toStoredEvent(row);
-  const { shareMessages: _hostOnly, ...config } = event.config;
+  /* And a link's own song names that link's code, which is for the host alone too. */
+  const { shareMessages: _hostOnly, linkMusic: _otherLinks, ...config } = event.config;
 
   return dbSuccess({ ...event, config });
 }
@@ -276,7 +277,7 @@ async function adminPreviewOf(code: string): Promise<GuestEvent | null> {
 
   const event = toStoredEvent(data);
   /* The host's WhatsApp wording stays theirs, as in readEventByInviteCode. */
-  const { shareMessages: _hostOnly, ...config } = event.config;
+  const { shareMessages: _hostOnly, linkMusic: _otherLinks, ...config } = event.config;
 
   return { kind: "adminPreview", event: { ...event, config } };
 }

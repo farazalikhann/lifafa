@@ -261,6 +261,15 @@ export interface CardConfig {
    */
   musicUrl: string | null;
   /**
+   * A song of its own for one of the card's links (lib/inviteLinks.ts), by the
+   * link's code: an address, as musicUrl is, for a family that sends a link
+   * per function and wants to tell them apart by ear. A link not named here
+   * plays the card's song. Set per card by Lifafa, never by the editor, and
+   * carried across a save like `customCss`. Read by eventForLink, which takes
+   * it out again: no guest is sent another link's code.
+   */
+  linkMusic?: Readonly<Record<string, string>>;
+  /**
    * The card's background music, chosen in step 3: "design" (its design's
    * music, which every new card starts on), "off", or a library track's id
    * (lib/bgm.ts). "off" silences the host's own song too; otherwise that song
